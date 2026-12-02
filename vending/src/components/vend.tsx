@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { RANGES, type Range } from '@/lib/server/analytics';
 import { fmtPct } from '@/lib/time';
+import { STATUS_LABEL, isPaidStatus } from '@/lib/haha/types';
 import { inputClass } from '@/components/ui/Field';
 import { buttonClass } from '@/components/ui/Button';
 
@@ -127,3 +128,15 @@ export const th = 'px-3 py-2 text-left text-[11.5px] font-semibold text-muted wh
 export const td = 'px-3 py-2 align-middle';
 export const tableWrap = 'overflow-x-auto rounded-xl border border-line bg-paper';
 export const rowCls = 'border-t border-line-soft hover:bg-kraft';
+
+export function StatusTag({ status, refunded = false }: { status: string; refunded?: boolean }) {
+  const paid = isPaidStatus(status);
+  const cls = refunded
+    ? 'border-[#ddd6fe] bg-resident-soft text-resident'
+    : paid
+      ? 'border-[#a7f3d0] bg-signal-soft text-signal'
+      : status === 'NOT_CONSUMED'
+        ? 'border-line bg-line-soft text-muted'
+        : 'border-[#fecaca] bg-danger-soft text-danger';
+  return <span className={`inline-flex whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-semibold ${cls}`}>{refunded ? 'Refunded' : STATUS_LABEL[status] || status}</span>;
+}

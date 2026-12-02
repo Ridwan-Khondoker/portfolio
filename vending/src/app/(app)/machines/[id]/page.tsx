@@ -112,7 +112,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
         Restock pick list
       </SectionTitle>
       <div className="grid gap-4 xl:grid-cols-[1.7fr_1fr]">
-        <div>
+        <div className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 print:hidden">
             <p className="text-[13px] text-body">
               <strong className="text-ink">{fmtInt(pickUnits)}</strong> items sold across <strong className="text-ink">{sold.length}</strong> products since then. Bring at least these to put the machine back where it was.
@@ -156,7 +156,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
             Suggested = enough for {settings.coverDays} days at the last 14 days&apos; pace and at least par + 1, minus what Haha counts as on hand (counts below zero count as empty), and never less than what sold.
           </p>
         </div>
-        <div className="space-y-4 print:hidden">
+        <div className="min-w-0 space-y-4 print:hidden">
           {canEdit && (
             <Card title="Record a restock">
               <ActionForm action={markRestockedAction} resetOnSuccess>

@@ -8,6 +8,14 @@ import { addDays, daysBetween, fmtDay, isYmd, startOfDay, ymdIn } from '@/lib/ti
 import { sp, type SearchParams } from './params';
 
 const PAID = Prisma.sql`('PAID','PARTIALLY_PAID','PUSH_SUCCESS')`;
+// A cost above the selling price is almost always a data-entry slip in Haha (a case cost, or 95 for 0.95), so it is
+// left out of margin figures and flagged on the Products page instead.
+const VALID_COST = Prisma.sql`p."cost" IS NOT NULL AND p."cost" > 0 AND (p."price" IS NULL OR p."cost" <= p."price")`;
+
+/** Products whose Haha cost is above their price (excluded from margins until fixed in Haha). */
+export async function suspectCosts(): Promise<{ id: string; name: string; price: number; cost: number }[]> {
+  return prisma.$queryRaw`SELECT "id", "name", "price"::float AS price, "cost"::float AS cost FROM "Product" WHERE "cost" > "price" AND "price" > 0 ORDER BY "name"`;
+}
 const machineFilter = (machineId?: string, col = Prisma.sql`"machineId"`) => (machineId ? Prisma.sql`AND ${col} = ${machineId}` : Prisma.empty);
 
 // ---------------------------------------------------------------- ranges
@@ -75,7 +83,7 @@ export async function summary(fromAt: Date, toAt: Date, machineId?: string): Pro
     FROM "Sale" WHERE "saleAt" >= ${fromAt} AND "saleAt" < ${toAt} AND "status" IN ${PAID} ${machineFilter(machineId)}`;
   const [c] = await prisma.$queryRaw<{ cost: number; costed_net: number }[]>`
     SELECT COALESCE(SUM(i."quantity" * p."cost"), 0)::float AS cost, COALESCE(SUM(i."subTotal" - i."tax"), 0)::float AS costed_net
-    FROM "SaleItem" i JOIN "Product" p ON p."id" = i."productId" AND p."cost" IS NOT NULL AND p."cost" > 0
+    FROM "SaleItem" i JOIN "Product" p ON p."id" = i."productId" AND ${VALID_COST}
     WHERE i."saleAt" >= ${fromAt} AND i."saleAt" < ${toAt} AND i."paid" = true AND i."isRefund" = false ${machineFilter(machineId, Prisma.sql`i."machineId"`)}`;
   const r = s!;
   const net = r.revenue - r.tax;
@@ -137,11 +145,11 @@ export async function products(fromAt: Date, toAt: Date, machineId?: string, lim
   return prisma.$queryRaw<ProductRow[]>`
     SELECT i."productId", COALESCE(p."name", MAX(i."productName")) AS name, p."image", SUM(i."quantity")::int AS units,
            SUM(i."subTotal")::float AS revenue, SUM(i."subTotal" - i."tax")::float AS net,
-           CASE WHEN p."cost" IS NULL OR p."cost" = 0 THEN NULL ELSE SUM(i."quantity" * p."cost")::float END AS cost,
+           CASE WHEN ${VALID_COST} THEN SUM(i."quantity" * p."cost")::float ELSE NULL END AS cost,
            COUNT(DISTINCT i."saleId")::int AS orders, COUNT(DISTINCT i."machineId")::int AS machines
     FROM "SaleItem" i LEFT JOIN "Product" p ON p."id" = i."productId"
     WHERE i."saleAt" >= ${fromAt} AND i."saleAt" < ${toAt} AND i."paid" = true AND i."isRefund" = false ${machineFilter(machineId, Prisma.sql`i."machineId"`)}
-    GROUP BY i."productId", p."name", p."image", p."cost"
+    GROUP BY i."productId", p."name", p."image", p."cost", p."price"
     ORDER BY revenue DESC, units DESC LIMIT ${limit}`;
 }
 
