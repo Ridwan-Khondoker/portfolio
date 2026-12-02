@@ -125,13 +125,17 @@ Railway project **vending** (workspace "Ridwan's Projects"), same shape as Autom
 | `HAHA_WEBHOOK_SECRET` | optional, see below |
 | `RESEND_API_KEY`, `MAIL_FROM` | optional, for email alerts and invite emails |
 | `IP_ALLOWLIST` | optional |
+| `STARTUP_INVITES` | optional: `email:ROLE,email:ROLE` invites issued at start (see below) |
 
 ### First start
 
 1. In the **web** deploy logs, find `Admin invite for …` and open the link (valid 72 hours, single use). Missed it?
    `railway ssh -- npm run seed:admin -- --force`.
 2. The first sync starts about 20 seconds after boot and backfills every order (about a minute). Refresh the dashboard.
-3. Invite the team from **Users** (restockers as Editors so they can mark restocks), and set up notifications in
+3. Invite the team from **Users**. To invite someone before anyone can sign in, set `STARTUP_INVITES`
+   (e.g. `someone@example.com:EDITOR`) and redeploy: the link appears in the deploy log as `Invite for …`. People who
+   already have an account or an open invite are skipped, so the variable is safe to leave; remove it once they've joined.
+   Then invite the rest of the team from **Users** (restockers as Editors so they can mark restocks), and set up notifications in
    **Settings**.
 
 ### Connecting the domain
