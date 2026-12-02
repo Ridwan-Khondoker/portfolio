@@ -1,0 +1,150 @@
+# Vending
+
+Private, invite-only dashboard, analytics and alerts for the Lux Life smart vending machines on **Haha Vending**,
+served at **https://vending.ridwankhondoker.dev**. It is a web version of the Haha merchant app (machines, shelves and
+stock, orders, products, restocks) plus what the app doesn't do: cross-machine analytics, restock pick lists, and
+alerts by email or Slack.
+
+> **This folder lives in a public repository.** It contains code only. Haha credentials, the webhook secret and all
+> sales data live in Railway variables and the database, never in git. Don't commit `.env` files or CSV exports.
+
+## How it works
+
+```
+Haha Open Platform (thor-openapi.hahavending.com, read-only)
+   │  every 2 min: machines + online state, today's sales
+   │  every 10 min: + product catalogue, shelf layouts (slot stock), restock log
+   │  every 6 h: + 30 days of sales (first run backfills everything)
+   ▼
+Postgres (synced copy + our own data: alerts, restock visits, par levels, settings)
+   │  after every sync: alert rules → open / update / resolve alerts → email / Slack
+   ▼
+Next.js pages (server-rendered per request, invite-only, optional 2FA)
+```
+
+The scheduler runs inside the web server (`src/instrumentation.ts`); a lease row in the database stops two runs from
+overlapping. Haha webhooks are supported but optional (see below): polling already covers everything, and Haha sends
+most data events in batches about every two hours anyway.
+
+| Area | Where |
+|---|---|
+| Haha API client (token cache, paging, retries) and record normalisers | `src/lib/haha/` |
+| Sync engine and schedule | `src/lib/server/sync.ts`, `src/instrumentation.ts`, `scripts/sync.ts` |
+| Alert rules, daily summary, notifications | `src/lib/server/alerts.ts`, `src/lib/server/notify.ts` |
+| Stock, pick lists, uptime, analytics queries | `src/lib/server/stock.ts`, `uptime.ts`, `analytics.ts`, `orders.ts` |
+| Webhook receiver (HMAC-verified) | `src/app/api/webhooks/haha/route.ts` |
+| Pages | `src/app/(app)/` (signed in), `src/app/(public)/` (login, invite, reset) |
+| Request guard, accounts, 2FA, audit log (shared with Automated Finance) | `src/proxy.ts`, `src/lib/security/`, `src/lib/server/accounts.ts` |
+
+Stack: Next.js 16, TypeScript, Tailwind 4, Prisma 6 + PostgreSQL, Chart.js.
+
+## What the Haha data looks like (and how the app copes)
+
+- **Stock counts go negative.** The machines count every sale against stock, but restocks are rarely recorded in the
+  Haha app, so most counts are below zero (Snickers at Modera Lofts was −108 when this was built). The app shows those
+  as “Count off”, keeps them out of low-stock alerts, and raises a low-priority “recount needed” notice instead.
+  **Restock through the Haha app** (or adjust counts there) and the stock views become exact.
+- **Pick lists come from sales.** Tap **Mark restocked** on a machine after each visit: its pick list then shows
+  everything sold since, which is reliable because it comes from payments. Haha “Restock” operations count as visits too.
+- **Slot capacity is not set** in Haha (always 0), so “low” means at or below a par level: a default in Settings
+  (2), overridable per product on the Products page.
+- **Some product costs are wrong in Haha** (e.g. a $95 cost on a $2.50 item). Costs above the selling price are left
+  out of margin figures and flagged “Check in Haha” on the Products page.
+- The API token lasts about a day (the docs say 15). It's cached encrypted in the database and renewed an hour early.
+- Replenishment tasks (`/replenishments`) return “not enabled for this merchant”; the app doesn't need them.
+
+## Roles
+
+| Role | Can |
+|---|---|
+| Viewer | Every page and report, CSV export of orders |
+| Editor | + Mark restocked, par levels, machine display names and notes, acknowledge alerts, Sync now |
+| Admin | + Settings (alert rules, notifications, 2FA policy) and Users |
+
+The app never changes anything in Haha (no prices, no device commands): it only reads.
+
+## Alerts
+
+Evaluated every minute. One alert per problem; it closes itself when the problem clears.
+
+| Alert | Severity | Rule (Settings → Alert rules) |
+|---|---|---|
+| Machine offline | Critical | Offline for 15+ minutes. A message also goes out when it's back online. |
+| Haha sync failing | Critical | Three failed syncs in a row. |
+| Low or empty stock | Warning | Per machine: products at or below par (counts below zero excluded). |
+| Restock due | Warning | 7+ days since the machine's last recorded restock. |
+| No sales | Warning | Online, but no paid order for 24+ hours **and** 4× its usual gap between orders. |
+| Payment problem | Info | Unpaid order or failed payment in the last 3 days. |
+| Recount needed | Info | Haha counts below zero on a machine. |
+
+Notifications (Settings → Notifications): email through Resend and/or a Slack incoming webhook. By default critical
+and warning alerts are sent, plus a **daily summary at 7 AM** (yesterday's sales per machine, open alerts, restock list).
+Without a channel, alerts still show in the app (badge in the header, Alerts page, dashboard).
+
+## Local setup
+
+Requirements: Node 22+, PostgreSQL 14+.
+
+```bash
+cd vending
+cp .env.example .env          # DATABASE_URL, SESSION_SECRET, ADMIN_EMAIL, HAHA_APP_KEY, HAHA_APP_SECRET; APP_URL=http://localhost:3000
+npm install
+npx prisma migrate deploy
+npm run sync                  # first full sync (about a minute: backfills every order)
+npm run seed:admin            # prints a one-time invite link for ADMIN_EMAIL
+npm run dev
+```
+
+`npm run sync -- live|stock|full|alerts` runs one sync (or only the alert rules) by hand.
+
+### Tests
+
+```bash
+npm test                      # logic + server-action role tests (+ HTTP security tests if a build exists); needs TEST_DATABASE_URL or a local vending_test DB
+npm run test:security         # builds, starts the production server and runs the access-control tests
+npm run typecheck
+```
+
+## Deploying on Railway
+
+Railway project **vending** (workspace "Ridwan's Projects"), same shape as Automated Finance:
+
+- **Postgres** (Railway template).
+- **web**: built from `Ridwan-Khondoker/portfolio` with **root directory** `/vending` and **watch paths** `/vending/**`.
+  Build `npm run build`; start `npm start` (runs migrations, creates the first-admin invite if there's no admin, starts
+  the server and the scheduler). Healthcheck `/login`.
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
+| `APP_URL` | `https://vending.ridwankhondoker.dev` |
+| `SESSION_SECRET` | 48+ random characters (`openssl rand -base64 48`); it encrypts 2FA secrets, the Haha token and the Slack URL |
+| `ADMIN_EMAIL` | the first admin's email |
+| `PORT` | `8080` |
+| `HAHA_APP_KEY`, `HAHA_APP_SECRET` | from Haha support (merchant Lux Life) |
+| `HAHA_WEBHOOK_SECRET` | optional, see below |
+| `RESEND_API_KEY`, `MAIL_FROM` | optional, for email alerts and invite emails |
+| `IP_ALLOWLIST` | optional |
+
+### First start
+
+1. In the **web** deploy logs, find `Admin invite for …` and open the link (valid 72 hours, single use). Missed it?
+   `railway ssh -- npm run seed:admin -- --force`.
+2. The first sync starts about 20 seconds after boot and backfills every order (about a minute). Refresh the dashboard.
+3. Invite the team from **Users** (restockers as Editors so they can mark restocks), and set up notifications in
+   **Settings**.
+
+### Connecting the domain
+
+The custom domain `vending.ridwankhondoker.dev` is attached to the **web** service. At the DNS provider for
+`ridwankhondoker.dev`, add exactly the records Railway shows (Service → Settings → Networking): a `CNAME` for
+`vending` to the `*.up.railway.app` target, and the `_railway-verify.vending` TXT record. HTTPS is issued
+automatically once they resolve. On Cloudflare, set the CNAME to **DNS only** (grey cloud) until the certificate is issued.
+
+### Haha webhooks (optional)
+
+Polling every 2 minutes is the source of truth; webhooks only make updates arrive a little sooner. To turn them on,
+set `HAHA_WEBHOOK_SECRET` (`openssl rand -hex 32`) and send Haha support (service@hahavending.com) the callback URL
+`https://vending.ridwankhondoker.dev/api/webhooks/haha`, the secret, `api_version` v2 and the events
+(`market.online.sync`, `order.sync`, `order.refund.sync`, `inventory.sync`, `restock.sync`, `product.sync`). Each call
+is signature-checked, stored once, and triggers a quick sync. Without the secret the endpoint answers 404.

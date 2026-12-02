@@ -32,16 +32,13 @@ function actionFiles(dir: string): string[] {
 const REQUIRED: Record<string, 'VIEWER' | 'EDITOR' | 'ADMIN'> = {
   'account/actions.ts': 'VIEWER',
   'actions/session.ts': 'VIEWER',
-  'transactions/actions.ts': 'EDITOR',
-  'projections/actions.ts': 'EDITOR',
-  'recurring/actions.ts': 'EDITOR',
-  'upload/actions.ts': 'EDITOR',
-  'quality/actions.ts': 'ADMIN',
-  'reconciliation/actions.ts': 'ADMIN',
+  'machines/[id]/actions.ts': 'EDITOR',
+  'products/actions.ts': 'EDITOR',
+  'alerts/actions.ts': 'EDITOR',
   'settings/actions.ts': 'ADMIN',
   'users/actions.ts': 'ADMIN',
 };
-const ADMIN_ONLY_EXPORTS = new Set(['upload/actions.ts#rollbackAction']);
+const ADMIN_ONLY_EXPORTS = new Set<string>();
 
 describe('acceptance 7: server actions enforce roles', () => {
   const root = path.join(process.cwd(), 'src', 'app');

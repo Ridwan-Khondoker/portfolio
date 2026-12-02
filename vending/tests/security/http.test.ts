@@ -27,6 +27,8 @@ function routes() {
     .map((r) => r.replace('[token]', TOKEN).replace('[batchId]', 'cmissingbatch0000000000000').replace('[id]', 'missing'));
 }
 const isPublic = (p: string) => p === '/login' || p.startsWith('/invite/') || p.startsWith('/reset/') || p.startsWith('/api/auth/');
+// Haha's webhook authenticates by HMAC signature instead of a session (tested on its own below).
+const isWebhook = (p: string) => p === '/api/webhooks/haha';
 
 async function req(p: string, init: RequestInit & { cookie?: string } = {}) {
   const headers = new Headers(init.headers);
@@ -85,10 +87,10 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
   });
 
   it('every non-public route redirects (pages) or returns 401 (APIs) when logged out', async () => {
-    const all = [...routes(), '/does-not-exist', '/api/does-not-exist', '/.env', '/package.json', '/prisma/schema.prisma', '/source-workbooks/x.xlsx', '/data/master_expenses.csv'];
+    const all = [...routes(), '/does-not-exist', '/api/does-not-exist', '/.env', '/package.json', '/prisma/schema.prisma', '/.env.example'];
     const failures: string[] = [];
     for (const p of all) {
-      if (isPublic(p)) continue;
+      if (isPublic(p) || isWebhook(p)) continue;
       const api = p.startsWith('/api/');
       const get = await req(p);
       if (api ? get.status !== 401 : !(get.status === 302 && (get.headers.get('location') ?? '').includes('/login'))) failures.push(`GET ${p} -> ${get.status} ${get.headers.get('location') ?? ''}`);
@@ -104,12 +106,21 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
     expect((await req('/login')).status).toBe(200);
     expect((await req(`/invite/${TOKEN}`)).status).toBe(200); // renders "link not valid", no data
     expect((await req(`/reset/${TOKEN}`)).status).toBe(200);
-    const pub = routes().filter(isPublic);
-    expect(pub.every((p) => p === '/login' || /^\/(invite|reset)\//.test(p) || p.startsWith('/api/auth/'))).toBe(true);
+    const pub = routes().filter((p) => isPublic(p) || isWebhook(p));
+    expect(pub.every((p) => p === '/login' || /^\/(invite|reset)\//.test(p) || p.startsWith('/api/auth/') || isWebhook(p))).toBe(true);
+  });
+
+  it('the Haha webhook refuses GETs, unsigned and wrongly signed calls, and is off without a secret', async () => {
+    expect((await req('/api/webhooks/haha')).status).toBe(403);
+    const body = JSON.stringify({ eventType: 'order.sync' });
+    // No HAHA_WEBHOOK_SECRET in the test server: the endpoint doesn't exist as far as callers can tell.
+    expect((await req('/api/webhooks/haha', { method: 'POST', headers: { 'content-type': 'application/json' }, body })).status).toBe(404);
+    expect((await req('/api/webhooks/haha', { method: 'POST', headers: { 'content-type': 'application/json', 'x-webhook-signature': 'f'.repeat(64) }, body })).status).toBe(404);
+    expect(await prisma.webhookEvent.count()).toBe(0);
   });
 
   it('sets security headers on every response, including redirects and 401s', async () => {
-    for (const p of ['/login', '/', '/api/export/all', '/icon.svg']) {
+    for (const p of ['/login', '/', '/api/export/orders', '/icon.svg']) {
       const r = await req(p);
       expect(r.headers.get('x-frame-options'), p).toBe('DENY');
       expect(r.headers.get('referrer-policy'), p).toBe('no-referrer');
@@ -169,7 +180,7 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
     const pending = cookieFrom(r1);
     const r = await req('/', { cookie: pending });
     expect(r.status).toBe(302);
-    expect((await req('/api/export/transactions', { cookie: pending })).status).toBe(401);
+    expect((await req('/api/export/orders', { cookie: pending })).status).toBe(401);
   });
 
   it('an invite is one step: choose a password and you are signed in (no forced 2FA)', async () => {
@@ -197,7 +208,7 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
     const r = await req('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json', ...ORIGIN }, body: JSON.stringify({ email: u.email, password: PASSWORD }) });
     expect(r.status).toBe(200);
     expect((await r.json()).next).toBe('done');
-    expect((await req('/transactions', { cookie: cookieFrom(r) })).status).toBe(200);
+    expect((await req('/orders', { cookie: cookieFrom(r) })).status).toBe(200);
   });
 
   it('when Settings requires 2FA, a password-only account must set it up before seeing anything', async () => {
@@ -208,7 +219,7 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
       expect((await r.json()).next).toBe('enroll');
       const pending = cookieFrom(r);
       expect((await req('/', { cookie: pending })).status).toBe(302);
-      expect((await req('/api/export/transactions', { cookie: pending })).status).toBe(401);
+      expect((await req('/api/export/orders', { cookie: pending })).status).toBe(401);
       const page = await req('/login', { cookie: pending });
       expect(await page.text()).toContain('Set up two-step verification');
       const { decrypt } = await import('@/lib/security/crypto');
@@ -218,36 +229,38 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
       const ok = await req('/api/auth/enroll', { method: 'POST', headers: { 'content-type': 'application/json', ...ORIGIN }, body: JSON.stringify({ code: totpAt(pendingSecret, Date.now()) }), cookie: pending });
       expect(ok.status).toBe(200);
       expect((await ok.json()).recoveryCodes).toHaveLength(8);
-      expect((await req('/upload', { cookie: cookieFrom(ok) })).status).toBe(200);
+      expect((await req('/machines', { cookie: cookieFrom(ok) })).status).toBe(200);
     } finally {
       await prisma.setting.update({ where: { key: 'twoFactorPolicy' }, data: { value: 'optional' } });
     }
   });
 
-  it('viewers can read reports but cannot reach Editor or Admin pages and APIs', async () => {
+  it('viewers can read every report but cannot reach Admin pages or Editor/Admin APIs', async () => {
     const c = await signIn(viewer.email, viewer.secret);
-    for (const p of ['/', '/transactions', '/projections', '/recurring', '/quality', '/reconciliation', '/account']) expect((await req(p, { cookie: c })).status, p).toBe(200);
-    for (const p of ['/upload', '/upload/cmissingbatch0000000000000', '/settings', '/users']) {
+    for (const p of ['/', '/machines', '/machines/missing', '/inventory', '/orders', '/analytics', '/products', '/restocks', '/alerts', '/account']) {
+      expect([200, 404], p).toContain((await req(p, { cookie: c })).status);
+    }
+    for (const p of ['/settings', '/users']) {
       const r = await req(p, { cookie: c });
       expect([302, 303, 307], p).toContain(r.status);
       expect(r.headers.get('location') ?? '', p).toContain('denied=1');
     }
-    for (const p of ['/api/export/all', '/api/files/missing', '/api/template']) expect((await req(p, { cookie: c })).status, p).toBe(403);
-    expect((await req('/api/export/transactions?format=csv', { cookie: c })).status).toBe(200);
+    expect((await req('/api/sync', { method: 'POST', headers: ORIGIN, cookie: c })).status).toBe(403);
+    expect((await req('/api/export/orders', { cookie: c })).status).toBe(200);
   });
 
-  it('editors can upload but cannot reach Admin pages and APIs', async () => {
+  it('editors cannot reach Admin pages', async () => {
     const c = await signIn(editor.email, editor.secret);
-    expect((await req('/upload', { cookie: c })).status).toBe(200);
-    expect((await req('/api/template', { cookie: c })).status).toBe(200);
+    expect((await req('/machines', { cookie: c })).status).toBe(200);
     for (const p of ['/settings', '/users']) expect((await req(p, { cookie: c })).headers.get('location') ?? '', p).toContain('denied=1');
-    for (const p of ['/api/export/all', '/api/files/missing']) expect((await req(p, { cookie: c })).status, p).toBe(403);
+    // Role passes, CSRF token missing: still refused.
+    expect((await req('/api/sync', { method: 'POST', headers: ORIGIN, cookie: c })).status).toBe(403);
   });
 
   it('admins reach everything; sessions end on idle timeout, absolute timeout, deactivation and sign-out', async () => {
     const c = await signIn(admin.email, admin.secret);
-    for (const p of ['/settings', '/users', '/upload']) expect((await req(p, { cookie: c })).status, p).toBe(200);
-    expect((await req('/api/export/all', { cookie: c })).status).toBe(200);
+    for (const p of ['/settings', '/users']) expect((await req(p, { cookie: c })).status, p).toBe(200);
+    expect((await req('/api/export/orders', { cookie: c })).status).toBe(200);
     const cookieValue = (c: string) => c.split('=').slice(1).join('=');
 
     const s1 = await signIn(viewer.email, viewer.secret);
