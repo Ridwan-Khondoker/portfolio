@@ -1,0 +1,333 @@
+// Vending data model. Haha Vending (the machine platform) is the source of truth for machines, products, stock and
+// sales; this database keeps a synced copy so pages, analytics and alerts are fast and work while the API is slow.
+// Everything under "synced from Haha" is overwritten by the sync; everything else is ours (alerts, settings, par levels).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------- auth & audit
+
+enum Role {
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum TokenKind {
+  INVITE
+  RESET
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String?
+  role          Role           @default(VIEWER)
+  passwordHash  String?
+  totpSecretEnc String?
+  totpEnabled   Boolean        @default(false)
+  totpLastStep  Int?
+  // Secret shown while the person is setting up 2FA (optional unless Settings requires it); moved to totpSecretEnc once confirmed.
+  totpPendingEnc String?
+  active        Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  lastLoginAt   DateTime?
+  sessions      Session[]
+  recoveryCodes RecoveryCode[]
+}
+
+model Session {
+  id           String    @id @default(cuid())
+  tokenHash    String    @unique
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mfaVerified  Boolean   @default(false)
+  csrfToken    String
+  createdAt    DateTime  @default(now())
+  lastSeenAt   DateTime  @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  revokeReason String?
+  ip           String?
+  userAgent    String?
+
+  @@index([userId])
+}
+
+model RecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// One-time links: invites (new account) and resets (new password and/or new 2FA). Only the SHA-256 of the token is stored.
+model AuthToken {
+  id                  String    @id @default(cuid())
+  tokenHash           String    @unique
+  kind                TokenKind
+  email               String
+  role                Role?
+  userId              String?
+  createdById         String?
+  createdAt           DateTime  @default(now())
+  expiresAt           DateTime
+  usedAt              DateTime?
+  revokedAt           DateTime?
+  pendingPasswordHash String?
+  pendingTotpEnc      String?
+}
+
+model RateLimit {
+  key         String    @id
+  failures    Int       @default(0)
+  windowStart DateTime  @default(now())
+  lockedUntil DateTime?
+}
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  at        DateTime @default(now())
+  userId    String?
+  email     String?
+  action    String
+  target    String?
+  details   Json?
+  ip        String?
+  userAgent String?
+
+  @@index([at])
+  @@index([action])
+}
+
+model Setting {
+  key         String   @id
+  value       Json
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+}
+
+// ---------------------------------------------------------------- synced from Haha
+
+model Machine {
+  // Haha "marketId": the device sticker number, e.g. B133466.
+  id             String    @id
+  name           String
+  location       String?
+  timeZone       String?
+  deviceType     String?
+  status         String?
+  isOnline       Boolean   @default(false)
+  numberOfDoors  Int?
+  numberOfLayers Int?
+  networkCard    String?
+  activatedAt    DateTime?
+  hahaCreatedAt  DateTime?
+  hahaUpdatedAt  DateTime?
+  // When the current online/offline state started, as first observed by our sync (Haha doesn't report it).
+  stateSince     DateTime  @default(now())
+  lastOnlineAt   DateTime?
+  planogramId    String?
+  planogramAt    DateTime?
+  stockSyncedAt  DateTime?
+  // Ours: shown instead of the Haha name when set, and free-text notes for the team.
+  displayName    String?
+  notes          String?
+  removed        Boolean   @default(false)
+  firstSeenAt    DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  slots    Slot[]
+  events   MachineEvent[]
+  sales    Sale[]
+  restocks RestockRecord[]
+  visits   RestockVisit[]
+}
+
+// Online/offline transitions as observed by the sync, for uptime and the status history.
+model MachineEvent {
+  id        BigInt   @id @default(autoincrement())
+  machineId String
+  machine   Machine  @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  online    Boolean
+  at        DateTime @default(now())
+
+  @@index([machineId, at])
+}
+
+model Product {
+  id         String   @id
+  code       String?
+  name       String
+  alias      String?
+  externalId String?
+  cost       Decimal? @db.Decimal(12, 4)
+  price      Decimal? @db.Decimal(12, 4)
+  currency   String?
+  image      String?
+  // In Haha's on-sale catalogue at the last sync (delisted products drop out of the catalogue but keep their history).
+  onSale     Boolean  @default(true)
+  // Ours: restock when a machine holds this many or fewer (falls back to the default in Settings).
+  parLevel   Int?
+  updatedAt  DateTime @updatedAt
+}
+
+// One planogram cell (slot) per machine, replaced on every stock sync.
+model Slot {
+  machineId   String
+  machine     Machine  @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  rack        String
+  row         Int
+  col         Int
+  productId   String?
+  productName String?
+  stock       Int      @default(0)
+  capacity    Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  @@id([machineId, rack, row, col])
+  @@index([productId])
+}
+
+model Sale {
+  id            String     @id
+  machineId     String
+  machine       Machine    @relation(fields: [machineId], references: [id])
+  consumerId    String?
+  createdAt     DateTime?
+  saleAt        DateTime
+  status        String
+  total         Decimal    @db.Decimal(12, 4)
+  grossTotal    Decimal?   @db.Decimal(12, 4)
+  tax           Decimal    @default(0) @db.Decimal(12, 4)
+  refunded      Decimal    @default(0) @db.Decimal(12, 4)
+  isRefund      Boolean    @default(false)
+  tender        String?
+  currency      String?
+  units         Int        @default(0)
+  transactionId String?
+  raw           Json
+  syncedAt      DateTime   @updatedAt
+  items         SaleItem[]
+
+  @@index([saleAt])
+  @@index([machineId, saleAt])
+  @@index([status])
+}
+
+model SaleItem {
+  id          BigInt   @id @default(autoincrement())
+  saleId      String
+  sale        Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  line        Int
+  // Denormalised from the sale so analytics can group items without a join.
+  machineId   String
+  saleAt      DateTime
+  paid        Boolean
+  productId   String?
+  productName String
+  quantity    Int
+  price       Decimal  @db.Decimal(12, 4)
+  finalPrice  Decimal? @db.Decimal(12, 4)
+  subTotal    Decimal  @db.Decimal(12, 4)
+  tax         Decimal  @default(0) @db.Decimal(12, 4)
+  isRefund    Boolean  @default(false)
+
+  @@unique([saleId, line])
+  @@index([saleAt])
+  @@index([productId, saleAt])
+  @@index([machineId, saleAt])
+}
+
+model RestockRecord {
+  id            String   @id
+  machineId     String
+  machine       Machine  @relation(fields: [machineId], references: [id])
+  machineName   String?
+  opType        Int
+  opLabel       String
+  operatorName  String?
+  operatorEmail String?
+  at            DateTime
+
+  @@index([machineId, at])
+  @@index([at])
+}
+
+// ---------------------------------------------------------------- ours
+
+// A service visit recorded in this app ("Mark restocked"). Haha's own restock log is rarely used by the team, so the
+// sales-based pick list counts what sold since the latest visit here or Haha restock, whichever is later.
+model RestockVisit {
+  id        String   @id @default(cuid())
+  machineId String
+  machine   Machine  @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  at        DateTime @default(now())
+  userId    String?
+  userEmail String?
+  note      String?
+
+  @@index([machineId, at])
+}
+
+enum AlertSeverity {
+  CRITICAL
+  WARNING
+  INFO
+}
+
+// One row per problem. While open, `key` is unique (offline:B133466, lowstock:B133466, ...) so a problem that persists
+// is one alert, not one per sync. Alerts resolve themselves when the condition clears.
+model Alert {
+  id             String        @id @default(cuid())
+  key            String
+  type           String
+  severity       AlertSeverity
+  machineId      String?
+  title          String
+  detail         String?
+  data           Json?
+  openedAt       DateTime      @default(now())
+  lastSeenAt     DateTime      @default(now())
+  resolvedAt     DateTime?
+  acknowledgedAt DateTime?
+  acknowledgedBy String?
+  notifiedAt     DateTime?
+  notifyError    String?
+
+  @@index([key, resolvedAt])
+  @@index([openedAt])
+}
+
+model SyncRun {
+  id         BigInt    @id @default(autoincrement())
+  kind       String
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  ok         Boolean?
+  message    String?
+  counts     Json?
+  trigger    String    @default("schedule")
+
+  @@index([kind, startedAt])
+}
+
+// Inbound Haha webhooks (signature-verified). requestId makes redeliveries idempotent.
+model WebhookEvent {
+  id         BigInt   @id @default(autoincrement())
+  requestId  String   @unique
+  eventType  String
+  receivedAt DateTime @default(now())
+  payload    Json
+}
