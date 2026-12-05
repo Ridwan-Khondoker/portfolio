@@ -16,16 +16,21 @@ const PUBLIC_API: RegExp[] = [
 // signature over the body (HAHA_WEBHOOK_SECRET) and refuses everything when no secret is configured.
 const WEBHOOKS: RegExp[] = [/^\/api\/webhooks\/haha$/];
 
+// Machine-to-machine: the Happy To Deliver backend reading the dashboard. No session and no browser; GET only, and the
+// handler requires the HTD_API_TOKEN bearer token and refuses everything when none is configured.
+const SERVICE_API_PREFIX = '/api/htd/';
+
 // Hashed, immutable build output (JS/CSS/fonts). It holds code only, never data; the login page cannot render without it.
 const STATIC_PREFIX = '/_next/static/';
 
-export type RouteClass = 'public-page' | 'public-api' | 'webhook' | 'static' | 'protected-page' | 'protected-api';
+export type RouteClass = 'public-page' | 'public-api' | 'webhook' | 'service' | 'static' | 'protected-page' | 'protected-api';
 
 export function classifyRoute(pathname: string): RouteClass {
   if (pathname.startsWith(STATIC_PREFIX) && !pathname.includes('..')) return 'static';
   if (PUBLIC_PAGES.some((r) => r.test(pathname))) return 'public-page';
   if (PUBLIC_API.some((r) => r.test(pathname))) return 'public-api';
   if (WEBHOOKS.some((r) => r.test(pathname))) return 'webhook';
+  if (pathname.startsWith(SERVICE_API_PREFIX) && !pathname.includes('..')) return 'service';
   if (pathname === '/api' || pathname.startsWith('/api/')) return 'protected-api';
   return 'protected-page';
 }

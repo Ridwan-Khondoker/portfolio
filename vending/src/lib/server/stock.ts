@@ -3,6 +3,7 @@
 // them as they are, treat them as empty for restocking, and flag them for a recount.
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
+import { machineFilter, type MachineScope } from './scope';
 
 export type StockItem = {
   machineId: string;
@@ -23,20 +24,20 @@ export type StockItem = {
 
 export const VELOCITY_DAYS = 14;
 
-export async function machineStock(defaultPar: number, coverDays = 7, machineId?: string): Promise<Map<string, StockItem[]>> {
+export async function machineStock(defaultPar: number, coverDays = 7, machineId?: MachineScope): Promise<Map<string, StockItem[]>> {
   const rows = await prisma.$queryRaw<{ machineId: string; productId: string; name: string; image: string | null; price: number | null; par: number | null; stock: number; slots: number }[]>`
     SELECT s."machineId", s."productId", COALESCE(p."name", MAX(s."productName"), s."productId") AS name, p."image", p."price"::float AS price,
            p."parLevel" AS par, SUM(s."stock")::int AS stock, COUNT(*)::int AS slots
     FROM "Slot" s
     JOIN "Machine" m ON m."id" = s."machineId" AND m."removed" = false
     LEFT JOIN "Product" p ON p."id" = s."productId"
-    WHERE s."productId" IS NOT NULL ${machineId ? Prisma.sql`AND s."machineId" = ${machineId}` : Prisma.empty}
+    WHERE s."productId" IS NOT NULL ${machineFilter(machineId, Prisma.sql`s."machineId"`)}
     GROUP BY s."machineId", s."productId", p."name", p."image", p."price", p."parLevel"`;
   const since = new Date(Date.now() - VELOCITY_DAYS * 86400_000);
   const sold = await prisma.$queryRaw<{ machineId: string; productId: string; units: number }[]>`
     SELECT "machineId", "productId", SUM("quantity")::int AS units FROM "SaleItem"
     WHERE "saleAt" >= ${since} AND "paid" = true AND "isRefund" = false AND "productId" IS NOT NULL
-    ${machineId ? Prisma.sql`AND "machineId" = ${machineId}` : Prisma.empty}
+    ${machineFilter(machineId)}
     GROUP BY "machineId", "productId"`;
   const soldBy = new Map(sold.map((s) => [`${s.machineId}|${s.productId}`, s.units]));
   const out = new Map<string, StockItem[]>();

@@ -6,6 +6,7 @@ import { prisma } from '@/lib/db';
 import { NEUTRAL, SERIES } from '@/lib/palette';
 import { addDays, daysBetween, fmtDay, isYmd, startOfDay, ymdIn } from '@/lib/time';
 import { sp, type SearchParams } from './params';
+import { machineFilter, type MachineScope } from './scope';
 
 const PAID = Prisma.sql`('PAID','PARTIALLY_PAID','PUSH_SUCCESS')`;
 // A cost above the selling price is almost always a data-entry slip in Haha (a case cost, or 95 for 0.95), so it is
@@ -16,7 +17,6 @@ const VALID_COST = Prisma.sql`p."cost" IS NOT NULL AND p."cost" > 0 AND (p."pric
 export async function suspectCosts(): Promise<{ id: string; name: string; price: number; cost: number }[]> {
   return prisma.$queryRaw`SELECT "id", "name", "price"::float AS price, "cost"::float AS cost FROM "Product" WHERE "cost" > "price" AND "price" > 0 ORDER BY "name"`;
 }
-const machineFilter = (machineId?: string, col = Prisma.sql`"machineId"`) => (machineId ? Prisma.sql`AND ${col} = ${machineId}` : Prisma.empty);
 
 // ---------------------------------------------------------------- ranges
 
@@ -76,7 +76,7 @@ export async function machineList(includeRemoved = false): Promise<MachineLite[]
 
 export type Summary = { revenue: number; net: number; tax: number; orders: number; units: number; refunds: number; avgOrder: number; cost: number; costedNet: number; margin: number | null };
 
-export async function summary(fromAt: Date, toAt: Date, machineId?: string): Promise<Summary> {
+export async function summary(fromAt: Date, toAt: Date, machineId?: MachineScope): Promise<Summary> {
   const [s] = await prisma.$queryRaw<{ revenue: number; tax: number; orders: number; units: number; refunds: number }[]>`
     SELECT COALESCE(SUM("total" - "refunded"), 0)::float AS revenue, COALESCE(SUM("tax"), 0)::float AS tax, COUNT(*)::int AS orders,
            COALESCE(SUM("units"), 0)::int AS units, COALESCE(SUM("refunded"), 0)::float AS refunds
@@ -100,7 +100,7 @@ export async function summary(fromAt: Date, toAt: Date, machineId?: string): Pro
 export type DayRow = { day: string; machineId: string; revenue: number; orders: number; units: number };
 
 /** Paid revenue per local day and machine, with every day in the range present (zeros included). */
-export async function daily(range: { from: string; to: string; fromAt: Date; toAt: Date }, tz: string, machineId?: string): Promise<{ days: string[]; rows: DayRow[] }> {
+export async function daily(range: { from: string; to: string; fromAt: Date; toAt: Date }, tz: string, machineId?: MachineScope): Promise<{ days: string[]; rows: DayRow[] }> {
   const rows = await prisma.$queryRaw<DayRow[]>`
     SELECT to_char((("saleAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz})::date, 'YYYY-MM-DD') AS day, "machineId",
            SUM("total" - "refunded")::float AS revenue, COUNT(*)::int AS orders, SUM("units")::int AS units
@@ -124,14 +124,14 @@ export function bucketDays(days: string[]): { key: (d: string) => string; label:
   return { key: (d) => d.slice(0, 7), label: (k) => fmtDay(`${k}-01`, { month: 'short', year: '2-digit' }), unit: 'month' };
 }
 
-export async function byHour(fromAt: Date, toAt: Date, tz: string, machineId?: string): Promise<{ hour: number; orders: number; revenue: number }[]> {
+export async function byHour(fromAt: Date, toAt: Date, tz: string, machineId?: MachineScope): Promise<{ hour: number; orders: number; revenue: number }[]> {
   const rows = await prisma.$queryRaw<{ hour: number; orders: number; revenue: number }[]>`
     SELECT EXTRACT(HOUR FROM (("saleAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}))::int AS hour, COUNT(*)::int AS orders, SUM("total" - "refunded")::float AS revenue
     FROM "Sale" WHERE "saleAt" >= ${fromAt} AND "saleAt" < ${toAt} AND "status" IN ${PAID} ${machineFilter(machineId)} GROUP BY 1`;
   return Array.from({ length: 24 }, (_, h) => rows.find((r) => r.hour === h) ?? { hour: h, orders: 0, revenue: 0 });
 }
 
-export async function byWeekday(fromAt: Date, toAt: Date, tz: string, machineId?: string): Promise<{ dow: number; orders: number; revenue: number }[]> {
+export async function byWeekday(fromAt: Date, toAt: Date, tz: string, machineId?: MachineScope): Promise<{ dow: number; orders: number; revenue: number }[]> {
   // ISO day of week: 1 = Monday … 7 = Sunday.
   const rows = await prisma.$queryRaw<{ dow: number; orders: number; revenue: number }[]>`
     SELECT EXTRACT(ISODOW FROM (("saleAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}))::int AS dow, COUNT(*)::int AS orders, SUM("total" - "refunded")::float AS revenue
@@ -141,7 +141,7 @@ export async function byWeekday(fromAt: Date, toAt: Date, tz: string, machineId?
 
 export type ProductRow = { productId: string | null; name: string; image: string | null; units: number; revenue: number; net: number; cost: number | null; orders: number; machines: number };
 
-export async function products(fromAt: Date, toAt: Date, machineId?: string, limit = 500): Promise<ProductRow[]> {
+export async function products(fromAt: Date, toAt: Date, machineId?: MachineScope, limit = 500): Promise<ProductRow[]> {
   return prisma.$queryRaw<ProductRow[]>`
     SELECT i."productId", COALESCE(p."name", MAX(i."productName")) AS name, p."image", SUM(i."quantity")::int AS units,
            SUM(i."subTotal")::float AS revenue, SUM(i."subTotal" - i."tax")::float AS net,
@@ -153,15 +153,15 @@ export async function products(fromAt: Date, toAt: Date, machineId?: string, lim
     ORDER BY revenue DESC, units DESC LIMIT ${limit}`;
 }
 
-export async function byMachine(fromAt: Date, toAt: Date): Promise<Map<string, { revenue: number; orders: number; units: number }>> {
+export async function byMachine(fromAt: Date, toAt: Date, machineId?: MachineScope): Promise<Map<string, { revenue: number; orders: number; units: number }>> {
   const rows = await prisma.$queryRaw<{ machineId: string; revenue: number; orders: number; units: number }[]>`
     SELECT "machineId", SUM("total" - "refunded")::float AS revenue, COUNT(*)::int AS orders, SUM("units")::int AS units
-    FROM "Sale" WHERE "saleAt" >= ${fromAt} AND "saleAt" < ${toAt} AND "status" IN ${PAID} GROUP BY 1`;
+    FROM "Sale" WHERE "saleAt" >= ${fromAt} AND "saleAt" < ${toAt} AND "status" IN ${PAID} ${machineFilter(machineId)} GROUP BY 1`;
   return new Map(rows.map((r) => [r.machineId, r]));
 }
 
 /** Orders that didn't turn into money (door opened and nothing taken, unpaid, payment failed). */
-export async function exceptions(fromAt: Date, toAt: Date, machineId?: string): Promise<{ status: string; orders: number; amount: number }[]> {
+export async function exceptions(fromAt: Date, toAt: Date, machineId?: MachineScope): Promise<{ status: string; orders: number; amount: number }[]> {
   return prisma.$queryRaw<{ status: string; orders: number; amount: number }[]>`
     SELECT "status", COUNT(*)::int AS orders, COALESCE(SUM("total"), 0)::float AS amount
     FROM "Sale" WHERE "saleAt" >= ${fromAt} AND "saleAt" < ${toAt} AND "status" NOT IN ${PAID} ${machineFilter(machineId)} GROUP BY 1 ORDER BY 2 DESC`;

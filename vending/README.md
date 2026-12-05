@@ -63,6 +63,26 @@ Stack: Next.js 16, TypeScript, Tailwind 4, Prisma 6 + PostgreSQL, Chart.js.
 
 The app never changes anything in Haha (no prices, no device commands): it only reads.
 
+## Happy To Deliver backend API
+
+The HTD admin and manager panels show this dashboard read-only through `/api/htd/*` (`src/app/api/htd/`,
+`src/lib/server/htd.ts`). Each call needs `Authorization: Bearer $HTD_API_TOKEN` (same value as `VENDING_API_TOKEN`
+on the HTD backend); a signed-in session doesn't count, only GET is accepted, and without the variable the API is off.
+HTD decides who sees which machines (machines are linked to HTD buildings there) and passes them as `?machines=ID,ID`;
+an empty list returns nothing. `/api/htd/catalog` lists every machine, for linking them.
+
+| Route | What |
+|---|---|
+| `catalog` | Every machine (id, name, location, online, removed) |
+| `overview` | Today vs yesterday, month vs last month, machines, 14-day trend, best sellers, open alerts, latest orders |
+| `machines`, `machines/{id}` | Machine list with sales and stock health; one machine in full (uptime, stock, pick list, history) |
+| `sales` | Analytics over `?range=` or `?from=&to=` |
+| `orders` | Orders, 50 a page (`range`, `status`, `q`, `machine`, `page`) |
+| `stock` | Stock per machine, pick lists, restock log |
+| `alerts` | Open and recently resolved alerts (`?global=1` adds the ones not about a machine) |
+
+If `IP_ALLOWLIST` is set, add the HTD backend's outbound IP to it.
+
 ## Alerts
 
 Evaluated every minute. One alert per problem; it closes itself when the problem clears.
@@ -118,6 +138,7 @@ Railway project **vending** (workspace "Ridwan's Projects"), same shape as Autom
 |---|---|
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
 | `APP_URL` | `https://vending.ridwankhondoker.dev` |
+| `HTD_API_TOKEN` | 32+ random characters, shared with the HTD backend (optional) |
 | `SESSION_SECRET` | 48+ random characters (`openssl rand -base64 48`); it encrypts 2FA secrets, the Haha token and the Slack URL |
 | `ADMIN_EMAIL` | the first admin's email |
 | `PORT` | `8080` |

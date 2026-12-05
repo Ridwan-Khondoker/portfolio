@@ -58,3 +58,12 @@ export function imageHost(): string {
     return 'https://overseas-resource-cdn.hahabianli.com';
   }
 }
+
+/**
+ * Bearer token the Happy To Deliver backend reads the dashboard API (/api/htd/*) with. At least 32 characters;
+ * unset or shorter turns that API off. Generate with: openssl rand -base64 48
+ */
+export function htdApiToken(): string | null {
+  const t = process.env.HTD_API_TOKEN?.trim() || '';
+  return t.length >= 32 ? t : null;
+}

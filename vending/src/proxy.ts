@@ -55,6 +55,14 @@ export async function proxy(req: NextRequest) {
     return withHeaders(res);
   }
 
+  // The HTD backend's read-only API authenticates by bearer token in the route handler; only GET is accepted.
+  if (kind === 'service') {
+    if (req.method !== 'GET') return deny(401, 'Authentication required');
+    const res = NextResponse.next();
+    res.headers.set('Cache-Control', 'no-store');
+    return withHeaders(res);
+  }
+
   // CSRF: every state-changing request must come from this app's own origin (SameSite=Strict cookies are the second layer;
   // API routes also require the per-session token in X-CSRF-Token).
   if (!SAFE_METHODS.has(req.method) && !originOk(req)) return deny(403, 'Cross-origin request blocked');

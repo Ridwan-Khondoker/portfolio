@@ -19,6 +19,8 @@ if (!hasBuild) console.warn('[security] no production build found: run `npm run 
 
 let server: ChildProcess | null = null;
 const TOKEN = 'A'.repeat(43);
+// Bearer token for the HTD backend's read-only API (/api/htd/*).
+const HTD_TOKEN = 'htd-test-token-0123456789abcdef0123456789';
 
 function routes() {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Record<string, string>;
@@ -66,7 +68,7 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
     editor = await makeUser('editor@example.test', 'EDITOR');
     admin = await makeUser('admin@example.test', 'ADMIN');
     server = spawn('npx', ['next', 'start', '-p', String(PORT)], {
-      env: { ...process.env, APP_URL: BASE, NODE_ENV: 'production', DISABLE_SCHEDULER: '1' },
+      env: { ...process.env, APP_URL: BASE, NODE_ENV: 'production', DISABLE_SCHEDULER: '1', HTD_API_TOKEN: HTD_TOKEN },
       stdio: 'ignore',
       detached: true,
     });
@@ -117,6 +119,26 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
     expect((await req('/api/webhooks/haha', { method: 'POST', headers: { 'content-type': 'application/json' }, body })).status).toBe(404);
     expect((await req('/api/webhooks/haha', { method: 'POST', headers: { 'content-type': 'application/json', 'x-webhook-signature': 'f'.repeat(64) }, body })).status).toBe(404);
     expect(await prisma.webhookEvent.count()).toBe(0);
+  });
+
+  it('the HTD API needs its bearer token (a signed-in session is not enough), is read-only, and needs a machine list', async () => {
+    const paths = routes().filter((p) => p.startsWith('/api/htd/'));
+    expect(paths.length).toBeGreaterThanOrEqual(7);
+    const bearer = (t: string) => ({ authorization: `Bearer ${t}` });
+    const cookie = await signIn(admin.email, admin.secret);
+    for (const p of paths) {
+      expect((await req(p)).status, p).toBe(401);
+      expect((await req(p, { headers: bearer('wrong-token-0123456789abcdef0123456789') })).status, p).toBe(401);
+      expect((await req(p, { cookie })).status, p).toBe(401);
+      expect((await req(p, { method: 'POST', headers: { ...bearer(HTD_TOKEN), ...ORIGIN } })).status, p).toBe(401);
+    }
+    expect((await req('/api/htd/catalog', { headers: bearer(HTD_TOKEN) })).status).toBe(200);
+    expect((await req('/api/htd/overview', { headers: bearer(HTD_TOKEN) })).status).toBe(400);
+    expect((await req('/api/htd/overview?machines=bad%20id', { headers: bearer(HTD_TOKEN) })).status).toBe(400);
+    const overview = await req('/api/htd/overview?machines=', { headers: bearer(HTD_TOKEN) });
+    expect(overview.status).toBe(200);
+    expect(((await overview.json()) as { machines: unknown[] }).machines).toEqual([]);
+    expect((await req('/api/htd/machines/B1?machines=B2', { headers: bearer(HTD_TOKEN) })).status).toBe(404);
   });
 
   it('sets security headers on every response, including redirects and 401s', async () => {
