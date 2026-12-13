@@ -31,13 +31,24 @@ const {
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     {intro && (
       <script is:inline>
-        // Set before first paint so nothing flashes in and back out; the preloader removes it.
+        // Decided before first paint so nothing flashes in and back out.
+        // The 3D robot is skipped (a still image stands in, no boot screen) for reduced motion,
+        // data-saver mode and browsers without WebGL.
+        var root = document.documentElement;
+        var off = matchMedia('(prefers-reduced-motion: reduce)').matches || !!(navigator.connection && navigator.connection.saveData);
+        if (!off) {
+          try {
+            var gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
+            if (gl) { var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); } else off = true;
+          } catch (e) { off = true; }
+        }
+        if (off) root.dataset.robot = 'off';
         // Only the first visit in a session boots: coming back shows the page straight away.
         var booted = false;
         try { booted = sessionStorage.getItem('booted') === '1'; } catch (e) { /* blocked: full intro */ }
-        if (!booted && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          document.documentElement.classList.add('intro-pending');
-          setTimeout(function () { document.documentElement.classList.remove('intro-pending'); }, 14000);
+        if (!off && !booted) {
+          root.classList.add('intro-pending'); // the preloader removes it
+          setTimeout(function () { root.classList.remove('intro-pending'); }, 14000);
         }
       </script>
     )}

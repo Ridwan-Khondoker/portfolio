@@ -56,7 +56,8 @@
   // Once the wipe starts, the robot zooms out on its own; the text and nav follow after it settles.
   const revealUI = () => root.classList.remove('intro-pending');
   let exited = false;
-  function exit(fast = false) {
+  // `still`: the robot isn't coming, so there is no zoom-out to wait for before the UI appears
+  function exit(fast = false, still = false) {
     if (exited) return;
     exited = true;
     const scan = el.querySelector<HTMLElement>('[data-scan]')!;
@@ -65,7 +66,7 @@
       .set(scan, { opacity: 1 })
       .to(scan, { top: '100%', duration: d, ease: 'power2.inOut' }, 0)
       .to(el, { clipPath: 'inset(100% 0 0 0)', duration: d, ease: 'power2.inOut' }, 0);
-    setTimeout(revealUI, 2000);
+    setTimeout(revealUI, still ? 250 : 2000);
   }
 
   // Downloads the scene, reporting real progress; returns a blob URL so the viewer doesn't fetch it again.
@@ -108,9 +109,15 @@
   async function boot() {
     const src = bot?.dataset.src;
     if (!bot || !src) return;
-    if (reduceMotion) return; // no robot, no boot sequence
+    if (reduceMotion || root.dataset.robot === 'off') return; // no robot, no boot sequence
 
-    const loaded = new Promise<void>((r) => bot.addEventListener('load-complete', () => r(), { once: true }));
+    let ready = false;
+    const loaded = new Promise<void>((r) => bot.addEventListener('load-complete', () => { ready = true; r(); }, { once: true }));
+    // The viewer pulls its runtime from outside services. If that fails (blocked network, GPU
+    // trouble) it surfaces as an unhandled rejection: the still image stands in straight away.
+    // Should the scene start after all, HeroRobot swaps the live robot back in.
+    const failed = new Promise<void>((r) => addEventListener('unhandledrejection', () => { if (!ready) r(); }, { once: true }));
+    const still = () => { if (!ready) root.dataset.robot = 'poster'; };
     let real = 0;
     const scene = download(src, (f) => { real = f; }).catch(() => src);
 
@@ -121,9 +128,10 @@
     if (seen) {
       el.remove();
       bot.setAttribute('url', await scene);
+      Promise.race([failed, wait(4000)]).then(still);
       return;
     }
-    setTimeout(() => exit(true), 12000); // slow network or no WebGL: never trap the visitor here
+    setTimeout(() => { still(); exit(true, !ready); }, 12000); // slow network: never trap the visitor here
 
     step('fonts', 'active');
     await Promise.all([document.fonts.ready, wait(900)]);
@@ -136,11 +144,21 @@
 
     bot.setAttribute('url', await scene);
     step('scene', 'active');
-    await Promise.all([loaded, wait(900)]);
+    const beat = wait(900); // the line stays readable even when the scene starts at once
+    // started, failed, or handed over but silent for 6s
+    const started = await Promise.race([loaded.then(() => true), failed.then(() => false), wait(6000).then(() => false)]);
+    try { sessionStorage.setItem('booted', '1'); } catch { /* ignore */ }
+    if (!started) {
+      still();
+      step('scene', 'done', 'standby');
+      progress(1);
+      exit(true, true);
+      return;
+    }
+    await beat;
     step('scene', 'done', 'online');
     progress(1);
     await wait(700); // let "online" land before the wipe
-    try { sessionStorage.setItem('booted', '1'); } catch { /* ignore */ }
     exit();
   }
   boot();

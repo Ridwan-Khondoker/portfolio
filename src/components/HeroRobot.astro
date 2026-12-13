@@ -1,5 +1,7 @@
 ---
+import { Image } from 'astro:assets';
 import { site } from '../data/site';
+import poster from '../assets/robot/poster.webp';
 
 const left = [
   { href: '/technologies', label: 'Technologies' },
@@ -26,6 +28,8 @@ const right = [
       loading="eager"
       events-target="global"
       aria-label="3D robot greeting visitors"></spline-viewer>
+    <!-- still of the settled robot: stands in when the 3D scene is off, slow or can't load -->
+    <Image class="poster" src={poster} alt="" widths={[480, 800, 1200, poster.width]} sizes="(max-width: 860px) 130vw, 62vw" loading="eager" />
     <nav class="tree tree-r hero-ui" aria-label="My work">
       {right.map((l) => <a href={l.href}><span>{l.label}</span><i aria-hidden="true">{l.href.startsWith('#') ? '↓' : '↗'}</i></a>)}
     </nav>
@@ -71,6 +75,14 @@ const right = [
   /* fades in once its scene has started (on a repeat visit the page is already showing) */
   spline-viewer { opacity: 0; transition: opacity .8s var(--ease); }
   spline-viewer[data-ready] { opacity: 1; }
+  /* The still shares the live canvas's framing (full stage height, centred). html[data-robot] is
+     "off" when the 3D scene never runs and "poster" while it is late or has failed. */
+  .stage :global(img.poster) {
+    position: absolute; z-index: 1; top: 0; left: 50%; height: 100%; width: auto; max-width: none;
+    transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity .6s var(--ease);
+  }
+  :global(html[data-robot]) .stage :global(img.poster) { opacity: 1; }
+  :global(html[data-robot='off']) spline-viewer { display: none; }
 
   /* orbit nav: items on an arc, each side turned in perspective so it wraps around the robot */
   .tree {
@@ -150,13 +162,9 @@ const right = [
     .tree a { font-size: 13px; gap: 8px; padding: 0 10px 0 14px; }
     .tree a i { width: 20px; height: 20px; font-size: 11px; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    spline-viewer { display: none; }
-  }
 </style>
 
 <script>
-  import '@splinetool/viewer';
   import { gsap, reduceMotion } from '../scripts/motion/core';
   import { initField } from '../scripts/field';
 
@@ -174,7 +182,14 @@ const right = [
     st.textContent = '#logo{display:none!important}';
     root.appendChild(st);
   }
-  bot?.addEventListener('load-complete', () => { hideBadge(); bot.setAttribute('data-ready', ''); });
+  bot?.addEventListener('load-complete', () => {
+    hideBadge();
+    bot.setAttribute('data-ready', '');
+    // the live robot takes over from the still if that had stepped in
+    if (document.documentElement.dataset.robot === 'poster') delete document.documentElement.dataset.robot;
+  });
+  // the viewer is a large download: only fetched when the 3D scene will actually run
+  if (document.documentElement.dataset.robot !== 'off') import('@splinetool/viewer');
 
   // Marquee drifts with scroll position rather than looping on its own.
   const row = document.querySelector<HTMLElement>('[data-marquee]');
