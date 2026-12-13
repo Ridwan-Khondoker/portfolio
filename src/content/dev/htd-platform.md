@@ -3,7 +3,7 @@ title: Happy To Deliver platform
 summary: Rebuilt a package-delivery platform from a legacy no-code app into a Laravel monolith that couriers, building staff and residents use every day.
 url: https://happytodeliver.com
 place: New Jersey, USA
-role: Lead developer & project manager
+role: CTO, lead developer & project manager
 stack: [Laravel 12, Vue 3, MySQL, Filament, S3]
 status: Live
 scale: 49 tables · field couriers · residents across managed buildings

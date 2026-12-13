@@ -1,3 +1,5 @@
+import { countryCount } from './team';
+
 export const site = {
   name: 'Ridwan Khondoker',
   role: 'Software engineer & project manager',
@@ -16,12 +18,13 @@ export const profile = {
   fullName: 'Khondoker Ridwan Mahin',
   facts: [
     ['Roles', 'Software engineer · Project manager'],
-    ['Companies', 'Tribe Marketing · Happy To Deliver'],
+    ['Companies', 'Happy To Deliver (CTO) · Tribe Marketing'],
     ['Based in', 'Dhaka, Bangladesh'],
-    ['Core stack', 'Laravel · Vue · Filament · MySQL'],
-    ['Team', '5 countries'],
-    ['Availability', '24/7, teams on call'],
-  ] as const,
+    ['Team', `${countryCount} countries, on call 24/7`],
+    // both stack rows list only tools that are also on the /technologies sphere
+    ['Core stack', 'Laravel · Vue · React · Node.js · Python'],
+    ['AI & data', 'OpenAI · TensorFlow · AI-assisted development'],
+  ] as [string, string][],
 };
 
 export const stats = {
