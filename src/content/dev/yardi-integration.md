@@ -4,7 +4,7 @@ summary: A read-only sync of resident, unit and lease data from Yardi, replacing
 parent: htd-platform
 role: Scoping & build
 stack: [Laravel, Yardi API, Queues]
-status: In progress
+status: Live
 order: 4
 draft: true
 ---

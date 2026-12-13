@@ -4,7 +4,7 @@ summary: The same property-system link for buildings that run on Entrata.
 parent: htd-platform
 role: Scoping
 stack: [Laravel, Entrata API]
-status: Planned
+status: Live
 order: 5
 draft: true
 ---

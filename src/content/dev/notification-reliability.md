@@ -4,7 +4,7 @@ summary: Tracing why some residents never received delivery alerts, and giving t
 parent: htd-platform
 role: Investigation & fix
 stack: [Laravel, SMS, Email]
-status: In progress
+status: Live
 order: 6
 draft: true
 ---
