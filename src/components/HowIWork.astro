@@ -1,4 +1,6 @@
 ---
+import { countryCount, inWords } from '../data/team';
+
 // The motto on the photo above, unpacked: what each word covers in practice. The copy is drawn
 // from the About text and the BUILD / PROJECTS panels; add nothing here Ridwan hasn't said.
 const steps = [
@@ -17,8 +19,8 @@ const steps = [
   {
     word: 'Deliver',
     lead: "Then I keep it moving until it's live.",
-    text: 'QA plans, a distributed team across five countries, and the client call where all of it has to make sense in plain language. For brands, that covers the website, social media and ad campaigns too.',
-    points: ['QA plans', 'Team across 5 countries', 'Client communication'],
+    text: `QA plans, a distributed team across ${inWords(countryCount)} countries, and the client call where all of it has to make sense in plain language. For brands, that covers the website, social media and ad campaigns too.`,
+    points: ['QA plans', `Team across ${countryCount} countries`, 'Client communication'],
   },
 ];
 ---

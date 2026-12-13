@@ -4,20 +4,8 @@ export function initGlobe() {
   if (!gcEl) return;
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var offices = [
-    {city:'Dhaka',      country:'Bangladesh',    lat:23.81,  lon:90.41,   hub:true},
-    {city:'Bengaluru',  country:'India',         lat:12.97,  lon:77.59,   hub:true},
-    {city:'Hyderabad',  country:'India',         lat:17.39,  lon:78.49},
-    {city:'Noida',      country:'India',         lat:28.54,  lon:77.39},
-    {city:'Manila',     country:'Philippines',   lat:14.60,  lon:120.98,  hub:true},
-    {city:'Cebu',       country:'Philippines',   lat:10.32,  lon:123.89},
-    {city:'Davao',      country:'Philippines',   lat:7.07,   lon:125.61},
-    {city:'Newark, NJ', country:'United States', lat:40.74,  lon:-74.17,  hub:true, hq:true},
-    {city:'Chicago, IL',country:'United States', lat:41.88,  lon:-87.63},
-    {city:'Austin, TX', country:'United States', lat:30.27,  lon:-97.74},
-    {city:'Bratislava', country:'Slovakia',      lat:48.15,  lon:17.11,   hub:true},
-    {city:'Kosice',     country:'Slovakia',      lat:48.72,  lon:21.26}
-  ];
+  // one marker per city, from src/data/team.ts via the canvas's data-offices
+  var offices = JSON.parse(gcEl.dataset.offices || '[]');
   // coarse land blocks (lat1,lat2,lon1,lon2) — stylised holo map, not a survey
   var LAND = [
     [60,71,-168,-141],[55,70,-140,-95],[48,62,-95,-62],[44,52,-80,-58],

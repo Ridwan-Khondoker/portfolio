@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import { countryCount, inWords } from '../data/team';
 
 // Drop a photo at src/assets/portrait/face.(png|webp|jpg) — ideally a cut-out on a transparent
 // background, facing the camera and centred — and it replaces the split placeholder.
@@ -31,8 +32,8 @@ const sides = [
     key: 'projects',
     title: 'Projects',
     role: 'Project manager',
-    text: 'Scope, budget and a distributed team across five countries, plus the marketing side: sites, social media and ad campaigns that bring in reach and revenue.',
-    points: ['Delivery across 5 countries', 'Websites, social & paid ads', 'Coaching and client communication'],
+    text: `Scope, budget and a distributed team across ${inWords(countryCount)} countries, plus the marketing side: sites, social media and ad campaigns that bring in reach and revenue.`,
+    points: [`Delivery across ${countryCount} countries`, 'Websites, social & paid ads', 'Coaching and client communication'],
     href: '/work#management',
     cta: 'Management work',
   },

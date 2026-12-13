@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { site } from '../data/site';
+import { countryCount, inWords } from '../data/team';
 ---
 <Base title="Contact — Ridwan Khondoker" description="Start a project with Ridwan Khondoker.">
   <section class="section head" data-section-theme="dark" aria-labelledby="contact-title">
@@ -68,7 +69,7 @@ import { site } from '../data/site';
           <div><p class="label">Prefer to talk?</p><a href={site.bookingUrl} target="_blank" rel="noopener">Book a call <span aria-hidden="true">↗</span></a></div>
         )}
         <div><p class="label">Based in</p><p>{site.base}</p></div>
-        <div><p class="label">Availability</p><p>24/7, teams on call across five countries</p></div>
+        <div><p class="label">Availability</p><p>24/7, teams on call across {inWords(countryCount)} countries</p></div>
       </aside>
     </div>
   </section>
