@@ -50,7 +50,7 @@ const no = (i: number) => String(i + 1).padStart(2, '0');
 </style>
 
 <script>
-  import { ScrollTrigger } from '../scripts/motion/core';
+  import { ScrollTrigger, getLenis } from '../scripts/motion/core';
 
   const rail = document.querySelector<HTMLElement>('[data-rail]');
   if (rail) {
@@ -58,17 +58,52 @@ const no = (i: number) => String(i + 1).padStart(2, '0');
     const links = Array.from(rail.querySelectorAll<HTMLAnchorElement>('[data-rail-link]'));
     const no = rail.querySelector<HTMLElement>('[data-rail-no]')!;
     const label = rail.querySelector<HTMLElement>('[data-rail-label]')!;
+    // every section of every chapter, in page order
+    const parts = chapters
+      .flatMap((c, i) => [document.getElementById(c.id), ...c.also.map((s) => document.querySelector<HTMLElement>(s))].map((el) => ({ el, i })))
+      .filter((p): p is { el: HTMLElement; i: number } => !!p.el);
+
+    let current = 0;
     const show = (i: number) => {
+      if (i === current) return;
+      current = i;
       links.forEach((a, j) => { if (i === j) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
       no.textContent = String(i + 1).padStart(2, '0');
       label.textContent = links[i].querySelector('.tip')!.textContent!.replace(/^\d+\s/, '');
     };
-    // same rule as the theme switch: a section owns the screen while it covers the middle of it
-    chapters.forEach((c, i) => {
-      const els = [document.getElementById(c.id), ...c.also.map((s) => document.querySelector<HTMLElement>(s))];
-      els.forEach((el) => {
-        if (el) ScrollTrigger.create({ trigger: el, start: 'top 50%', end: 'bottom 50%', onToggle: (self) => { if (self.isActive) show(i); } });
-      });
-    });
+    // Same rule as the theme switch: a section owns the screen while it covers the middle of it.
+    // Read from the layout on every scroll rather than from enter/leave events, so the marker is
+    // right after any jump; where two overlap (a pinned section under the photo) the later wins.
+    let queued = false;
+    const update = () => {
+      queued = false;
+      const mid = window.innerHeight / 2;
+      let hit = -1;
+      for (const { el, i } of parts) {
+        const r = el.getBoundingClientRect();
+        if (r.top <= mid && r.bottom > mid) hit = i;
+      }
+      if (hit >= 0) show(hit);
+    };
+    const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+
+    // Jumps go to where a section sits in the page. A pinned section is displaced by however far
+    // its pin has held it, so that distance is taken back off.
+    links.forEach((a) => a.addEventListener('click', (e) => {
+      const el = document.getElementById(a.dataset.railLink!);
+      if (!el) return;
+      e.preventDefault();
+      e.stopPropagation(); // Lenis's own anchor handling would re-target the displaced position
+      const pin = ScrollTrigger.getAll().find((st) => st.pin === el);
+      const held = pin ? Math.min(Math.max(window.scrollY - pin.start, 0), pin.end - pin.start) : 0;
+      const y = Math.round(el.getBoundingClientRect().top + window.scrollY - held);
+      const lenis = getLenis();
+      if (lenis) lenis.scrollTo(y); else window.scrollTo(0, y);
+      history.replaceState(null, '', `#${el.id}`);
+    }));
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    ScrollTrigger.addEventListener('refresh', schedule);
+    schedule();
   }
 </script>
