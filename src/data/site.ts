@@ -3,7 +3,7 @@ import { countryCount } from './team';
 export const site = {
   name: 'Ridwan Khondoker',
   role: 'Software engineer & project manager',
-  email: 'ridwan.tribemarketing@gmail.com',
+  email: 'founder@ridwankhondoker.dev',
   base: 'Dhaka, Bangladesh',
   companies: ['Tribe Marketing', 'Happy To Deliver'],
   // Add links here and the footer/menu pick them up.
