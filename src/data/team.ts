@@ -1,5 +1,5 @@
 // The teams behind the work: one entry per country, with its cities for the globe.
-// Every count of countries or cities on the site is read from here, so adding a team is one edit.
+// Every count of countries on the site is read from here, so adding a team is one edit.
 export type City = { name: string; lat: number; lon: number; hub?: boolean };
 export type Office = { country: string; hq?: boolean; desc: string; cities: City[] };
 
@@ -8,24 +8,14 @@ export const offices: Office[] = [
     country: 'United States', hq: true,
     desc: 'Headquarters: client operations, field teams and day-to-day platform users.',
     cities: [
-      { name: 'Newark, NJ', lat: 40.74, lon: -74.17, hub: true },
-      { name: 'Chicago, IL', lat: 41.88, lon: -87.63 },
-      { name: 'Austin, TX', lat: 30.27, lon: -97.74 },
+      { name: 'New Jersey', lat: 40.74, lon: -74.17, hub: true },
+      { name: 'New York', lat: 40.71, lon: -74.01 },
     ],
   },
   {
-    country: 'Bangladesh',
-    desc: 'Project management, design and front-end.',
-    cities: [{ name: 'Dhaka', lat: 23.81, lon: 90.41, hub: true }],
-  },
-  {
-    country: 'India',
-    desc: 'Engineering: platform development and backend delivery.',
-    cities: [
-      { name: 'Bengaluru', lat: 12.97, lon: 77.59, hub: true },
-      { name: 'Hyderabad', lat: 17.39, lon: 78.49 },
-      { name: 'Noida', lat: 28.54, lon: 77.39 },
-    ],
+    country: 'China',
+    desc: 'Hardware manufacturing: where our hardware is built.',
+    cities: [{ name: 'Shenzhen', lat: 22.54, lon: 114.06, hub: true }],
   },
   {
     country: 'Philippines',
@@ -37,24 +27,24 @@ export const offices: Office[] = [
     ],
   },
   {
-    country: 'Slovakia',
-    desc: 'Embedded systems: the firmware that connects our hardware to the software, plus QA and front-end support.',
+    country: 'India',
+    desc: 'Engineering: platform development and backend delivery.',
     cities: [
-      { name: 'Bratislava', lat: 48.15, lon: 17.11, hub: true },
-      { name: 'Košice', lat: 48.72, lon: 21.26 },
+      { name: 'Bengaluru', lat: 12.97, lon: 77.59, hub: true },
+      { name: 'Hyderabad', lat: 17.39, lon: 78.49 },
+      { name: 'Noida', lat: 28.54, lon: 77.39 },
     ],
   },
   {
-    country: 'China',
-    desc: 'Hardware manufacturing: where our hardware is built.',
-    cities: [{ name: 'Shenzhen', lat: 22.54, lon: 114.06, hub: true }],
+    country: 'Bangladesh',
+    desc: 'Project management, design and front-end.',
+    cities: [{ name: 'Dhaka', lat: 23.81, lon: 90.41, hub: true }],
   },
 ];
 
 export const countryCount = offices.length;
-export const cityCount = offices.reduce((n, o) => n + o.cities.length, 0);
 
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
   'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
-/** A count spelled out for running text ("six countries"). */
+/** A count spelled out for running text ("five countries"). */
 export const inWords = (n: number) => WORDS[n] ?? String(n);

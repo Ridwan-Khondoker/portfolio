@@ -1,5 +1,5 @@
 ---
-import { offices, countryCount, cityCount, inWords } from '../data/team';
+import { offices, countryCount, inWords } from '../data/team';
 
 // what the canvas needs: one marker per city (scripts/globe.js)
 const markers = offices.flatMap((o) => o.cities.map((c) => ({ country: o.country, lat: c.lat, lon: c.lon, hub: !!c.hub, hq: !!(o.hq && c.hub) })));
@@ -8,7 +8,7 @@ const countries = new Intl.ListFormat('en', { style: 'long', type: 'conjunction'
 <section id="team" class="section globe" data-section-theme="dark" aria-labelledby="globe-title">
   <div class="wrap">
     <h2 id="globe-title" class="h-l">Where the work happens</h2>
-    <p class="lede">A team across {inWords(countryCount)} countries and {inWords(cityCount)} cities, so something is always moving on your project. Hover a country or drag the globe to spin it.</p>
+    <p class="lede">A team across {inWords(countryCount)} countries, so something is always moving on your project. Hover a country or drag the globe to spin it.</p>
     <div class="globe-wrap">
       <div class="globe-stage"><canvas id="globe" role="img" aria-label={`Rotating globe marking teams in ${countries}`} data-offices={JSON.stringify(markers)}></canvas></div>
       <ul class="offices">

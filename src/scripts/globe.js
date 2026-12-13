@@ -6,6 +6,10 @@ export function initGlobe() {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // one marker per city, from src/data/team.ts via the canvas's data-offices
   var offices = JSON.parse(gcEl.dataset.offices || '[]');
+  // a second place right beside a hub (New York next to New Jersey) would only smudge its marker
+  offices = offices.filter(function(o){
+    return o.hub || !offices.some(function(h){ return h.hub && Math.hypot(h.lat - o.lat, h.lon - o.lon) < 1; });
+  });
   // coarse land blocks (lat1,lat2,lon1,lon2) — stylised holo map, not a survey
   var LAND = [
     [60,71,-168,-141],[55,70,-140,-95],[48,62,-95,-62],[44,52,-80,-58],
