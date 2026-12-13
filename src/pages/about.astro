@@ -4,7 +4,7 @@ import Globe from '../components/Globe.astro';
 import CTA from '../components/CTA.astro';
 import { profile, stats } from '../data/site';
 ---
-<Base title="About — Ridwan Khondoker" description="CTO of Happy To Deliver. Software engineer and project manager at Happy To Deliver and Tribe Marketing.">
+<Base title="About — Ridwan Khondoker" description="Ridwan Khondoker: CTO of Happy To Deliver, and lead developer and project manager at Tribe Marketing.">
   <section class="section head" data-section-theme="dark" aria-labelledby="about-title">
     <div class="wrap">
       <p class="label">Personal file</p>
@@ -15,16 +15,16 @@ import { profile, stats } from '../data/site';
   <section class="section story" data-section-theme="light" aria-label="Story">
     <div class="wrap grid">
       <div class="prose">
-        <p class="big">CTO of Happy To Deliver. Software engineer and project manager.</p>
-        <p>I'm Ridwan. I lead technology at Happy To Deliver and work as a software engineer and project manager there and at Tribe Marketing. Most of my work sits where engineering meets delivery: scoping the build, designing the architecture, coding the hard parts, then keeping a distributed team moving until it's live.</p>
-        <p>I've spent {stats.pmYears} years in project management and marketing and {stats.devYears} in software development. Day to day that means Laravel and Vue on the platform side, websites, social media and ad campaigns on the brand side, and the unglamorous work in between: database design, access control, QA plans, budgets, and the client call where all of it has to make sense in plain language.</p>
+        <p class="big">I build the product and run the team that ships it.</p>
+        <p>I'm Ridwan. I lead technology at Happy To Deliver, and I'm the lead developer and project manager at Tribe Marketing. Most of my work sits where engineering meets delivery: scoping the build, designing the architecture, coding the hard parts, then keeping a distributed team moving until it's live.</p>
+        <p>I have {stats.pmYears} years of experience across software, project management and marketing. Day to day that means Laravel and Vue on the platform side, websites, social media and ad campaigns on the brand side, and the unglamorous work in between: database design, access control, QA plans, budgets, and the client call where all of it has to make sense in plain language.</p>
         <p>I like projects that are slightly too big for the timeline. That's usually where the interesting decisions live.</p>
       </div>
       <aside class="plate" aria-label="Profile">
         <p class="label">Profile</p>
         <h2>{profile.fullName}</h2>
         <dl>
-          {profile.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+          {profile.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{Array.isArray(v) ? v.map((line) => <span>{line}</span>) : v}</dd></div>)}
         </dl>
       </aside>
     </div>
@@ -48,5 +48,6 @@ import { profile, stats } from '../data/site';
   .plate div { display: flex; justify-content: space-between; gap: 18px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 15px; }
   .plate dt { color: var(--muted); }
   .plate dd { margin: 0; text-align: right; font-weight: 500; }
+  .plate dd span { display: block; }
   @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
 </style>

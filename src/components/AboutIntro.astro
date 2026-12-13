@@ -22,14 +22,14 @@ const portrait = found?.default;
 
     <div class="copy">
       <p class="label">About me</p>
-      <h2 id="about-intro-title" class="h-l">CTO of Happy To Deliver. Software engineer and project manager.</h2>
+      <h2 id="about-intro-title" class="h-l">I build the product and run the team that ships it.</h2>
       <p class="lede">
-        I lead technology at Happy To Deliver and run websites, social media and ad campaigns for brands at Tribe Marketing.
-        That's {stats.pmYears} years in project management and marketing and {stats.devYears} in software development, so I
-        design the architecture, write the code and manage the team that ships it.
+        I lead technology at Happy To Deliver, and I'm the lead developer and project manager at Tribe Marketing.
+        With {stats.pmYears} years of experience across software and project management, I design the architecture,
+        write the code and manage the team until it's live.
       </p>
       <dl class="facts">
-        {profile.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+        {profile.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{Array.isArray(v) ? v.map((line) => <span>{line}</span>) : v}</dd></div>)}
       </dl>
       <a class="btn" href="/about">More about me <span class="arrow" aria-hidden="true">→</span></a>
     </div>
@@ -50,12 +50,13 @@ const portrait = found?.default;
   .ph-mark { font: 800 clamp(64px, 9vw, 140px)/1 var(--font-name); color: var(--fg); letter-spacing: .02em; }
   .ph-note { font: 400 13px/1 var(--font-mono); color: var(--muted); }
   .copy { display: grid; gap: 22px; }
-  .copy .h-l { font-size: clamp(32px, 4vw, 60px); }
+  .copy .h-l { font-size: clamp(32px, 4vw, 60px); text-wrap: balance; }
   .copy .lede { margin: 0; }
   .facts { margin: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
   .facts div { display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--line); }
   .facts dt { font: 400 12px/1.4 var(--font-mono); color: var(--muted); }
   .facts dd { margin: 0; font-size: 16px; font-weight: 500; }
+  .facts dd span { display: block; }
   .copy .btn { width: fit-content; }
   @media (max-width: 860px) {
     .grid { grid-template-columns: 1fr; }

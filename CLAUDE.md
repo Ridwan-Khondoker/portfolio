@@ -1,6 +1,6 @@
 # Ridwan Khondoker — Portfolio
 
-The personal site of Ridwan Khondoker (Khondoker Ridwan Mahin), CTO of Happy To Deliver, and a software engineer and project manager there and at Tribe Marketing. It is live at ridwankhondoker.dev. Goals, in order: show the work, wow with motion, bring in leads, tell the story.
+The personal site of Ridwan Khondoker (Khondoker Ridwan Mahin), CTO of Happy To Deliver, and lead developer and project manager at Tribe Marketing. It is live at ridwankhondoker.dev. Goals, in order: show the work, wow with motion, bring in leads, tell the story.
 
 ## Stack
 - Astro 5 (static output), TypeScript strict
@@ -28,7 +28,7 @@ npm run og           # re-render the link-preview card (public/og.jpg) after bra
 - `src/content/clients/*.json`: project-management / marketing clients (light grid, not deep dives).
 - `src/data/tech.ts`: the logos on the /technologies sphere (simple-icons; add or remove entries there).
 - `src/data/site.ts`: name, email, socials, profile facts, stats. Add socials there and the menu and footer pick them up.
-- `src/data/team.ts`: the teams by country, with their cities for the globe. The globe, its list and every "six countries" in the copy read from it; add or change a team there only.
+- `src/data/team.ts`: the teams by country, with their cities for the globe. The globe, its list and every country count in the copy read from it; add or change a team there only. Slovakia is left out until Ridwan confirms that team.
 - `src/assets/shots/<slug>-{desktop,mobile}.webp`: written by `scripts/capture.mjs`. A card without a shot shows a styled placeholder.
 - `src/assets/portrait/portrait.*` (About section) and `src/assets/portrait/face.*` (split BUILD/PROJECTS section): drop the photo in and it replaces the placeholder.
 - `src/assets/portrait/face-build.*` and `face-projects.*`: transparent half-busts (robot left, Ridwan right) that meet at the BUILD/PROJECTS seam. When both exist they take over from `face.*`; they share one height, so keep the eye lines level in the source files.
@@ -51,8 +51,8 @@ npm run og           # re-render the link-preview card (public/og.jpg) after bra
 ## Content rules
 - Always write the company name as "Happy To Deliver" (capital T in To).
 - Only state facts Ridwan has given. Don't invent results, dates or client details. Unknown URLs show "Link coming soon".
-- Stats: 7 years in project management & marketing, 3 years in development, 2 companies. The projects count is derived from the content files.
-- Titles: Ridwan is CTO of Happy To Deliver. "Software engineer" and "project manager" stay as his two roles everywhere (hero, About, link preview); no title has been given for Tribe Marketing.
+- Stats: 7 years in project management & marketing, 3 years in development, 2 companies. The projects count is derived from the content files. The About intro and About page give one figure instead, "7 years of experience across software and project management": Ridwan finds the split confusing there, so don't split it in running text.
+- Titles: CTO of Happy To Deliver; lead developer and project manager at Tribe Marketing ("Project manager, Tribe Marketing" in the profile facts, where the two titles sit on separate lines). "Software engineer" and "project manager" stay as his own two roles (hero, link preview). Don't lead a heading with the CTO title: it reads as if he only works for Happy To Deliver.
 
 ## How to work
 - Run `npm run check` and `npm run build`, and look at the pages in a browser (desktop and ~390px wide) before saying a change is done.

@@ -18,13 +18,13 @@ export const profile = {
   fullName: 'Khondoker Ridwan Mahin',
   facts: [
     ['Roles', 'Software engineer · Project manager'],
-    ['Companies', 'Happy To Deliver (CTO) · Tribe Marketing'],
+    // one line per company (a list renders stacked)
+    ['Companies', ['CTO, Happy To Deliver', 'Project manager, Tribe Marketing']],
     ['Based in', 'Dhaka, Bangladesh'],
     ['Team', `${countryCount} countries, on call 24/7`],
-    // both stack rows list only tools that are also on the /technologies sphere
-    ['Core stack', 'Laravel · Vue · React · Node.js · Python'],
-    ['AI & data', 'OpenAI · TensorFlow · AI-assisted development'],
-  ] as [string, string][],
+    ['Core stack', 'TypeScript · React · Next.js · Node.js · Python · Laravel'],
+    ['AI & automation', 'AI agents · RAG · LLM APIs · MCP · Workflow automation'],
+  ] as [string, string | string[]][],
 };
 
 export const stats = {
