@@ -1,0 +1,96 @@
+---
+import Shot from './Shot.astro';
+import { getDevProjects, host } from '../lib/data';
+
+// Home, "proof" chapter: the flagship platform as one large feature. The client roster follows it.
+const [flagship] = await getDevProjects();
+const d = flagship.data;
+const href = `/work/${flagship.id}`;
+---
+<section id="featured" class="section flagship" data-section-theme="gold" aria-labelledby="featured-title">
+  <div class="wrap">
+    <header class="head">
+      <div>
+        <p class="label">Featured work</p>
+        <h2 id="featured-title" class="h-xl"><span>Shipped</span> <span class="accent">& live</span></h2>
+      </div>
+      <p class="lede">A platform I lead end to end, and the brands whose sites, social and campaigns I run.</p>
+    </header>
+
+    <article class="feature">
+      <a class="shots" href={href} tabindex="-1" aria-hidden="true" data-flagship>
+        <div class="desk"><Shot slug={d.shot} name={d.title} domain={host(d.url)} sizes="(max-width: 960px) 90vw, 56vw" /></div>
+        <div class="phone" data-flagship-phone><Shot slug={d.shot} view="mobile" name={d.title} sizes="220px" /></div>
+      </a>
+      <div class="hud">
+        <p class="status" data-status={d.status}><i aria-hidden="true"></i>{d.status}</p>
+        <h3>{d.title}</h3>
+        <p class="summary">{d.summary}</p>
+        <dl class="specs">
+          <div><dt>Role</dt><dd>{d.role}</dd></div>
+          <div><dt>Stack</dt><dd>{d.stack.join(' · ')}</dd></div>
+          {d.scale && <div><dt>Scale</dt><dd>{d.scale}</dd></div>}
+          {d.place && <div><dt>Base</dt><dd>{d.place}</dd></div>}
+        </dl>
+        <div class="actions">
+          <a class="btn" href={href}>Open case study <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn" href="/work">All work <span class="arrow" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<style>
+  .head { display: grid; grid-template-columns: 1fr minmax(0, 420px); gap: 32px; align-items: end; margin-bottom: clamp(40px, 7vh, 80px); }
+  .head .label { margin-bottom: 20px; }
+  .head .h-xl { display: grid; font-size: clamp(52px, 8vw, 132px); }
+  .head .accent { color: var(--accent-text); padding-left: .4em; }
+  .head .lede { margin: 0; }
+
+  .feature { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+  .shots { position: relative; display: block; padding: 0 clamp(28px, 6vw, 96px) 40px 0; }
+  .desk { aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--line); }
+  .desk :global(.shot) { transition: transform .9s var(--ease); }
+  .shots:hover .desk :global(.shot) { transform: scale(1.03); }
+  .phone {
+    position: absolute; right: 0; bottom: 0; width: clamp(96px, 13vw, 200px); aspect-ratio: 390 / 844; overflow: hidden;
+    border: 6px solid #1c1526; border-radius: 24px; box-shadow: 0 0 0 1px var(--accent), 0 20px 60px rgba(0, 0, 0, .6);
+    will-change: transform;
+  }
+  .phone :global(.shot) { object-position: top; }
+
+  .hud { display: grid; gap: 16px; align-content: start; }
+  .status { margin: 0; display: inline-flex; align-items: center; gap: 8px; font: 400 13px/1 var(--font-mono); color: var(--muted); }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .status[data-status='Live'] i { background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
+  .status[data-status='In progress'] i { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+  h3 { font-size: clamp(30px, 3.4vw, 52px); }
+  .summary { margin: 0; color: var(--muted); font-size: clamp(16px, 1.3vw, 19px); }
+  .specs { margin: 4px 0 0; display: grid; gap: 8px; font-size: 15px; }
+  .specs div { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .specs dt { font: 400 12px/1.8 var(--font-mono); color: var(--muted); }
+  .specs dd { margin: 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+
+  @media (max-width: 960px) {
+    .head, .feature { grid-template-columns: 1fr; }
+    .head { align-items: start; }
+  }
+</style>
+
+<script>
+  import { gsap } from '../scripts/motion/core';
+
+  // The phone drifts against the desktop shot as the feature scrolls past (scrubbed, motion only).
+  const shots = document.querySelector<HTMLElement>('[data-flagship]');
+  const phone = shots?.querySelector<HTMLElement>('[data-flagship-phone]');
+  if (shots && phone) {
+    gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+      gsap.fromTo(phone, { yPercent: 14 }, {
+        yPercent: -10, ease: 'none',
+        scrollTrigger: { trigger: shots, start: 'top bottom', end: 'bottom top', scrub: true },
+      });
+    });
+  }
+</script>

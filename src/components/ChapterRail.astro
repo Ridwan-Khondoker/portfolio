@@ -1,0 +1,74 @@
+---
+// Home only: a slim rail on the left edge that names the chapter in view and jumps between them.
+// `also` lists further sections that belong to the same chapter (selectors).
+interface Props { chapters: { id: string; label: string; also?: string[] }[] }
+const { chapters } = Astro.props;
+const no = (i: number) => String(i + 1).padStart(2, '0');
+---
+<nav class="rail" aria-label="Chapters" data-rail data-chapters={JSON.stringify(chapters.map((c) => ({ id: c.id, also: c.also ?? [] })))}>
+  <ol>
+    {chapters.map((c, i) => (
+      <li>
+        <a href={`#${c.id}`} data-rail-link={c.id} aria-current={i === 0 ? 'true' : undefined}>
+          <i aria-hidden="true"></i>
+          <span class="tip">{no(i)} {c.label}</span>
+        </a>
+      </li>
+    ))}
+  </ol>
+  <!-- the chapter in view, written along the edge so it never sits on the content -->
+  <p class="now" aria-hidden="true"><span data-rail-no>{no(0)}</span> <span data-rail-label>{chapters[0].label}</span></p>
+</nav>
+
+<style>
+  .rail {
+    position: fixed; z-index: 40; left: 14px; top: 50%; transform: translateY(-50%);
+    display: grid; gap: 18px; justify-items: start; color: var(--fg);
+    transition: color .7s var(--ease), opacity .9s var(--ease) .15s, visibility 0s;
+  }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; }
+  a { position: relative; display: flex; align-items: center; height: 14px; width: 26px; text-decoration: none; color: inherit; }
+  a i { display: block; width: 10px; height: 2px; background: var(--muted); transition: width .35s var(--ease), background-color .35s; }
+  a:hover i, a:focus-visible i { width: 18px; background: var(--fg); }
+  a[aria-current] i { width: 22px; background: var(--accent); }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* name of a chapter, shown beside its tick on hover or keyboard focus */
+  .tip {
+    position: absolute; left: 34px; top: 50%; transform: translate(-6px, -50%); white-space: nowrap; pointer-events: none;
+    padding: 7px 10px; font: 400 12px/1 var(--font-mono); color: var(--fg); background: var(--surface); border: 1px solid var(--line);
+    opacity: 0; visibility: hidden; transition: opacity .2s, transform .25s var(--ease), visibility 0s .2s;
+  }
+  a:hover .tip, a:focus-visible .tip { opacity: 1; visibility: visible; transform: translate(0, -50%); transition-delay: 0s; }
+  .now {
+    margin: 0; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap;
+    font: 400 12px/1 var(--font-mono); color: var(--muted);
+  }
+  .now [data-rail-no] { color: var(--accent-text); }
+
+  /* needs a free gutter: hidden where the content runs close to the edge */
+  @media (max-width: 1099px) { .rail { display: none; } }
+</style>
+
+<script>
+  import { ScrollTrigger } from '../scripts/motion/core';
+
+  const rail = document.querySelector<HTMLElement>('[data-rail]');
+  if (rail) {
+    const chapters: { id: string; also: string[] }[] = JSON.parse(rail.dataset.chapters ?? '[]');
+    const links = Array.from(rail.querySelectorAll<HTMLAnchorElement>('[data-rail-link]'));
+    const no = rail.querySelector<HTMLElement>('[data-rail-no]')!;
+    const label = rail.querySelector<HTMLElement>('[data-rail-label]')!;
+    const show = (i: number) => {
+      links.forEach((a, j) => { if (i === j) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+      no.textContent = String(i + 1).padStart(2, '0');
+      label.textContent = links[i].querySelector('.tip')!.textContent!.replace(/^\d+\s/, '');
+    };
+    // same rule as the theme switch: a section owns the screen while it covers the middle of it
+    chapters.forEach((c, i) => {
+      const els = [document.getElementById(c.id), ...c.also.map((s) => document.querySelector<HTMLElement>(s))];
+      els.forEach((el) => {
+        if (el) ScrollTrigger.create({ trigger: el, start: 'top 50%', end: 'bottom 50%', onToggle: (self) => { if (self.isActive) show(i); } });
+      });
+    });
+  }
+</script>

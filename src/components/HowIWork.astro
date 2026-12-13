@@ -1,0 +1,96 @@
+---
+// The motto on the photo above, unpacked: what each word covers in practice. The copy is drawn
+// from the About text and the BUILD / PROJECTS panels; add nothing here Ridwan hasn't said.
+const steps = [
+  {
+    word: 'Design',
+    lead: 'Scope, budget and architecture come first.',
+    text: 'Every project starts with the scope, the budget and the deadline. Then I design the architecture and the data model the build will stand on.',
+    points: ['Scope & budget', 'Architecture', 'Database design'],
+  },
+  {
+    word: 'Develop',
+    lead: 'I code the hard parts myself.',
+    text: 'Laravel and Vue platforms, access control and integrations with the systems clients already run, plus admin tools their teams can operate.',
+    points: ['Laravel · Vue · Filament · MySQL', 'Integrations', 'Access control'],
+  },
+  {
+    word: 'Deliver',
+    lead: "Then I keep it moving until it's live.",
+    text: 'QA plans, a distributed team across five countries, and the client call where all of it has to make sense in plain language. For brands, that covers the website, social media and ad campaigns too.',
+    points: ['QA plans', 'Team across 5 countries', 'Client communication'],
+  },
+];
+---
+<section id="how" class="section how" data-section-theme="dark" aria-labelledby="how-title">
+  <div class="wrap">
+    <header class="head">
+      <p class="label">How I work</p>
+      <h2 id="how-title" class="h-l">From scope to live.</h2>
+    </header>
+    <!-- a real sequence, so the steps are numbered; the line fills as the section scrolls by -->
+    <div class="track" data-how>
+      <i class="line" aria-hidden="true"><b></b></i>
+      <ol class="steps">
+      {steps.map((s, i) => (
+        <li class="step on" data-how-step>
+          <span class="n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+          <h3>{s.word}</h3>
+          <p class="lead">{s.lead}</p>
+          <p class="text">{s.text}</p>
+          <ul>{s.points.map((p) => <li>{p}</li>)}</ul>
+        </li>
+      ))}
+      </ol>
+    </div>
+  </div>
+</section>
+
+<style>
+  .head { display: grid; gap: 20px; margin-bottom: clamp(48px, 8vh, 88px); }
+  .track { --p: 1; position: relative; padding-top: 28px; }
+  .steps {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 4vw, 64px);
+  }
+  .line { position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--line); }
+  .line b { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(var(--p)); }
+  .step { display: grid; gap: 14px; align-content: start; opacity: .32; transition: opacity .5s var(--ease); }
+  .step.on { opacity: 1; }
+  .n { font: 400 13px/1 var(--font-mono); color: var(--accent-text); }
+  h3 { font: 700 clamp(40px, 5.2vw, 88px)/.9 var(--font-display); text-transform: uppercase; letter-spacing: -.04em; }
+  .lead { margin: 6px 0 0; font: 600 clamp(18px, 1.5vw, 22px)/1.25 var(--font-display); }
+  .text { margin: 0; color: var(--muted); }
+  ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; font: 400 14px/1.4 var(--font-mono); }
+  ul li::before { content: '+ '; color: var(--accent-text); }
+
+  /* stacked: the line runs down the left edge instead */
+  @media (max-width: 860px) {
+    .track { padding: 0 0 0 24px; }
+    .steps { grid-template-columns: 1fr; gap: 48px; }
+    .line { right: auto; bottom: 0; width: 2px; height: auto; }
+    .line b { height: 100%; transform-origin: 50% 0; transform: scaleY(var(--p)); }
+    h3 { font-size: clamp(44px, 13vw, 72px); }
+  }
+</style>
+
+<script>
+  import { ScrollTrigger, reduceMotion } from '../scripts/motion/core';
+
+  // Scrubbed: the line draws across (down, when stacked) and each step lights as it is reached.
+  // Without motion everything stays lit, which is also the no-script state.
+  const list = document.querySelector<HTMLElement>('[data-how]');
+  if (list && !reduceMotion) {
+    const steps = Array.from(list.querySelectorAll<HTMLElement>('[data-how-step]'));
+    const stacked = window.matchMedia('(max-width: 860px)').matches;
+    const paint = (p: number) => {
+      list.style.setProperty('--p', p.toFixed(3));
+      steps.forEach((s, i) => s.classList.toggle('on', p > (i + 0.25) / steps.length));
+    };
+    paint(0);
+    ScrollTrigger.create({
+      trigger: list, start: 'top 78%', end: stacked ? 'bottom 72%' : 'center 48%',
+      scrub: 0.5, onUpdate: (self) => paint(self.progress),
+    });
+  }
+</script>
