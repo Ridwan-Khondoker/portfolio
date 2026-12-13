@@ -6,6 +6,9 @@ export const site = {
   companies: ['Tribe Marketing', 'Happy To Deliver'],
   // Add links here and the footer/menu pick them up.
   socials: [] as { label: string; href: string }[],
+  // A booking page (Google Calendar appointment schedule, Calendly...). When set, the contact
+  // page and the closing call-to-action show a "Book a call" link.
+  bookingUrl: '',
 };
 
 // Profile facts shown on the home page (About section) and the About page.

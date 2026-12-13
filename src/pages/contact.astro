@@ -13,32 +13,60 @@ import { site } from '../data/site';
 
   <section class="section form-sec" data-section-theme="light" aria-label="Contact form">
     <div class="wrap grid">
-      <form class="form" data-contact data-to={site.email} novalidate>
-        <div class="field">
-          <label for="f-name">Your name</label>
-          <input id="f-name" name="name" autocomplete="name" required />
-        </div>
-        <div class="field">
-          <label for="f-email">Email</label>
-          <input id="f-email" name="email" type="email" autocomplete="email" required />
-        </div>
-        <fieldset class="field">
-          <legend>I need</legend>
-          <div class="chips">
-            <label><input type="radio" name="need" value="Development" /> <span>A developer</span></label>
-            <label><input type="radio" name="need" value="Project management" /> <span>A project manager</span></label>
-            <label><input type="radio" name="need" value="Both" checked /> <span>Both</span></label>
+      <div class="pane">
+        <!-- Sent through FormSubmit (an email relay). Without scripts the form posts there directly. -->
+        <form class="form" data-contact data-to={site.email} action={`https://formsubmit.co/${site.email}`} method="POST" novalidate>
+          <input type="hidden" name="_subject" value="Project enquiry from ridwankhondoker.dev" />
+          <input type="hidden" name="_template" value="table" />
+          <input class="honey" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <div class="field">
+            <label for="f-name">Your name</label>
+            <input id="f-name" name="name" autocomplete="name" required />
           </div>
-        </fieldset>
-        <div class="field">
-          <label for="f-msg">Project details</label>
-          <textarea id="f-msg" name="message" rows="6" required placeholder="What you're building, the timeline, and the budget range."></textarea>
+          <div class="field">
+            <label for="f-email">Email</label>
+            <input id="f-email" name="email" type="email" autocomplete="email" required />
+          </div>
+          <fieldset class="field">
+            <legend>I need</legend>
+            <div class="chips">
+              <label><input type="radio" name="need" value="Development" /> <span>A developer</span></label>
+              <label><input type="radio" name="need" value="Project management" /> <span>A project manager</span></label>
+              <label><input type="radio" name="need" value="Both" checked /> <span>Both</span></label>
+            </div>
+          </fieldset>
+          <div class="field">
+            <label for="f-msg">Project details</label>
+            <textarea id="f-msg" name="message" rows="6" required placeholder="What you're building, the timeline, and the budget range."></textarea>
+          </div>
+          <button class="btn solid" type="submit" data-submit><span data-submit-label>Send message</span> <span class="arrow" aria-hidden="true">→</span></button>
+          <p class="note" data-note role="status">Goes to my inbox through FormSubmit. Nothing is stored on this site.</p>
+          <!-- shown only if the relay can't be reached: the same message, by the visitor's own email -->
+          <div class="fallback" data-fallback hidden>
+            <p class="label">Send it yourself instead</p>
+            <div class="ways">
+              <a class="btn" data-way="mailto" href={`mailto:${site.email}`}>Email app</a>
+              <a class="btn" data-way="gmail" href="https://mail.google.com/" target="_blank" rel="noopener">Gmail <span aria-hidden="true">↗</span></a>
+              <a class="btn" data-way="outlook" href="https://outlook.live.com/" target="_blank" rel="noopener">Outlook <span aria-hidden="true">↗</span></a>
+              <button class="btn" type="button" data-way="copy">Copy my address</button>
+            </div>
+          </div>
+        </form>
+        <div class="sent" data-sent hidden tabindex="-1">
+          <p class="label">Message sent</p>
+          <h2 class="h-l">Got it<span data-sent-name></span>.</h2>
+          <p class="lede">Your message is on its way to my inbox. I reply within a working day.</p>
+          <div class="ways">
+            <a class="btn" href="/work">See the work <span class="arrow" aria-hidden="true">→</span></a>
+            <a class="btn" href="/">Back to home</a>
+          </div>
         </div>
-        <button class="btn solid" type="submit">Send message <span class="arrow" aria-hidden="true">→</span></button>
-        <p class="note" data-note role="status">Opens in your email app. Nothing is stored on this site.</p>
-      </form>
+      </div>
       <aside class="direct">
         <div><p class="label">Email</p><a href={`mailto:${site.email}`}>{site.email}</a></div>
+        {site.bookingUrl && (
+          <div><p class="label">Prefer to talk?</p><a href={site.bookingUrl} target="_blank" rel="noopener">Book a call <span aria-hidden="true">↗</span></a></div>
+        )}
         <div><p class="label">Based in</p><p>{site.base}</p></div>
         <div><p class="label">Availability</p><p>24/7, teams on call across five countries</p></div>
       </aside>
@@ -70,8 +98,19 @@ import { site } from '../data/site';
   .chips input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
   .chips input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
   .form .btn { width: fit-content; }
+  .form .btn[disabled] { opacity: .6; cursor: progress; }
   .note { margin: 0; font-size: 14px; color: var(--muted); }
   .note[data-error] { color: #d11a4f; }
+  /* spam trap: real visitors never see or reach it */
+  .honey { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .fallback { display: grid; gap: 14px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .fallback[hidden], .sent[hidden], .form[hidden] { display: none; }
+  .ways { display: flex; flex-wrap: wrap; gap: 10px; }
+  .ways .btn { padding: 12px 18px; font-size: 14px; }
+  .sent { display: grid; gap: 20px; padding: clamp(28px, 4vw, 48px); border: 1px solid var(--line); background: var(--surface); }
+  .sent:focus { outline: none; }
+  .sent .lede { margin: 0; }
+  .sent .ways { margin-top: 8px; }
   .direct { display: grid; gap: 28px; }
   .direct .label { display: flex; margin: 0; }
   .direct p:not(.label) { margin: 8px 0 0; font-size: 18px; }
@@ -80,12 +119,32 @@ import { site } from '../data/site';
 </style>
 
 <script>
-  // No backend: validate here, then hand the message to the visitor's email app.
+  // Validate here, then send through the FormSubmit relay. If the relay can't be reached the
+  // visitor gets the same message as a ready-made email in their own app, Gmail or Outlook.
   const form = document.querySelector<HTMLFormElement>('[data-contact]')!;
   const note = form.querySelector<HTMLElement>('[data-note]')!;
+  const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+  const submitLabel = form.querySelector<HTMLElement>('[data-submit-label]')!;
+  const fallback = form.querySelector<HTMLElement>('[data-fallback]')!;
+  const sent = document.querySelector<HTMLElement>('[data-sent]')!;
   const to = form.dataset.to!;
+  const value = (n: string) => ((form.elements.namedItem(n) as HTMLInputElement | RadioNodeList).value ?? '').trim();
 
-  form.addEventListener('submit', (e) => {
+  function offerEmail(name: string, email: string, need: string, message: string) {
+    const subject = encodeURIComponent(`Project enquiry — ${name}`);
+    const body = encodeURIComponent(`${message}\n\nNeed: ${need}\n\n— ${name}\n${email}`);
+    const set = (way: string, href: string) => form.querySelector<HTMLAnchorElement>(`[data-way="${way}"]`)!.setAttribute('href', href);
+    set('mailto', `mailto:${to}?subject=${subject}&body=${body}`);
+    set('gmail', `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${subject}&body=${body}`);
+    set('outlook', `https://outlook.live.com/mail/0/deeplink/compose?to=${encodeURIComponent(to)}&subject=${subject}&body=${body}`);
+    fallback.hidden = false;
+  }
+  form.querySelector<HTMLButtonElement>('[data-way="copy"]')!.addEventListener('click', async (e) => {
+    const btn = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(to); btn.textContent = 'Copied'; } catch { btn.textContent = to; }
+  });
+
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const fields = ['name', 'email', 'message'].map((n) => form.elements.namedItem(n) as HTMLInputElement);
     let firstBad: HTMLInputElement | null = null;
@@ -100,11 +159,40 @@ import { site } from '../data/site';
       (firstBad as HTMLInputElement).focus();
       return;
     }
+    const [name, email, message, need] = [value('name'), value('email'), value('message'), value('need')];
     note.toggleAttribute('data-error', false);
-    note.textContent = 'Opening your email app…';
-    const [name, email, message] = fields.map((f) => f.value.trim());
-    const need = (form.elements.namedItem('need') as RadioNodeList).value;
-    const body = `${message}\n\nNeed: ${need}\n\n— ${name}\n${email}`;
-    location.href = `mailto:${to}?subject=${encodeURIComponent(`Project enquiry — ${name}`)}&body=${encodeURIComponent(body)}`;
+    note.textContent = 'Sending…';
+    submit.disabled = true;
+    submitLabel.textContent = 'Sending';
+
+    let ok = false;
+    try {
+      const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(to)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          name, email, need, message,
+          _subject: `Project enquiry — ${name}`, _template: 'table', _captcha: 'false', _honey: value('_honey'),
+        }),
+        signal: AbortSignal.timeout(12000),
+      });
+      const data = await res.json().catch(() => null);
+      ok = res.ok && String(data?.success) === 'true';
+    } catch { /* offline, blocked or timed out: fall through */ }
+
+    if (ok) {
+      sent.querySelector('[data-sent-name]')!.textContent = `, ${name.split(/\s+/)[0]}`;
+      form.hidden = true;
+      sent.hidden = false;
+      sent.focus();
+      sent.scrollIntoView({ block: 'center' });
+      return;
+    }
+    submit.disabled = false;
+    submit.focus(); // a disabled button drops focus
+    submitLabel.textContent = 'Try again';
+    note.toggleAttribute('data-error', true);
+    note.textContent = "That didn't go through. Try again, or send the same message from your own email below.";
+    offerEmail(name, email, need, message);
   });
 </script>
