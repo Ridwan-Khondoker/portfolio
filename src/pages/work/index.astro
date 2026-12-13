@@ -11,7 +11,7 @@ const clientIds = (await getClients()).map((c) => c.id);
   <section class="section head" data-section-theme="gold" data-track-theme aria-labelledby="work-title">
     <div class="wrap">
       <p class="label">Mission log</p>
-      <h1 id="work-title" class="h-xl"><span>Work</span><span class="accent">in the field</span></h1>
+      <h1 id="work-title" class="h-xl"><span>Work</span> <span class="accent">in the field</span></h1>
       <p class="lede">Two tracks. The platforms I architect and code, and the brands whose sites, social media and campaigns I run.</p>
       <div class="tabs" role="tablist" aria-label="Work track" data-tabs data-client-ids={clientIds.join(',')}>
         <button role="tab" id="tab-development" aria-controls="development" aria-selected="true" type="button">

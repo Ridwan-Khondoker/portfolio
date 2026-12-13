@@ -65,6 +65,9 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   .menu-btn[aria-expanded='true'] .bars i:last-child { transform: translateY(-3.5px) rotate(-45deg); }
   :global(html.menu-open) .site-header { color: #f3ecfc; }
   :global(html.menu-open) .menu-btn { background: #f3ecfc; color: #000; }
+  /* the menu is always black, whatever theme the page was on */
+  :global(html.menu-open) .start { color: #f3ecfc; }
+  :global(html.menu-open) .start:hover, :global(html.menu-open) .start:focus-visible { color: var(--on-accent, #fff); }
 
   .menu {
     position: fixed; inset: 0; z-index: 80; background: #000; color: #f3ecfc;
