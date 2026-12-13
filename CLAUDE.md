@@ -18,9 +18,12 @@ npm run build        # production build into dist/
 npm run check        # astro check (types) — must be clean
 npm start            # serve dist/ (what Railway runs)
 npm run capture      # screenshot client sites into src/assets/shots (needs their domains reachable)
+npm run og           # re-render the link-preview card (public/og.jpg) after branding or bust photos change
 ```
 
 ## Where things live
+- `src/pages/index.astro`: the home page is a journey in chapters (hello, who I am, what I do, how I work, proof, the team, numbers, contact). Its `chapters` list feeds `ChapterRail.astro`, the left-edge marker; add a chapter there when a section is added.
+- `src/components/HowIWork.astro`: Design / Develop / Deliver steps. The copy is drawn from the About text and the BUILD / PROJECTS panels; add nothing Ridwan hasn't said.
 - `src/content/dev/*.md`: development work. The flagship has no `parent`; sub-apps and integrations set `parent: <flagship id>` and render nested inside its case study. `draft: true` means Ridwan hasn't confirmed the write-up yet.
 - `src/content/clients/*.json`: project-management / marketing clients (light grid, not deep dives).
 - `src/data/tech.ts`: the logos on the /technologies sphere (simple-icons; add or remove entries there).
@@ -31,6 +34,9 @@ npm run capture      # screenshot client sites into src/assets/shots (needs thei
 - `src/assets/portrait/feature.*` (16:9, ~2560×1440) and optional `feature-mobile.*` (9:16): the full-screen photo band after BUILD/PROJECTS, which slides up over that section.
 - `src/components/Logo.astro`: the RK monogram as an inline SVG (takes `currentColor`). `public/favicon.svg` is the violet mark on a black tile; `favicon-32.png` and `apple-touch-icon.png` are rendered from it.
 - `public/assets/nexbot.splinecode`: the robot scene. The preloader downloads it once and hands the viewer a blob URL.
+- `src/assets/robot/poster.webp`: a still of the settled robot, captured from the live scene at a 1440×900 viewport (full stage height, sides cropped, transparent). It stands in when the 3D scene is off (reduced motion, data-saver, no WebGL), late or failing; `html[data-robot]` holds that state. Re-capture it if the scene changes.
+- `public/og.jpg`: the link-preview card, rendered by `scripts/og.mjs`. `Base.astro` adds the share tags; `src/pages/sitemap.xml.ts` and `public/robots.txt` cover search engines.
+- Contact form (`src/pages/contact.astro`): sends through the FormSubmit relay to `site.email`. A new address must be activated once by submitting the live form and clicking FormSubmit's email. `site.bookingUrl` turns on the "Book a call" links.
 
 ## Design rules
 - Palette: black / paper-white, neon purple (`--violet`) as the accent, gold only for highlights. **No CSS gradients.** Glows are blurred solid shapes; patterns are SVG tiles.

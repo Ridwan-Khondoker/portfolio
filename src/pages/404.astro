@@ -1,0 +1,26 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Page not found — Ridwan Khondoker" description="That address doesn't lead anywhere on ridwankhondoker.dev." noindex>
+  <section class="section lost" data-section-theme="dark" aria-labelledby="lost-title">
+    <div class="wrap">
+      <p class="label">Error 404</p>
+      <h1 id="lost-title" class="h-xl"><span>Page</span> <span class="accent">not found</span></h1>
+      <p class="lede">That address doesn't lead anywhere. The work, the story and the contact page are all still here.</p>
+      <div class="ways">
+        <a class="btn solid" href="/">Back to home <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn" href="/work">See the work</a>
+        <a class="btn" href="/contact">Start a project</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .lost { min-height: 78vh; min-height: 78svh; display: grid; align-items: center; padding-top: calc(var(--header-h) + clamp(64px, 12vh, 120px)); }
+  .lost .label { margin-bottom: 24px; }
+  .lost .h-xl { display: grid; }
+  .lost .accent { color: var(--accent-text); padding-left: .4em; }
+  .lost .lede { margin: 32px 0 40px; }
+  .ways { display: flex; flex-wrap: wrap; gap: 12px; }
+</style>

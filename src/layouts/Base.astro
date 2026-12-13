@@ -10,13 +10,20 @@ interface Props {
   intro?: boolean;
   /** Theme of the first section, so the first paint already has the right background. */
   theme?: 'dark' | 'light' | 'gold';
+  /** Keep the page out of search results (the not-found page). */
+  noindex?: boolean;
 }
 const {
   title = 'Ridwan Khondoker — Software engineer & project manager',
   description = 'Ridwan Khondoker builds web platforms and runs the teams that ship them.',
   intro = false,
   theme = 'dark',
+  noindex = false,
 } = Astro.props;
+// The address as the server answers it: no trailing slash except on the home page.
+const canonical = new URL(Astro.url.pathname.replace(/(.)\/$/, '$1'), Astro.site);
+// Link-preview card, rendered by scripts/og.mjs
+const card = new URL('/og.jpg', Astro.site);
 ---
 <!doctype html>
 <html lang="en" data-theme={theme}>
@@ -26,6 +33,18 @@ const {
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#000000" />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <!-- what chat apps and social networks show when the address is shared -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ridwan Khondoker" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={card} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Ridwan Khondoker, software engineer and project manager: half robot, half portrait" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
