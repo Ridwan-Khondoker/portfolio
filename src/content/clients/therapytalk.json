@@ -1,5 +1,15 @@
 {
-  "name": "therapytalk",
-  "scope": "Website design & development, social media management, and ad campaigns for reach and revenue.",
+  "name": "Therapy Talk",
+  "url": "https://www.therapytalk.us/",
+  "scope": "A non-profit online resource from Fun Factory Sensory Gym: advice from occupational and physical therapists on therapy tools, sensory gyms and techniques for children, families and therapists.",
+  "tags": [
+    "Non-profit resource site"
+  ],
+  "stack": [
+    "Next.js",
+    "Sanity",
+    "Tailwind CSS",
+    "TypeScript"
+  ],
   "order": 8
 }

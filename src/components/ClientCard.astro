@@ -5,7 +5,7 @@ import { shot, host } from '../lib/data';
 
 interface Props { client: CollectionEntry<'clients'> }
 const { client } = Astro.props;
-const { name, url, scope, result } = client.data;
+const { name, url, scope, result, stack } = client.data;
 const domain = host(url);
 const hasShot = !!shot(client.id, 'desktop');
 const hasMobile = !!shot(client.id, 'mobile');
@@ -15,9 +15,10 @@ const hasMobile = !!shot(client.id, 'mobile');
 const words = name.split(/\s+/).filter(Boolean);
 const initials = (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
 
-// Short service tag for the corner tab, read from the scope text (nothing invented).
+// Label for the corner tab: the entry's own tags, or short service tags read from the scope
+// text (nothing invented).
 const s = scope.toLowerCase();
-const tags = [
+const tags = client.data.tags ?? [
   /website|site\b/.test(s) && 'Web',
   /social/.test(s) && 'Social',
   /\bads?\b|campaign/.test(s) && 'Ads',
@@ -55,6 +56,7 @@ const tags = [
   <div class="meta">
     {domain ? <a href={url} target="_blank" rel="noopener">{domain} <span aria-hidden="true">↗</span></a> : <span class="pending">Link coming soon</span>}
     {hasMobile && <p>{scope}</p>}
+    {stack && <p class="stack">{stack.join(' · ')}</p>}
     {result && <p class="result">{result}</p>}
   </div>
 </article>
@@ -129,5 +131,6 @@ const tags = [
   .meta a, .pending { font: 400 13px/1.4 var(--font-mono); color: var(--accent-text); width: fit-content; }
   .pending { color: var(--muted); }
   .meta p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+  .meta .stack { font: 400 12px/1.5 var(--font-mono); }
   .meta .result { margin: 4px 0 0; font-size: 15px; color: var(--gold-text); }
 </style>

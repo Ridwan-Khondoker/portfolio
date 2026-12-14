@@ -1,6 +1,14 @@
 {
   "name": "Sona Angels",
-  "url": "https://sonaangels.com",
-  "scope": "Community and membership site for Sona Jewelers, with social media and paid campaigns.",
+  "url": "https://www.sonaangels.com/",
+  "scope": "The Sona Angels site for Sona Jewelers. It introduces the Angels, the women who blog, vlog and model for the brand, with a gallery and a form to apply as a member.",
+  "tags": [
+    "Membership site"
+  ],
+  "stack": [
+    "React",
+    "Tailwind CSS",
+    "JavaScript"
+  ],
   "order": 3
 }

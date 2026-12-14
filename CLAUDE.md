@@ -25,7 +25,7 @@ npm run og           # re-render the link-preview card (public/og.jpg) after bra
 - `src/pages/index.astro`: the home page is a journey in chapters (hello, who I am, what I do, how I work, proof, the team, numbers, contact). Its `chapters` list feeds `ChapterRail.astro`, the left-edge marker; add a chapter there when a section is added.
 - `src/components/HowIWork.astro`: Design / Develop / Deliver steps. The copy is drawn from the About text and the BUILD / PROJECTS panels; add nothing Ridwan hasn't said.
 - `src/content/dev/*.md`: development work. The flagship has no `parent`; sub-apps and integrations set `parent: <flagship id>` and render nested inside its case study. `draft: true` means Ridwan hasn't confirmed the write-up yet.
-- `src/content/clients/*.json`: project-management / marketing clients (light grid, not deep dives).
+- `src/content/clients/*.json`: project-management / marketing clients (light grid, not deep dives). Optional `tags` set the corner-tab label and `stack` adds a tech line under the card. Sona Angels and Therapy Talk were built with Ridwan's brother (tanjilrahman.dev lists them as Tribe Studio projects); their cards describe the project in the live sites' own terms and say nothing about who did what.
 - `src/data/tech.ts`: the logos on the /technologies sphere (simple-icons; add or remove entries there).
 - `src/data/site.ts`: name, email, socials, profile facts, stats. Add socials there and the menu and footer pick them up.
 - `src/data/team.ts`: the teams by country, with their cities for the globe. The globe, its list and every country count in the copy read from it; add or change a team there only. Slovakia is left out until Ridwan confirms that team.

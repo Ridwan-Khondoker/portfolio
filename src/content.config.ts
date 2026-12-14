@@ -28,6 +28,10 @@ const clients = defineCollection({
     name: z.string(),
     url: z.string().url().optional(),
     scope: z.string(),
+    // corner-tab label; without it the card reads Web / Social / Ads from the scope text
+    tags: z.array(z.string()).optional(),
+    // what the project is built with, shown under the card
+    stack: z.array(z.string()).optional(),
     note: z.string().optional(),
     result: z.string().optional(),
     shot: z.string().optional(),
