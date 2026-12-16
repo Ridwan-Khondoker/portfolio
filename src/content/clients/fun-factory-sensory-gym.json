@@ -1,7 +1,13 @@
 {
   "name": "Fun Factory Sensory Gym",
-  "url": "https://funfactorysensorygym.com",
-  "scope": "Website design & development, social media management, and ad campaigns for reach and revenue.",
+  "url": "https://www.funfactorysensorygym.com/",
+  "scope": "The website of Fun Factory Sensory Gym, which designs, builds and installs custom sensory gyms for homes, clinics and schools. It presents the company's services, equipment and process, with a gallery, a blog and a free-consultation request.",
+  "tags": [
+    "Company website"
+  ],
+  "stack": [
+    "Next.js"
+  ],
   "note": "Their before/after slider is a favourite detail.",
   "order": 1
 }

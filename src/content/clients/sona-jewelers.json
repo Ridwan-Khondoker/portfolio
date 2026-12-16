@@ -1,6 +1,13 @@
 {
   "name": "Sona Jewelers",
-  "url": "https://sonajewelers.com",
-  "scope": "Website design & development, social media management, and ad campaigns for reach and revenue.",
+  "url": "https://www.sonajewelers.com/",
+  "scope": "The online store of Sona Jewelers, a family-owned jeweler established in 1989. Visitors browse gold, diamond and wedding collections by category, and can schedule an appointment.",
+  "tags": [
+    "Online store"
+  ],
+  "stack": [
+    "WordPress",
+    "WooCommerce"
+  ],
   "order": 2
 }

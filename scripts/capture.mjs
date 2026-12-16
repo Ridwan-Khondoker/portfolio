@@ -59,6 +59,12 @@ for (const t of await targets()) {
     try {
       await page.goto(t.url, { waitUntil: 'load', timeout: 45000 });
       await page.waitForTimeout(2500); // let hero media and fonts settle
+      // a cookie notice would sit over the shot: accept it if the site shows one
+      const consent = page.getByText(/^\s*(accept|accept all|accept cookies|got it|i agree)\s*$/i).first();
+      if (await consent.isVisible().catch(() => false)) {
+        await consent.click({ timeout: 3000 }).catch(() => {});
+        await page.waitForTimeout(800);
+      }
       const png = await page.screenshot({ type: 'png' });
       await sharp(png).resize({ width: v.out }).webp({ quality: 78 }).toFile(path.join(out, `${t.slug}-${v.name}.webp`));
       ok++;
