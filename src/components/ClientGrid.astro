@@ -50,4 +50,16 @@ const clients = await getClients();
   document.querySelectorAll<HTMLButtonElement>('[data-reveal]').forEach((b) => {
     b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')));
   });
+
+  // The phone previews sit behind a clipped panel, where lazy loading never sees them. Start
+  // fetching each one as its card nears the screen, so it is there when the panel opens.
+  const cards = document.querySelectorAll<HTMLElement>('.roster [data-reveal]');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+      if (!en.isIntersecting) return;
+      en.target.querySelectorAll<HTMLImageElement>('.over img[loading="lazy"]').forEach((img) => { img.loading = 'eager'; });
+      io.unobserve(en.target);
+    });
+  }, { rootMargin: '300px 0px' });
+  cards.forEach((c) => io.observe(c));
 </script>
