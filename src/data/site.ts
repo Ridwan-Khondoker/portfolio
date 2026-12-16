@@ -19,7 +19,7 @@ export const profile = {
   facts: [
     ['Roles', 'Software engineer · Project manager'],
     // one line per company (a list renders stacked)
-    ['Companies', ['CTO, Happy To Deliver', 'Project manager, Tribe Marketing']],
+    ['Companies', ['CTO at Happy To Deliver', 'Project manager at Tribe Marketing']],
     ['Based in', 'Dhaka, Bangladesh'],
     ['Team', `${countryCount} countries, on call 24/7`],
     ['Core stack', 'TypeScript · React · Next.js · Node.js · Python · Laravel'],
