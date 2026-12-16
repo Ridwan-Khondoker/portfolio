@@ -32,7 +32,7 @@ npm run og           # re-render the link-preview card (public/og.jpg) after bra
 - `src/assets/shots/<slug>-{desktop,mobile}.webp`: written by `scripts/capture.mjs`. A card without a shot shows a styled placeholder.
 - `src/assets/portrait/portrait.*` (About section) and `src/assets/portrait/face.*` (split BUILD/PROJECTS section): drop the photo in and it replaces the placeholder.
 - `src/assets/portrait/face-build.*` and `face-projects.*`: transparent half-busts (robot left, Ridwan right) that meet at the BUILD/PROJECTS seam. When both exist they take over from `face.*`; they share one height, so keep the eye lines level in the source files.
-- `src/assets/portrait/feature.*` (16:9, ~2560×1440) and optional `feature-mobile.*` (9:16): the full-screen photo band after BUILD/PROJECTS, which slides up over that section.
+- `src/assets/portrait/feature.*` (16:9, ~2560×1440) and optional `feature-mobile.*` (9:16): the full-screen photo band after BUILD/PROJECTS, which slides up over that section. The open menu shows the same photo beside its links unless `src/assets/portrait/menu.*` exists.
 - `src/components/Logo.astro`: the RK monogram as an inline SVG (takes `currentColor`). `public/favicon.svg` is the violet mark on a black tile; `favicon-32.png` and `apple-touch-icon.png` are rendered from it.
 - `public/assets/nexbot.splinecode`: the robot scene. The preloader downloads it once and hands the viewer a blob URL.
 - `src/assets/robot/poster.webp`: a still of the settled robot, captured from the live scene at a 1440×900 viewport (full stage height, sides cropped, transparent). It stands in when the 3D scene is off (reduced motion, data-saver, no WebGL), late or failing; `html[data-robot]` holds that state. Re-capture it if the scene changes.
@@ -52,7 +52,7 @@ npm run og           # re-render the link-preview card (public/og.jpg) after bra
 - Always write the company name as "Happy To Deliver" (capital T in To).
 - Only state facts Ridwan has given. Don't invent results, dates or client details. Unknown URLs show "Link coming soon".
 - Stats: 7 years in project management & marketing, 3 years in development, 2 companies. The projects count is derived from the content files. The About intro and About page give one figure instead, "7 years of experience across software and project management": Ridwan finds the split confusing there, so don't split it in running text.
-- Titles: CTO of Happy To Deliver; lead developer and project manager at Tribe Marketing ("Project manager, Tribe Marketing" in the profile facts, where the two titles sit on separate lines). "Software engineer" and "project manager" stay as his own two roles (hero, link preview). Don't lead a heading with the CTO title: it reads as if he only works for Happy To Deliver.
+- Titles: CTO of Happy To Deliver; lead developer and project manager at Tribe Marketing. In the profile facts the two titles sit on separate lines, written with "at" ("CTO at Happy To Deliver"), never a comma. The Happy To Deliver case study's role is just "CTO". "Software engineer" and "project manager" stay as his own two roles (hero, link preview). Don't lead a heading with the CTO title: it reads as if he only works for Happy To Deliver.
 
 ## How to work
 - Run `npm run check` and `npm run build`, and look at the pages in a browser (desktop and ~390px wide) before saying a change is done.

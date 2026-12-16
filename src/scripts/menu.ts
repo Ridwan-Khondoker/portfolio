@@ -17,6 +17,11 @@ export function initMenu() {
     if (open) focusables()[0]?.focus();
   };
 
+  // The menu's photo sits behind a clipped panel, where lazy loading never sees it: fetch it
+  // when the visitor reaches for the button, so it is there as the menu opens.
+  const loadPhoto = () => { const img = menu.querySelector<HTMLImageElement>('[data-menu-photo]'); if (img) img.loading = 'eager'; };
+  (['pointerenter', 'focus', 'touchstart', 'click'] as const).forEach((ev) => btn.addEventListener(ev, loadPhoto, { once: true, passive: true }));
+
   menu.inert = true;
   btn.addEventListener('click', () => setOpen(btn.getAttribute('aria-expanded') !== 'true'));
   menu.addEventListener('click', (e) => {

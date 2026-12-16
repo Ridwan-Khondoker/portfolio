@@ -1,6 +1,14 @@
 ---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import Logo from './Logo.astro';
 import { site } from '../data/site';
+
+// Photo in the open menu: src/assets/portrait/menu.* if there is one, otherwise the feature photo.
+const pick = (m: Record<string, { default: ImageMetadata }>) => Object.values(m)[0]?.default;
+const menuPhoto =
+  pick(import.meta.glob<{ default: ImageMetadata }>('/src/assets/portrait/menu.{jpg,jpeg,png,webp,avif}', { eager: true })) ??
+  pick(import.meta.glob<{ default: ImageMetadata }>('/src/assets/portrait/feature.{jpg,jpeg,png,webp,avif}', { eager: true }));
 
 const links = [
   { href: '/', label: 'Home' },
@@ -32,13 +40,21 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
       </li>
     ))}
   </ul>
-  <div class="menu-side">
-    <p class="label">Work tracks</p>
-    <a href="/work#development">Software engineering</a>
-    <a href="/work#management">Project management</a>
-    <p class="label">Direct line</p>
-    <a href={`mailto:${site.email}`}>{site.email}</a>
-    {site.socials.map((s) => <a href={s.href} rel="me noopener" target="_blank">{s.label}</a>)}
+  <div class="menu-right">
+    {menuPhoto && (
+      // decorative; fetched when the visitor reaches for the menu (scripts/menu.ts), not on page load
+      <figure class="menu-photo" aria-hidden="true">
+        <Image src={menuPhoto} alt="" widths={[480, 800, 1200].filter((w) => w <= menuPhoto.width)} sizes="(max-width: 720px) 90vw, 40vw" loading="lazy" data-menu-photo />
+      </figure>
+    )}
+    <div class="menu-side">
+      <p class="label">Work tracks</p>
+      <a href="/work#development">Software engineering</a>
+      <a href="/work#management">Project management</a>
+      <p class="label">Direct line</p>
+      <a href={`mailto:${site.email}`}>{site.email}</a>
+      {site.socials.map((s) => <a href={s.href} rel="me noopener" target="_blank">{s.label}</a>)}
+    </div>
   </div>
 </nav>
 
@@ -90,6 +106,19 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   .menu[data-open] li:nth-child(5) .t { transition-delay: .24s; }
   .menu-links a:hover .t, .menu-links a:focus-visible .t, .menu-links a[aria-current] .t { color: var(--violet-hi); }
   .menu-links a[aria-current] .t::after { content: ''; display: inline-block; width: .16em; height: .16em; margin-left: .15em; background: var(--gold); vertical-align: .6em; }
+  /* right column: the photo takes whatever height is left above the links to the side */
+  .menu-right { align-self: stretch; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 28px; }
+  .menu-photo {
+    flex: 1 1 0; margin: 0; min-height: 0; overflow: hidden; border: 1px solid #2b1840;
+    clip-path: inset(0 0 100% 0); transition: clip-path .9s var(--ease-in-out);
+  }
+  .menu[data-open] .menu-photo { clip-path: inset(0 0 0 0); transition-delay: .18s; }
+  /* the rider sits right of centre in the frame */
+  .menu-photo :global(img) {
+    display: block; width: 100%; height: 100%; object-fit: cover; object-position: 56% 50%;
+    transform: scale(1.12); transition: transform 1.6s var(--ease);
+  }
+  .menu[data-open] .menu-photo :global(img) { transform: none; transition-delay: .18s; }
   .menu-side { display: grid; gap: 10px; align-content: end; font-size: 17px; }
   .menu-side .label { margin: 18px 0 2px; }
   .menu-side a { text-decoration: none; width: fit-content; border-bottom: 1px solid transparent; }
@@ -97,6 +126,10 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 
   @media (max-width: 720px) {
     .start { display: none; }
-    .menu { grid-template-columns: 1fr; align-content: space-between; }
+    /* stacked: links, then the photo in the space between, then the side links */
+    .menu { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); align-items: stretch; gap: 28px; }
+    .menu-right { gap: 20px; }
   }
+  /* too short for a photo to be worth its space */
+  @media (max-height: 560px), (max-width: 720px) and (max-height: 730px) { .menu-photo { display: none; } }
 </style>
