@@ -1,8 +1,8 @@
 'use client';
 
-// All dashboard/projection charts (Chart.js). Colours come from the active theme (src/lib/palette.ts): the main
-// trend stays monochrome (ink and grey); every other chart uses the validated neon palette, single-series charts in
-// slot 1, with a glow around bars and slices (strongest in dark mode).
+// All dashboard/projection charts (Chart.js). Colours come from the active look (src/lib/palette.ts): the main
+// trend stays monochrome (ink and grey); every other chart uses the look's palette, single-series charts in slot 1.
+// Neon adds a glow around bars and slices; Monotone is greys and a hatch only.
 // Marks: thin bars (<= 24px) with 4px rounded data-ends, 2px lines, a hairline grid on one y-axis, a legend for
 // 2+ series, a tooltip on every mark in a small dark card, text always in text tokens.
 // Motion: lines draw left to right, bars grow from the baseline (30ms stagger); off for reduced motion.
@@ -26,7 +26,7 @@ import {
 import { Bar, Doughnut, Line } from 'react-chartjs-2';
 import { useReducedMotion } from 'motion/react';
 import { useChartColors } from '@/lib/client/theme';
-import { forTheme, type ChartColors } from '@/lib/palette';
+import { forTheme, NEUTRAL, type ChartColors } from '@/lib/palette';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, LineElement, PointElement, ArcElement, Tooltip, Legend, Filler);
 ChartJS.defaults.font.family = 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
@@ -224,7 +224,7 @@ function glowPlugin(c: ChartColors): Plugin {
     id: 'neonGlow',
     beforeDatasetDraw(chart, args) {
       const els = args.meta.data as unknown as Glowing[];
-      if (!els.length || (args.meta.type !== 'bar' && args.meta.type !== 'doughnut')) return;
+      if (!c.glow.blur || !els.length || (args.meta.type !== 'bar' && args.meta.type !== 'doughnut')) return;
       const ctx = chart.ctx;
       const area = chart.chartArea;
       ctx.save();
@@ -250,7 +250,7 @@ function glowPlugin(c: ChartColors): Plugin {
 }
 
 const hatchCache = new WeakMap<CanvasRenderingContext2D, Map<string, CanvasPattern>>();
-/** Diagonal hatch (45°) used for the resting bars of a single-series period chart. */
+/** Diagonal hatch (45°): the resting bars of a single-series period chart, and "Shared" in a Monotone stack. */
 function hatch(ctx: CanvasRenderingContext2D, c: ChartColors): CanvasPattern | string {
   const key = `${c.hatch}|${c.hatchBg}`;
   let byKey = hatchCache.get(ctx);
@@ -567,7 +567,7 @@ export function StackedChart({ labels, series, label }: { labels: string[]; seri
           datasets: series.map((s, j) => ({
             label: s.name,
             data: s.values,
-            backgroundColor: forTheme(s.color, c),
+            backgroundColor: s.color === NEUTRAL && c.neutralHatch ? (ctx: ScriptableContext<'bar'>) => hatch(ctx.chart.ctx, c) : forTheme(s.color, c),
             borderColor: c.surface,
             borderWidth: { top: 2, bottom: 0, left: 0, right: 0 },
             borderSkipped: 'start' as const,

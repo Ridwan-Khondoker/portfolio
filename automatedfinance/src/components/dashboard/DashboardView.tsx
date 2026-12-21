@@ -213,7 +213,7 @@ export function DashboardView({
       id: 'trend',
       title: 'Monthly expenses vs revenue',
       aside: <span className="text-[12px] text-muted">{d.monthCount} months</span>,
-      note: firstProjected >= 0 ? 'Dashed revenue = projected months (after the as-of month). The yellow line marks the as-of month.' : 'The yellow line marks the as-of month.',
+      note: firstProjected >= 0 ? 'Dashed revenue = projected months (after the as-of month). The vertical line marks the as-of month.' : 'The vertical line marks the as-of month.',
       body: <TrendChart labels={labels} expenses={d.series.map((s) => s.expenses)} revenue={d.series.map((s) => s.revenue)} firstProjected={firstProjected < 0 ? 9999 : firstProjected} nowIndex={nowIndex} height={300} />,
     },
     {

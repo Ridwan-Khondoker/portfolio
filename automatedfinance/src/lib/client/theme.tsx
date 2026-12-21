@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
 import { THEME_COOKIE, type Theme } from '@/lib/theme';
-import { CHART_DARK, CHART_LIGHT, type ChartColors } from '@/lib/palette';
+import { CHART_MONO, CHART_NEON, type ChartColors } from '@/lib/palette';
 
 const ServerTheme = createContext<Theme>('light');
 
@@ -28,7 +28,7 @@ export function useTheme(): Theme {
 }
 
 export function useChartColors(): ChartColors {
-  return useTheme() === 'dark' ? CHART_DARK : CHART_LIGHT;
+  return useTheme() === 'dark' ? CHART_NEON : CHART_MONO;
 }
 
 export function setTheme(theme: Theme) {

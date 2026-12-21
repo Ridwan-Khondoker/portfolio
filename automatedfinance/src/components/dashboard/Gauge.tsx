@@ -27,7 +27,7 @@ export function Gauge({ value, sentence }: { value: number | null; sentence: str
           {ticks.map((t, i) => (
             <line key={`b${i}`} {...t} stroke="var(--color-line)" strokeWidth={3.2} strokeLinecap="round" />
           ))}
-          <g className="[filter:drop-shadow(0_0_3px_color-mix(in_oklab,var(--color-neon)_45%,transparent))] dark:[filter:drop-shadow(0_0_5px_var(--color-neon))]">
+          <g className="dark:[filter:drop-shadow(0_0_5px_var(--color-neon))]">
           {ticks.slice(0, lit).map((t, i) => (
             <motion.line
               key={`l${i}`}

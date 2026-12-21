@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes } from 'react';
 type Variant = 'brand' | 'primary' | 'ghost' | 'danger' | 'link';
 
 const STYLES: Record<Variant, string> = {
-  brand: 'bg-amber text-[#1c1400] hover:bg-amber-hover border border-transparent',
+  brand: 'bg-amber text-amber-ink hover:bg-amber-hover border border-transparent',
   primary: 'bg-ink text-on-ink hover:bg-ink/85 border border-transparent',
   ghost: 'bg-paper text-ink border border-line hover:border-line-strong hover:bg-kraft',
   danger: 'bg-paper text-danger border border-line hover:border-danger',

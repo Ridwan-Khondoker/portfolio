@@ -6,7 +6,7 @@ export type SyncChip = { text: string; tone: 'ok' | 'warn' | 'bad' | 'off' };
 
 /** As-of date, last import and Google sync status as small chips. */
 export function StatusChips({ asOf, asOfFixed, imported, sync }: { asOf: string; asOfFixed: boolean; imported: string; sync: SyncChip }) {
-  const dot = { ok: 'bg-emerald-500', warn: 'bg-amber-500', bad: 'bg-red-500', off: 'bg-line-strong' }[sync.tone];
+  const dot = { ok: 'bg-signal', warn: 'bg-amber', bad: 'bg-danger', off: 'bg-line-strong' }[sync.tone];
   const chip = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline bg-paper px-2.5 py-1 text-[12px] text-body';
   return (
     <>

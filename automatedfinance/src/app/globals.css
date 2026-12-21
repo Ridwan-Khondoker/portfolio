@@ -4,13 +4,15 @@
 @import '@fontsource/inter/600.css';
 @import '@fontsource/inter/700.css';
 
-/* Dark theme is one class on <html> (set from the af_theme cookie, toggled in the top bar). */
+/* Neon (the default look, black with every colour) is one class on <html>; Monotone is the page without it. Set from
+   the af_look cookie and switched in the top bar. The `dark:` variant means Neon. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Monochrome UI with one accent (Happy To Deliver yellow). Every colour below is a role token; the dark theme
- * redefines the same names in `.dark`, so components never branch on the theme.
- * Text tokens are checked at >= 4.5:1 on the card surfaces of both themes.
+ * Every colour below is a role token. The values in @theme are Monotone: white, black and neutral greys only, so the
+ * accent, status and chart tokens are greys here and states are told apart by their icon and label. `.dark`
+ * redefines the same names for Neon (Happy To Deliver yellow, the status colours and the neon chart accents), so
+ * components never branch on the look. Text tokens are checked at >= 4.5:1 on the card surfaces of both looks.
  */
 @theme {
   --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -18,13 +20,13 @@
   --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
 
   /* Surfaces */
-  --color-canvas: #ededeb; /* page */
+  --color-canvas: #ffffff; /* page */
   --color-paper: #ffffff; /* card */
   --color-paper-solid: #ffffff; /* the card as an opaque colour (sticky cells) */
-  --color-kraft: #f6f6f4; /* card, second tone / insets */
-  --color-kraft-solid: #f6f6f4;
+  --color-kraft: #f5f5f5; /* card, second tone / insets */
+  --color-kraft-solid: #f5f5f5;
   --color-pop: #ffffff; /* menus and popovers (always opaque) */
-  --color-bar: rgba(237, 237, 235, 0.82); /* sticky top bar */
+  --color-bar: rgba(255, 255, 255, 0.85); /* sticky top bar */
 
   /* Text */
   --color-ink: #111111;
@@ -32,9 +34,9 @@
   --color-muted: #6b6b6b;
   --color-on-ink: #ffffff; /* text on an ink fill (active pill, primary button) */
 
-  /* Lines */
-  --color-hairline: rgba(0, 0, 0, 0.06);
-  --color-line: rgba(0, 0, 0, 0.09);
+  /* Lines (the card border is what separates a white card from the white page) */
+  --color-hairline: rgba(0, 0, 0, 0.1);
+  --color-line: rgba(0, 0, 0, 0.1);
   --color-line-soft: rgba(0, 0, 0, 0.05);
   --color-line-strong: rgba(0, 0, 0, 0.2);
 
@@ -43,37 +45,40 @@
   --color-hero-ink: #ffffff;
   --color-hero-muted: rgba(255, 255, 255, 0.64);
   --color-hero-line: rgba(255, 255, 255, 0.12);
-  --color-hero-good: #4ade80;
-  --color-hero-bad: #fca5a5;
+  --color-hero-good: #ffffff;
+  --color-hero-bad: #ffffff;
 
-  /* Accent: HTD yellow for the logo, the "now" marker and highlights. amber-strong is the text-safe step. */
-  --color-amber: #facc15;
-  --color-amber-hover: #eab308;
-  --color-amber-strong: #8a5a00;
-  --color-amber-soft: #fdf6d3;
-  --color-amber-ring: #f1d77a;
-  --color-amber-ink: #1c1400;
-  --color-brand: #f5a300;
+  /* Accent: the logo tile, the brand button, the "now" marker and highlights. amber-strong is the text-safe step and
+     amber-ink the text on an amber fill. In Monotone the accent is ink. */
+  --color-amber: #111111;
+  --color-amber-hover: #3a3a3a;
+  --color-amber-strong: #111111;
+  --color-amber-soft: #f2f2f2;
+  --color-amber-ring: #d4d4d4;
+  --color-amber-ink: #ffffff;
+  --color-brand: #111111;
+  --color-mark: #111111; /* logo tile */
+  --color-mark-ink: #ffffff; /* logo glyph */
 
-  /* Neon chart accents: slot 1 of the chart palette (gauge) and the heatmap's ramp hue (src/lib/palette.ts). */
-  --color-neon: #0aa3b6;
-  --color-heat: #7c3aed;
+  /* Chart accents: slot 1 of the chart palette (gauge, form controls) and the heatmap's ramp hue (src/lib/palette.ts). */
+  --color-neon: #111111;
+  --color-heat: #111111;
 
-  /* Status (trend badges, alerts, record-type labels) */
-  --color-signal: #047857;
-  --color-signal-soft: #e8f6ef;
-  --color-info: #1d4ed8;
-  --color-info-soft: #eaf0fd;
-  --color-resident: #6d28d9;
-  --color-resident-soft: #f1ecfc;
-  --color-provider: #c2410c;
-  --color-provider-soft: #fcefe7;
-  --color-danger: #c81e1e;
-  --color-danger-soft: #fcebeb;
-  --color-gold: #a15c00;
-  --color-gold-soft: #fbf3e2;
-  --color-sky: #0369a1;
-  --color-sky-soft: #e8f3fa;
+  /* Status (trend badges, alerts, record-type labels). Monotone keeps them grey; danger is the darkest. */
+  --color-signal: #333333;
+  --color-signal-soft: #f0f0f0;
+  --color-info: #333333;
+  --color-info-soft: #f0f0f0;
+  --color-resident: #333333;
+  --color-resident-soft: #f0f0f0;
+  --color-provider: #333333;
+  --color-provider-soft: #f0f0f0;
+  --color-danger: #111111;
+  --color-danger-soft: #e9e9e9;
+  --color-gold: #333333;
+  --color-gold-soft: #f2f2f2;
+  --color-sky: #333333;
+  --color-sky-soft: #f0f0f0;
 
   --radius-card: 20px;
   --radius-control: 12px;
@@ -119,10 +124,15 @@
   --color-neon: #02b0c6;
   --color-heat: #a782fe;
 
+  --color-amber: #facc15;
+  --color-amber-hover: #eab308;
   --color-amber-strong: #facc15;
   --color-amber-soft: rgba(250, 204, 21, 0.1);
   --color-amber-ring: rgba(250, 204, 21, 0.35);
-  --color-amber-ink: #f2f2f0;
+  --color-amber-ink: #1c1400;
+  --color-brand: #f5a300;
+  --color-mark: #facc15;
+  --color-mark-ink: #161513;
 
   --color-signal: #34d399;
   --color-signal-soft: rgba(52, 211, 153, 0.12);
@@ -147,6 +157,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   color-scheme: light;
+  /* checkboxes and other native controls: ink in Monotone, neon cyan in Neon */
+  accent-color: var(--color-neon);
 }
 
 body {

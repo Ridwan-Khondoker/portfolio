@@ -1,13 +1,18 @@
-// Chart colours: a neon set.
+// Chart colours for the two looks.
 //
-// Seven neon hues (cyan, orange, magenta, lime, violet, aqua, blue), each the most vivid colour its hue reaches at
-// the chosen lightness, ordered for the best colour-blind separation of neighbours. Validated with the data-viz
-// palette checks:
-//   light (on #FFFFFF): worst adjacent CVD ΔE 17.3, normal-vision ΔE 20.8, every slot >= 3:1 on the surface.
-//   dark (on the glass card, #171718): the same hues at OKLCH L 0.695; worst adjacent CVD ΔE 16.5,
-//     normal-vision ΔE 20.0, every slot >= 3:1.
-// Single-series charts use slot 1 (cyan). Colour follows the business or category, never its rank, and slots
-// are never cycled. In dark mode bars and slices carry a soft glow in their own colour.
+// Neon (the default, black): seven neon hues (cyan, orange, magenta, lime, violet, aqua, blue), each the most vivid
+// colour its hue reaches at OKLCH L 0.695, ordered for the best colour-blind separation of neighbours. Validated
+// with the data-viz palette checks on the glass card (#171718): worst adjacent CVD ΔE 16.5, normal-vision ΔE 20.0,
+// every slot >= 3:1. Bars and slices carry a soft glow in their own colour.
+//
+// Monotone (white): no colour at all. The seven slots are neutral greys whose lightness alternates dark / light, so
+// neighbours in a stack or a donut sit 18-47 OKLab points apart; "Shared" is a diagonal hatch rather than an eighth
+// grey. Text and values never rely on the fill: every multi-series chart has a legend and tooltips, and the donut's
+// value list doubles as its table view.
+//
+// SERIES (the light neon set) is the identity key the server hands to the charts; forTheme() swaps it for the
+// look's step. Single-series charts use slot 1. Colour follows the business or category, never its rank, and slots
+// are never cycled.
 
 export const SERIES = ['#0AA3B6', '#F66807', '#FF49C0', '#57A606', '#A47DFF', '#0BA88C', '#5791FF'] as const;
 export const SERIES_DARK = ['#02B0C6', '#FB6A03', '#FF43BF', '#60B604', '#A782FE', '#08B798', '#659AFE'] as const;
@@ -20,7 +25,7 @@ export const FOLD = '#C9C9C5';
 export const INK = '#111111';
 export const BODY = '#333333';
 export const MUTED = '#6B6B6B';
-export const GRID = '#EEEEEC';
+export const GRID = '#EEEEEE';
 export const SURFACE = '#FFFFFF';
 
 export interface ChartColors {
@@ -34,7 +39,7 @@ export interface ChartColors {
   /** Bars in a single-series chart (slot 1), and the same bars on hover. */
   bar: string;
   barHover: string;
-  /** Neon glow around bars and slices: blur radius in px and the opacity of the glow colour. */
+  /** Neon glow around bars and slices: blur radius in px and the opacity of the glow colour (blur 0 is off). */
   glow: { blur: number; alpha: number };
   /** Hatch stroke and the hatch's background. */
   hatch: string;
@@ -46,31 +51,37 @@ export interface ChartColors {
   tooltipBorder: string;
   series: readonly string[];
   neutral: string;
+  /** Draw "Shared / Unassigned" as the hatch instead of the neutral fill (Monotone, where a grey would read as a slot). */
+  neutralHatch?: boolean;
   fold: string;
 }
 
-export const CHART_LIGHT: ChartColors = {
+/** Monotone: white, black and neutral greys only. */
+export const CHART_MONO: ChartColors = {
   ink: INK,
   body: BODY,
   muted: MUTED,
   grid: GRID,
   surface: SURFACE,
-  second: '#8A8A86',
-  bar: SERIES[0],
-  barHover: '#068090',
-  glow: { blur: 8, alpha: 0.4 },
-  hatch: SERIES[0],
-  hatchBg: '#E7F6F8',
-  now: '#F5A300',
+  second: '#8C8C8C',
+  bar: '#1B1B1B',
+  barHover: '#555555',
+  glow: { blur: 0, alpha: 0 },
+  hatch: '#9A9A9A',
+  hatchBg: '#F2F2F2',
+  now: INK,
   tooltipBg: '#111111',
   tooltipInk: '#FFFFFF',
   tooltipBorder: '#111111',
-  series: SERIES,
-  neutral: NEUTRAL,
-  fold: FOLD,
+  // OKLab L 0.22, 0.68, 0.45, 0.80, 0.33, 0.74, 0.56.
+  series: ['#1B1B1B', '#989898', '#555555', '#BEBEBE', '#353535', '#ABABAB', '#747474'],
+  neutral: '#D7D7D7',
+  neutralHatch: true,
+  fold: '#E4E4E4',
 };
 
-export const CHART_DARK: ChartColors = {
+/** Neon: the default look, on black. */
+export const CHART_NEON: ChartColors = {
   ink: '#F2F2F0',
   body: '#D2D2CF',
   muted: '#9B9B98',
@@ -91,7 +102,7 @@ export const CHART_DARK: ChartColors = {
   fold: '#4A4A4D',
 };
 
-/** Swap a light-theme identity colour (as stored on the server) for its dark-theme step. */
+/** Swap an identity colour (as the server hands it over) for the current look's step. */
 export function forTheme(color: string, c: ChartColors): string {
   const i = (SERIES as readonly string[]).indexOf(color);
   if (i >= 0) return c.series[i]!;
