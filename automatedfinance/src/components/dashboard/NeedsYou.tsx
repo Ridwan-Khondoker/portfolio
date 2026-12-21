@@ -7,6 +7,7 @@ import { useState, useTransition } from 'react';
 import { setStatusAction } from '@/app/(app)/transactions/actions';
 import type { AttentionItem } from '@/lib/server/attention';
 import { useToast } from '@/components/ui/Toast';
+import { useDashboard } from './DashboardState';
 
 async function setStatus(key: string, status: string, dueDate: string | null, note: string | null) {
   const fd = new FormData();
@@ -24,9 +25,22 @@ export function NeedsYou({ items }: { items: AttentionItem[] }) {
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  const { demo } = useDashboard();
   const visible = items.filter((i) => !hidden.has(i.id));
+  const unhide = (id: string) =>
+    setHidden((h) => {
+      const n = new Set(h);
+      n.delete(id);
+      return n;
+    });
 
   async function markPaid(item: AttentionItem) {
+    if (demo) {
+      // Sample data: settle it on screen only.
+      setHidden((h) => new Set(h).add(item.id));
+      toast({ message: 'Marked paid in the sample. Nothing was saved.', undo: () => unhide(item.id) });
+      return;
+    }
     const mp = item.markPaid!;
     setBusy(item.id);
     const r = await setStatus(mp.key, 'Paid', mp.dueDate, mp.note);
@@ -42,11 +56,7 @@ export function NeedsYou({ items }: { items: AttentionItem[] }) {
       undo: async () => {
         const u = await setStatus(mp.key, mp.undoStatus, mp.dueDate, mp.note);
         if (!u?.ok) return toast({ message: u?.message || 'Could not undo.', tone: 'error' });
-        setHidden((h) => {
-          const n = new Set(h);
-          n.delete(item.id);
-          return n;
-        });
+        unhide(item.id);
         startTransition(() => router.refresh());
       },
     });

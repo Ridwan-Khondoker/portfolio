@@ -33,7 +33,19 @@ export function StatList({ items, cols }: { items: Stat[]; cols: string }) {
   );
 }
 
-export type DueItem = { id: string; title: string; detail: string; days: number; href: string };
+/** A list row: a link when there is somewhere to go, plain otherwise (the sample dashboard has no pages behind it). */
+function RowLink({ href, children }: { href?: string; children: ReactNode }) {
+  const cls = 'flex items-center gap-3 rounded-[12px] px-2 py-2';
+  return href ? (
+    <Link href={href} className={`${cls} hover:bg-line-soft`}>
+      {children}
+    </Link>
+  ) : (
+    <div className={cls}>{children}</div>
+  );
+}
+
+export type DueItem = { id: string; title: string; detail: string; days: number; href?: string };
 
 function daysBadge(days: number) {
   if (days < 0) return { text: `${-days}d late`, alert: true };
@@ -49,13 +61,13 @@ export function DueSoon({ items }: { items: DueItem[] }) {
         const b = daysBadge(it.days);
         return (
           <li key={it.id}>
-            <Link href={it.href} className="flex items-center gap-3 rounded-[12px] px-2 py-2 hover:bg-line-soft">
+            <RowLink href={it.href}>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] font-medium text-ink">{it.title}</p>
                 <p className="truncate text-[12px] text-muted">{it.detail}</p>
               </div>
               <span className={`tabular shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${b.alert ? 'bg-danger-soft text-danger' : 'bg-line-soft text-body'}`}>{b.text}</span>
-            </Link>
+            </RowLink>
           </li>
         );
       })}
@@ -63,7 +75,7 @@ export function DueSoon({ items }: { items: DueItem[] }) {
   );
 }
 
-export type ActivityItem = { id: string; who: string; initials: string; text: string; when: string; whenIso: string; href: string };
+export type ActivityItem = { id: string; who: string; initials: string; text: string; when: string; whenIso: string; href?: string };
 
 export function Activity({ items }: { items: ActivityItem[] }) {
   if (!items.length) return <EmptyLine>No imports or syncs yet. They appear here as soon as someone uploads or a sheet syncs.</EmptyLine>;
@@ -71,7 +83,7 @@ export function Activity({ items }: { items: ActivityItem[] }) {
     <ul className="-mx-2 grid grid-cols-1">
       {items.map((a) => (
         <li key={a.id}>
-          <Link href={a.href} className="flex items-center gap-3 rounded-[12px] px-2 py-2 hover:bg-line-soft">
+          <RowLink href={a.href}>
             <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-line-soft text-[11px] font-bold text-ink">
               {a.initials}
             </span>
@@ -86,7 +98,7 @@ export function Activity({ items }: { items: ActivityItem[] }) {
             <time dateTime={a.whenIso} className="shrink-0 text-[11.5px] text-muted">
               {a.when}
             </time>
-          </Link>
+          </RowLink>
         </li>
       ))}
     </ul>

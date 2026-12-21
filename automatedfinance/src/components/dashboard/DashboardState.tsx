@@ -19,6 +19,8 @@ type State = {
   persisted: string[];
   setPersisted: (v: string[]) => void;
   defaultOrder: string[];
+  /** The public sample dashboard: actions change only what this visitor sees and nothing is sent to the server. */
+  demo: boolean;
 };
 
 const noop = () => undefined;
@@ -34,16 +36,17 @@ const Ctx = createContext<State>({
   persisted: [],
   setPersisted: noop,
   defaultOrder: [],
+  demo: false,
 });
 
-export function DashboardState({ children, initialOrder, defaultOrder }: { children: ReactNode; initialOrder: string[]; defaultOrder: string[] }) {
+export function DashboardState({ children, initialOrder, defaultOrder, demo = false }: { children: ReactNode; initialOrder: string[]; defaultOrder: string[]; demo?: boolean }) {
   const [pending, setPending] = useState(false);
   const [customize, setCustomize] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [order, setOrder] = useState(initialOrder);
   const [persisted, setPersisted] = useState(initialOrder);
   return (
-    <Ctx.Provider value={{ pending, setPending, customize, setCustomize, dragging, setDragging, order, setOrder, persisted, setPersisted, defaultOrder }}>
+    <Ctx.Provider value={{ pending, setPending, customize, setCustomize, dragging, setDragging, order, setOrder, persisted, setPersisted, defaultOrder, demo }}>
       {children}
     </Ctx.Provider>
   );

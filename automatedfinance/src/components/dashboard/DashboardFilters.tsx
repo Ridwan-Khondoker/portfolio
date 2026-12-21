@@ -62,7 +62,8 @@ export function DashboardFilters({
   current: string;
   fyStart: string;
   note: string;
-  exportHref: string;
+  /** Left out on the sample dashboard, which has nothing to export. */
+  exportHref?: string;
   children?: ReactNode;
 }) {
   const router = useRouter();
@@ -207,12 +208,14 @@ export function DashboardFilters({
           {note}
           {pending && <span className="ml-1">· updating…</span>}
         </p>
-        <a href={exportHref} className="press inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1.5 text-[12.5px] font-semibold text-ink hover:bg-kraft">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M12 4v12M7 11l5 5 5-5M4 20h16" />
-          </svg>
-          Export
-        </a>
+        {exportHref && (
+          <a href={exportHref} className="press inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1.5 text-[12.5px] font-semibold text-ink hover:bg-kraft">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M12 4v12M7 11l5 5 5-5M4 20h16" />
+            </svg>
+            Export
+          </a>
+        )}
         {children}
       </div>
     </section>

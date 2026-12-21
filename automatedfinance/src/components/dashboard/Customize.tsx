@@ -15,13 +15,17 @@ async function save(order: string[]) {
 
 /** Customize / Reset layout / Done, in the filter row. The layout is saved when Done is pressed. */
 export function CustomizeControls() {
-  const { customize, setCustomize, dragging, order, setOrder, persisted, setPersisted, defaultOrder } = useDashboard();
+  const { customize, setCustomize, dragging, order, setOrder, persisted, setPersisted, defaultOrder, demo } = useDashboard();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
 
   async function restore(prev: string[], next: string[]) {
     setOrder(prev);
+    if (demo) {
+      setPersisted(prev);
+      return toast({ message: 'Layout restored.' });
+    }
     const r = await save(prev);
     if (r?.ok) {
       setPersisted(prev);
@@ -38,6 +42,11 @@ export function CustomizeControls() {
     if (sameOrder(order, persisted)) return;
     const prev = persisted;
     const next = order;
+    if (demo) {
+      // The sample dashboard keeps the arrangement for this visit only.
+      setPersisted(next);
+      return toast({ message: 'Layout changed for this visit. Sign in to save your own.', undo: () => restore(prev, next) });
+    }
     setBusy(true);
     const r = await save(next);
     setBusy(false);
@@ -53,6 +62,10 @@ export function CustomizeControls() {
   async function reset() {
     const prev = order;
     setOrder(defaultOrder);
+    if (demo) {
+      setPersisted(defaultOrder);
+      return toast({ message: 'Layout reset to the default.', undo: () => restore(prev, defaultOrder) });
+    }
     setBusy(true);
     const r = await resetDashboardLayoutAction(null, new FormData());
     setBusy(false);
