@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { sessionCookieName, validateSessionToken } from '@/lib/security/session';
@@ -27,5 +28,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </div>
     );
   }
-  return <PasswordSignIn next={target} />;
+  return (
+    <>
+      <PasswordSignIn next={target} />
+      <p className="mt-5 border-t border-line-soft pt-4 text-[13px] text-muted">
+        Just looking?{' '}
+        <Link href="/demo" className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
+          See the dashboard with sample data
+        </Link>
+      </p>
+    </>
+  );
 }

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { appOrigin, ipAllowlist } from '@/lib/env';
-import { classifyRoute } from '@/lib/security/public-routes';
+import { classifyRoute, DEMO_PATH } from '@/lib/security/public-routes';
 import { baseSecurityHeaders, buildCsp } from '@/lib/security/headers';
 import { clientIp, ipAllowed } from '@/lib/security/request';
 import { sessionCookieName, validateSessionToken } from '@/lib/security/session';
@@ -47,17 +47,22 @@ export async function proxy(req: NextRequest) {
     return withHeaders(NextResponse.next());
   }
 
+  // The sample dashboard is read-only and needs no session: it is rendered from generated data.
+  if (pathname === DEMO_PATH && !SAFE_METHODS.has(req.method)) return withHeaders(new NextResponse(null, { status: 405, headers: { Allow: 'GET, HEAD' } }));
+
   // CSRF: every state-changing request must come from this app's own origin (SameSite=Strict cookies are the second layer;
   // API routes also require the per-session token in X-CSRF-Token).
   if (!SAFE_METHODS.has(req.method) && !originOk(req)) return deny(403, 'Cross-origin request blocked');
 
   const token = req.cookies.get(sessionCookieName())?.value;
-  const session = kind === 'protected-page' || kind === 'protected-api' || kind === 'public-page' ? await validateSessionToken(token, true) : null;
+  const needsSession = kind === 'protected-page' || kind === 'protected-api' || (kind === 'public-page' && pathname !== DEMO_PATH);
+  const session = needsSession ? await validateSessionToken(token, true) : null;
   const authed = !!session?.mfaVerified;
 
   if ((kind === 'protected-page' || kind === 'protected-api') && !authed) {
     if (kind === 'protected-api' || !SAFE_METHODS.has(req.method)) return deny(401, 'Authentication required');
-    const url = new URL('/login', req.url);
+    // The home page shows signed-out visitors the sample dashboard; every other page asks them to sign in.
+    const url = new URL(pathname === '/' ? DEMO_PATH : '/login', req.url);
     if (pathname !== '/') url.searchParams.set('next', pathname + search);
     const res = NextResponse.redirect(url, 302);
     res.headers.set('Cache-Control', 'no-store');

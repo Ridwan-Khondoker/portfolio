@@ -26,7 +26,7 @@ function routes() {
     .filter((r) => !r.startsWith('/_'))
     .map((r) => r.replace('[token]', TOKEN).replace('[batchId]', 'cmissingbatch0000000000000').replace('[id]', 'missing'));
 }
-const isPublic = (p: string) => p === '/login' || p.startsWith('/invite/') || p.startsWith('/reset/') || p.startsWith('/api/auth/');
+const isPublic = (p: string) => p === '/login' || p === '/demo' || p.startsWith('/invite/') || p.startsWith('/reset/') || p.startsWith('/api/auth/');
 
 async function req(p: string, init: RequestInit & { cookie?: string } = {}) {
   const headers = new Headers(init.headers);
@@ -91,7 +91,9 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
       if (isPublic(p)) continue;
       const api = p.startsWith('/api/');
       const get = await req(p);
-      if (api ? get.status !== 401 : !(get.status === 302 && (get.headers.get('location') ?? '').includes('/login'))) failures.push(`GET ${p} -> ${get.status} ${get.headers.get('location') ?? ''}`);
+      // Signed-out visitors to the home page see the sample dashboard; every other page sends them to sign in.
+      const target = p === '/' ? '/demo' : '/login';
+      if (api ? get.status !== 401 : !(get.status === 302 && new URL(get.headers.get('location') ?? '/', BASE).pathname === target)) failures.push(`GET ${p} -> ${get.status} ${get.headers.get('location') ?? ''}`);
       const post = await req(p, { method: 'POST', headers: { ...ORIGIN, 'content-type': 'application/x-www-form-urlencoded' }, body: 'x=1' });
       if (post.status !== 401) failures.push(`POST ${p} -> ${post.status}`);
       const body = await get.text();
@@ -100,12 +102,41 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
     expect(failures).toEqual([]);
   });
 
-  it('public routes are only the login, invite and reset pages and the auth API', async () => {
+  it('public routes are only the login, sample, invite and reset pages and the auth API', async () => {
     expect((await req('/login')).status).toBe(200);
+    expect((await req('/demo')).status).toBe(200);
     expect((await req(`/invite/${TOKEN}`)).status).toBe(200); // renders "link not valid", no data
     expect((await req(`/reset/${TOKEN}`)).status).toBe(200);
     const pub = routes().filter(isPublic);
-    expect(pub.every((p) => p === '/login' || /^\/(invite|reset)\//.test(p) || p.startsWith('/api/auth/'))).toBe(true);
+    expect(pub.every((p) => p === '/login' || p === '/demo' || /^\/(invite|reset)\//.test(p) || p.startsWith('/api/auth/'))).toBe(true);
+  });
+
+  it('the sample dashboard shows generated data only and accepts no writes', async () => {
+    // Canaries in the database: if the sample page read company data, these names would appear on it.
+    await prisma.setting.upsert({ where: { key: 'companyName' }, create: { key: 'companyName', value: 'Canary Holdings QX7' }, update: { value: 'Canary Holdings QX7' } });
+    await prisma.department.create({ data: { name: 'Canary Unit QX7', sortOrder: 99, colorIndex: 0 } });
+    try {
+      for (const cookie of [undefined, 'af_session=' + 'B'.repeat(43)]) {
+        const r = await req('/demo', { cookie });
+        expect(r.status).toBe(200);
+        const html = await r.text();
+        expect(html).toContain('Sample data');
+        expect(html).toContain('Demo Company');
+        expect(html).not.toContain('QX7');
+      }
+      // Signed in, the sample is still the sample.
+      const c = await signIn(viewer.email, viewer.secret);
+      const signedIn = await (await req('/demo', { cookie: c })).text();
+      expect(signedIn).toContain('Demo Company');
+      expect(signedIn).not.toContain('QX7');
+      for (const method of ['POST', 'PUT', 'DELETE']) {
+        const w = await req('/demo', { method, headers: { ...ORIGIN, 'next-action': 'x', 'content-type': 'text/plain' }, body: '[]', cookie: c });
+        expect(w.status, method).toBe(405);
+      }
+    } finally {
+      await prisma.department.deleteMany({ where: { name: 'Canary Unit QX7' } });
+      await prisma.setting.deleteMany({ where: { key: 'companyName' } });
+    }
   });
 
   it('sets security headers on every response, including redirects and 401s', async () => {

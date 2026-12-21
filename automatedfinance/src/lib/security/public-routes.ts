@@ -1,7 +1,10 @@
 // The ONLY routes reachable without a full (password + 2FA) session. Everything else is denied by default.
 const TOKEN = '[A-Za-z0-9_-]{20,128}';
 
-const PUBLIC_PAGES: RegExp[] = [/^\/login$/, new RegExp(`^/invite/${TOKEN}$`), new RegExp(`^/reset/${TOKEN}$`)];
+/** The sample dashboard: generated data only (src/lib/demo), never the database. Signed-out visitors to / land here. */
+export const DEMO_PATH = '/demo';
+
+const PUBLIC_PAGES: RegExp[] = [/^\/login$/, /^\/demo$/, new RegExp(`^/invite/${TOKEN}$`), new RegExp(`^/reset/${TOKEN}$`)];
 
 const PUBLIC_API: RegExp[] = [
   /^\/api\/auth\/login$/,
