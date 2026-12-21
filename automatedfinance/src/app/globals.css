@@ -200,7 +200,9 @@ button {
   font: inherit;
 }
 
-/* Cards: one radius, hairline border, a soft shadow in light and frosted glass in dark. */
+/* Cards: one radius, hairline border, a soft shadow in Monotone and a glass card in Neon (a translucent fill with a
+   lighter top edge). No backdrop blur: the cards sit on a flat page, where a blur changes no pixel but has to be
+   recomputed every frame a card moves or fades. */
 .surface {
   border-radius: var(--radius-card);
   border: 1px solid var(--color-hairline);
@@ -208,8 +210,6 @@ button {
   box-shadow: var(--shadow-card);
 }
 .dark .surface {
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
   /* the faint lighter line along each card's top edge */
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
