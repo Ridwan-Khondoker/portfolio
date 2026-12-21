@@ -29,7 +29,7 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
       chips={
         <>
           <span className={chip}>
-            <span aria-hidden className="h-2 w-2 rounded-full bg-brand" />
+            <span aria-hidden className="ping ping-slow relative h-2 w-2 rounded-full bg-brand" />
             As of <strong className="font-semibold text-ink">{fmtDate(data.settings.asOf)}</strong>
           </span>
           <span className={chip}>

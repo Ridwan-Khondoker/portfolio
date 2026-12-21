@@ -2,14 +2,18 @@
 
 import { motion } from 'motion/react';
 import { fmtPct } from '@/lib/format';
-import { useCountUp, useMotionOK } from './motion';
+import { useCountUp, useMotionOK, useSeen } from './motion';
 
 const TICKS = 41;
 
-/** Half-circle gauge of tick marks, 0% to 100%, with the figure in the centre. Sweeps to its value once. */
+/**
+ * Half-circle gauge of tick marks, 0% to 100%, with the figure in the centre. Sweeps to its value once it scrolls
+ * into view. In Neon the lit ticks sit on a soft glow that slowly breathes.
+ */
 export function Gauge({ value, sentence }: { value: number | null; sentence: string }) {
   const ok = useMotionOK();
-  const shown = useCountUp(value ?? 0);
+  const [ref, seen] = useSeen<HTMLDivElement>(0.5);
+  const shown = useCountUp(value ?? 0, seen);
   const lit = value === null ? 0 : Math.round(Math.max(0, Math.min(1, value)) * (TICKS - 1)) + (value > 0 ? 1 : 0);
   const cx = 100;
   const cy = 100;
@@ -22,12 +26,27 @@ export function Gauge({ value, sentence }: { value: number | null; sentence: str
   });
   return (
     <div className="flex h-full flex-col">
-      <div className="relative mx-auto w-full max-w-[240px]">
+      <div ref={ref} className="relative mx-auto w-full max-w-[240px]">
         <svg viewBox="0 0 200 108" className="w-full" role="img" aria-label={value === null ? 'Profit margin not available' : `Profit margin ${fmtPct(value)}, on a scale of 0 to 100%`}>
           {ticks.map((t, i) => (
             <line key={`b${i}`} {...t} stroke="var(--color-line)" strokeWidth={3.2} strokeLinecap="round" />
           ))}
-          <g className="dark:[filter:drop-shadow(0_0_5px_var(--color-neon))]">
+          {/* Neon only: a blurred copy of the lit arc under the ticks, fading in after the sweep and then breathing. */}
+          {seen && lit > 0 && (
+            <motion.g
+              aria-hidden
+              className="hidden dark:inline"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6, delay: ok ? 0.35 + lit * 0.018 : 0 }}
+            >
+              <g className="breathe [filter:blur(3px)]">
+                {ticks.slice(0, lit).map((t, i) => (
+                  <line key={`g${i}`} {...t} stroke="var(--color-neon)" strokeWidth={5} strokeLinecap="round" />
+                ))}
+              </g>
+            </motion.g>
+          )}
           {ticks.slice(0, lit).map((t, i) => (
             <motion.line
               key={`l${i}`}
@@ -36,11 +55,10 @@ export function Gauge({ value, sentence }: { value: number | null; sentence: str
               strokeWidth={3.2}
               strokeLinecap="round"
               initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
+              animate={{ opacity: seen ? 1 : 0 }}
               transition={ok ? { duration: 0.18, delay: 0.25 + i * 0.018 } : { duration: 0.15 }}
             />
           ))}
-          </g>
         </svg>
         <div className="absolute inset-x-0 bottom-0 text-center">
           <p className="tabular text-[30px] leading-none font-medium tracking-[-0.03em] text-ink">

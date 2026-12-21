@@ -11,7 +11,8 @@ export function StatusChips({ asOf, asOfFixed, imported, sync }: { asOf: string;
   return (
     <>
       <span className={chip} title={asOfFixed ? 'As-of date fixed in Settings' : 'As-of date follows today'}>
-        <span aria-hidden className="h-2 w-2 rounded-full bg-brand" />
+        {/* A live ping while the as-of date follows today; still when it is fixed in Settings. */}
+        <span aria-hidden className={`relative h-2 w-2 rounded-full bg-brand ${asOfFixed ? '' : 'ping ping-slow'}`} />
         As of <strong className="font-semibold text-ink">{asOf}</strong>
       </span>
       <span className={chip}>

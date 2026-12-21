@@ -60,7 +60,7 @@ export function Heatmap({ months, labels, rows, breaks }: { months: string[]; la
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {rows.map((r, ri) => (
               <tr key={r.category}>
                 <th scope="row" className="sticky left-0 z-[1] max-w-[120px] truncate bg-paper-solid pr-2 text-left font-normal text-body sm:max-w-[150px]" title={r.category}>
                   {r.category}
@@ -73,12 +73,14 @@ export function Heatmap({ months, labels, rows, breaks }: { months: string[]; la
                       key={months[i]}
                       onPointerEnter={(e) => show(e, `${r.category} · ${labels[i]}`, value)}
                       onClick={(e) => show(e as unknown as React.PointerEvent<HTMLTableCellElement>, `${r.category} · ${labels[i]}`, value)}
-                      className="h-6 min-w-[18px] rounded-[5px] p-0"
-                      style={
-                        lv < 0
+                      className="heat-cell h-6 min-w-[18px] rounded-[5px] p-0"
+                      style={{
+                        // the fill-in wave runs diagonally from the top-left cell
+                        ['--d' as string]: `${(ri + i) * 14}ms`,
+                        ...(lv < 0
                           ? { boxShadow: 'inset 0 0 0 1px var(--color-line-soft)' }
-                          : { background: `color-mix(in oklab, var(--color-heat) ${SHADES[lv]}%, transparent)` }
-                      }
+                          : { background: `color-mix(in oklab, var(--color-heat) ${SHADES[lv]}%, transparent)` }),
+                      }}
                     >
                       <span className="sr-only">{value}</span>
                     </td>

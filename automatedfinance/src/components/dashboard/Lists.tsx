@@ -6,7 +6,7 @@ export type Stat = { label: string; value: string; sub?: string; href?: string; 
 /** A calm grid of labelled figures (the dashboard's secondary numbers, with their notes). */
 export function StatList({ items, cols }: { items: Stat[]; cols: string }) {
   return (
-    <dl className={`grid gap-x-6 gap-y-5 ${cols}`}>
+    <dl data-stagger className={`grid gap-x-6 gap-y-5 ${cols}`}>
       {items.map((s) => (
         <div key={s.label} className="min-w-0">
           <dt className="text-[12px] font-medium text-muted">
@@ -56,7 +56,7 @@ function daysBadge(days: number) {
 export function DueSoon({ items }: { items: DueItem[] }) {
   if (!items.length) return <EmptyLine>Nothing is due soon. Renewal dates and payment due dates show up here.</EmptyLine>;
   return (
-    <ul className="-mx-2 grid grid-cols-1">
+    <ul data-stagger className="-mx-2 grid grid-cols-1">
       {items.map((it) => {
         const b = daysBadge(it.days);
         return (
@@ -80,7 +80,7 @@ export type ActivityItem = { id: string; who: string; initials: string; text: st
 export function Activity({ items }: { items: ActivityItem[] }) {
   if (!items.length) return <EmptyLine>No imports or syncs yet. They appear here as soon as someone uploads or a sheet syncs.</EmptyLine>;
   return (
-    <ul className="-mx-2 grid grid-cols-1">
+    <ul data-stagger className="-mx-2 grid grid-cols-1">
       {items.map((a) => (
         <li key={a.id}>
           <RowLink href={a.href}>

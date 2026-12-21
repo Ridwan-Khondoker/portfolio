@@ -5,8 +5,9 @@
 // Neon adds a glow around bars and slices; Monotone is greys and a hatch only.
 // Marks: thin bars (<= 24px) with 4px rounded data-ends, 2px lines, a hairline grid on one y-axis, a legend for
 // 2+ series, a tooltip on every mark in a small dark card, text always in text tokens.
-// Motion: lines draw left to right, bars grow from the baseline (30ms stagger); off for reduced motion.
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+// Motion: a chart is drawn once it scrolls into view, so its entrance is seen: lines draw left to right, bars grow
+// from the baseline (30ms stagger). Off for reduced motion, where charts render at once.
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   ArcElement,
   BarElement,
@@ -24,7 +25,7 @@ import {
   type ScriptableContext,
 } from 'chart.js';
 import { Bar, Doughnut, Line } from 'react-chartjs-2';
-import { useReducedMotion } from 'motion/react';
+import { useInView, useReducedMotion } from 'motion/react';
 import { useChartColors } from '@/lib/client/theme';
 import { forTheme, NEUTRAL, type ChartColors } from '@/lib/palette';
 
@@ -143,6 +144,27 @@ function nowPlugin(index: number, c: ChartColors): Plugin<'line' | 'bar'> {
       ctx.textBaseline = 'top';
       ctx.fillText('As of', x, top - 2);
       ctx.restore();
+    },
+  };
+}
+
+/**
+ * Places an HTML dot where the first line meets the as-of month, after every draw, once the line has been revealed.
+ * The dot pings (CSS), so the latest point stays alive without redrawing the canvas.
+ */
+function pointPlugin(index: number, dot: RefObject<HTMLSpanElement | null>, revealed: () => boolean): Plugin<'line'> {
+  return {
+    id: 'livePoint',
+    afterDatasetsDraw(chart) {
+      const el = dot.current;
+      if (!el) return;
+      const p = chart.getDatasetMeta(0).data[index] as unknown as { x: number; y: number } | undefined;
+      if (index < 0 || !p || Number.isNaN(p.y) || !revealed()) {
+        el.style.opacity = '0';
+        return;
+      }
+      el.style.transform = `translate(${p.x}px, ${p.y}px)`;
+      el.style.opacity = '1';
     },
   };
 }
@@ -281,16 +303,37 @@ function hatch(ctx: CanvasRenderingContext2D, c: ChartColors): CanvasPattern | s
   return pattern;
 }
 
-/** Fixed-height chart frame with a pulse placeholder until the canvas has drawn. */
-function ChartBox({ height = 300, label, children }: { height?: number; label: string; children: React.ReactNode }) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+/** True while the page is being printed (charts below the fold are drawn for the printout). */
+function usePrinting(): boolean {
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => {
+    const on = () => setPrinting(true);
+    addEventListener('beforeprint', on);
+    return () => removeEventListener('beforeprint', on);
+  }, []);
+  return printing;
+}
+
+/**
+ * Fixed-height chart frame with a pulse placeholder. The chart itself mounts when the frame scrolls into view (at
+ * once when movement is off or the page is printed), so its entrance animation plays where it can be seen. The
+ * frame keeps its height either way: nothing shifts.
+ */
+function ChartBox({ height = 300, label, overlay, children }: { height?: number; label: string; overlay?: ReactNode; children: ReactNode }) {
+  const animate = useAnimate();
+  const box = useRef<HTMLDivElement>(null);
+  const seen = useInView(box, { once: true, margin: '0px 0px -10% 0px' });
+  const printing = usePrinting();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const show = mounted && (seen || !animate || printing);
   return (
     // Grows to fill a card that a taller neighbour stretched (the height is the minimum); the canvas is taken out
     // of flow so it never props the row open when the window narrows.
-    <div role="img" aria-label={label} className="relative h-full w-full [&>canvas]:absolute! [&>canvas]:inset-0" style={{ minHeight: height }}>
-      {!ready && <div aria-hidden className="skeleton absolute inset-0" />}
-      {children}
+    <div ref={box} role="img" aria-label={label} className="relative h-full w-full [&>canvas]:absolute! [&>canvas]:inset-0" style={{ minHeight: height }}>
+      {!show && <div aria-hidden className="skeleton absolute inset-0" />}
+      {show && children}
+      {show && overlay}
     </div>
   );
 }
@@ -315,9 +358,10 @@ export function TrendChart({
   const c = useChartColors();
   const animate = useAnimate();
   const t = theme(c);
+  const dot = useRef<HTMLSpanElement>(null);
   const plugins = useMemo(() => {
     const reveal = revealPlugin(animate);
-    return [reveal.plugin, nowPlugin(nowIndex, c) as Plugin<'line'>, endLabels(c, reveal.revealed)];
+    return [reveal.plugin, nowPlugin(nowIndex, c) as Plugin<'line'>, endLabels(c, reveal.revealed), pointPlugin(nowIndex, dot, reveal.revealed)];
   }, [animate, nowIndex, c]);
   const options: ChartOptions<'line'> = {
     maintainAspectRatio: false,
@@ -340,7 +384,16 @@ export function TrendChart({
     },
   };
   return (
-    <ChartBox height={height} label={`Monthly expenses and revenue, ${labels[0]} to ${labels[labels.length - 1]}`}>
+    <ChartBox
+      height={height}
+      label={`Monthly expenses and revenue, ${labels[0]} to ${labels[labels.length - 1]}`}
+      overlay={
+        // The as-of point of the expenses line: an accent dot with a live ping (it sits over the as-of line).
+        <span ref={dot} aria-hidden className="pointer-events-none absolute top-0 left-0 opacity-0 transition-opacity duration-300">
+          <span className="ping ping-slow absolute -top-[5px] -left-[5px] block h-2.5 w-2.5 rounded-full bg-amber ring-2 ring-paper-solid" />
+        </span>
+      }
+    >
       <Line
         aria-hidden
         key={`${labels.join()}|${c.ink}`}
@@ -474,7 +527,7 @@ export function CategoryDonut({ slices }: { slices: { name: string; amount: numb
       </div>
       <table className="w-full text-[12.5px]">
         <caption className="sr-only">Category totals</caption>
-        <tbody>
+        <tbody data-stagger>
           {slices.map((s, i) => (
             <tr key={s.name} className="border-b border-line-soft last:border-0">
               <td className="py-1 pr-3">

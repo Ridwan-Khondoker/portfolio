@@ -260,6 +260,100 @@ button {
   display: none;
 }
 
+/* ------------------------------------------------------------------ scroll and ambient motion
+ * Everything here animates transform and opacity only, and the reduced-motion block below switches all of it off
+ * (content is then simply there). Printing shows everything at rest.
+ */
+
+/* Rows inside a dashboard card arrive one after another once the card has scrolled into view ([data-shown] is set
+   on the card by the bento grid). "backwards" fill: before its turn a row waits at the first frame, and afterwards
+   the row's own styles apply again (so a list can still animate a removal). */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+[data-shown] [data-stagger] > * {
+  animation: rise-in 420ms var(--ease-standard) backwards;
+  animation-delay: calc(160ms + var(--i, 12) * 45ms);
+}
+[data-stagger] > :nth-child(1) { --i: 0; }
+[data-stagger] > :nth-child(2) { --i: 1; }
+[data-stagger] > :nth-child(3) { --i: 2; }
+[data-stagger] > :nth-child(4) { --i: 3; }
+[data-stagger] > :nth-child(5) { --i: 4; }
+[data-stagger] > :nth-child(6) { --i: 5; }
+[data-stagger] > :nth-child(7) { --i: 6; }
+[data-stagger] > :nth-child(8) { --i: 7; }
+[data-stagger] > :nth-child(9) { --i: 8; }
+[data-stagger] > :nth-child(10) { --i: 9; }
+[data-stagger] > :nth-child(11) { --i: 10; }
+[data-stagger] > :nth-child(12) { --i: 11; }
+
+/* Heatmap cells fill in as a diagonal wave (--d is set per cell from its row and column). */
+@keyframes cell-in {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+}
+[data-shown] .heat-cell {
+  animation: cell-in 380ms var(--ease-overshoot) backwards;
+  animation-delay: calc(140ms + var(--d, 0ms));
+}
+
+/* "Live" ping: a ring of the dot's own colour that grows and fades (as-of date following today, overdue items,
+   the latest point of the trend). The dot itself must be positioned (relative or absolute). */
+.ping::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+  animation: ping 2.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.ping-slow::after {
+  animation-duration: 3.4s;
+}
+@keyframes ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  75%,
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+/* A slow rise and fall in opacity: the Neon glow under the gauge, the end dot of a sparkline. */
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+.breathe {
+  animation: breathe 3.2s ease-in-out infinite;
+}
+
+@media print {
+  [data-bento] > * {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

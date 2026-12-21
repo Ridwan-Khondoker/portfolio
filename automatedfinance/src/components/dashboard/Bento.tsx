@@ -13,12 +13,12 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { SortableContext, useSortable } from '@dnd-kit/sortable';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Component, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { PACKED_SPAN, WIDGETS, packedSpans, spanVars, type WidgetDef } from '@/lib/dashboard/widgets';
 import { StaticCharts } from '@/components/charts/Charts';
-import { CARD_SPRING, MOVE_TRANSITION } from './motion';
+import { CARD_SPRING, MOVE_TRANSITION, useHydrated } from './motion';
 import { useDashboard } from './DashboardState';
 
 export type WidgetNode = {
@@ -104,6 +104,22 @@ function SortableCard({
   registerHandle: (id: string, el: HTMLButtonElement | null) => void;
 }) {
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, isDragging } = useSortable({ id: def.id, disabled: !editing });
+  // Cards on the first screen rise in on load, 50ms apart. Cards further down wait until they scroll into view and
+  // then rise left to right across their row. [data-shown] then starts the card's own row and cell animations.
+  const reduced = useReducedMotion();
+  const hydrated = useHydrated();
+  const self = useRef<HTMLDivElement | null>(null);
+  const [delay, setDelay] = useState(Math.min(index, 14) * 0.05);
+  const [shown, setShown] = useState(false);
+  useLayoutEffect(() => {
+    const el = self.current;
+    const grid = el?.parentElement;
+    if (!el || !grid) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < window.innerHeight) return;
+    const g = grid.getBoundingClientRect();
+    setDelay(((r.left - g.left) / Math.max(1, g.width)) * 0.2);
+  }, []);
   const handle = editing ? (
     <button
       type="button"
@@ -125,13 +141,20 @@ function SortableCard({
   ) : null;
   return (
     <motion.div
-      ref={setNodeRef}
+      ref={(el) => {
+        setNodeRef(el);
+        self.current = el;
+      }}
       layout={editing ? 'position' : false}
       className={PACKED_SPAN}
       style={spanVars(span)}
+      data-shown={shown || (reduced && hydrated) || undefined}
       initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ ...CARD_SPRING, delay: Math.min(index, 14) * 0.05, layout: MOVE_TRANSITION }}
+      // With reduced motion nothing waits for the scroll: every card simply fades in on load.
+      {...(reduced
+        ? { animate: { opacity: 1, y: 0 } }
+        : { whileInView: { opacity: 1, y: 0 }, viewport: { once: true, amount: 0.12 }, onViewportEnter: () => setShown(true) })}
+      transition={{ ...CARD_SPRING, delay, layout: MOVE_TRANSITION }}
     >
       <WidgetCard def={def} node={node} handle={handle} editing={editing} placeholder={isDragging} />
     </motion.div>
@@ -142,7 +165,7 @@ const noStrategy = () => null;
 const MOVE_COOLDOWN = 240;
 
 /**
- * The bento grid: 12 columns on desktop, 6 on tablet, 1 on phones. Cards rise in once, 50ms apart. In customize mode
+ * The bento grid: 12 columns on desktop, 6 on tablet, 1 on phones. Cards rise in once as they reach the screen. In customize mode
  * each card has a handle: drag it (mouse, pen or touch), or focus it and use the arrow keys. Cards around it glide
  * to their new places (FLIP); the layout is saved by the Done button.
  */
@@ -293,7 +316,7 @@ export function Bento({ widgets }: { widgets: WidgetNode[] }) {
         )}
       </AnimatePresence>
       <SortableContext items={items} strategy={noStrategy}>
-        <div className={`grid grid-cols-1 gap-[14px] transition-opacity duration-150 md:grid-cols-6 lg:grid-cols-12 ${pending ? 'opacity-70' : ''}`} aria-busy={pending}>
+        <div data-bento className={`grid grid-cols-1 gap-[14px] transition-opacity duration-150 md:grid-cols-6 lg:grid-cols-12 ${pending ? 'opacity-70' : ''}`} aria-busy={pending}>
           {items.map((id, i) => (
             <SortableCard
               key={id}

@@ -75,7 +75,7 @@ export function NeedsYou({ items }: { items: AttentionItem[] }) {
     );
 
   return (
-    <ul className="-mx-2 grid grid-cols-1">
+    <ul data-stagger className="-mx-2 grid grid-cols-1">
       <AnimatePresence initial={false}>
         {visible.map((it) => (
           <motion.li
@@ -88,7 +88,8 @@ export function NeedsYou({ items }: { items: AttentionItem[] }) {
             className="overflow-hidden"
           >
             <div className="flex items-center gap-3 rounded-[12px] px-2 py-2.5 hover:bg-line-soft">
-              <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${it.tone === 'alert' ? 'bg-danger' : 'bg-muted'}`} />
+              {/* Overdue items ping; the rest sit still. */}
+              <span aria-hidden className={`relative h-2 w-2 shrink-0 rounded-full ${it.tone === 'alert' ? 'ping bg-danger' : 'bg-muted'}`} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] font-medium text-ink" title={it.title}>
                   {it.title}

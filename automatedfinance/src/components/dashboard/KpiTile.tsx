@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import { fmtPct, fmtUsd } from '@/lib/format';
-import { useCountUp, useMotionOK } from './motion';
+import { useCountUp, useMotionOK, useSeen } from './motion';
 
 export type Trend = { change: number | null; goodWhenUp: boolean; vs: string };
 export type Spark = { kind: 'line' | 'bars'; values: number[]; label: string };
@@ -38,9 +38,13 @@ export function TrendBadge({ trend, hero = false }: { trend: Trend; hero?: boole
   );
 }
 
-/** A tiny line or bar set. The last bar (the as-of month) is solid; the line draws itself in once. */
+/**
+ * A tiny line or bar set, drawn once it scrolls into view. The last bar (the as-of month) is solid; the line ends
+ * in a dot for the latest value, with a slowly breathing halo.
+ */
 export function Sparkline({ spark, hero = false }: { spark: Spark; hero?: boolean }) {
   const ok = useMotionOK();
+  const [ref, seen] = useSeen<HTMLSpanElement>(0.6);
   const vals = spark.values;
   if (vals.length < 2 || vals.every((v) => v === 0)) return null;
   const w = 100;
@@ -54,6 +58,7 @@ export function Sparkline({ spark, hero = false }: { spark: Spark; hero?: boolea
   if (spark.kind === 'bars') {
     const bw = w / vals.length;
     return (
+      <span ref={ref} className="inline-block">
       <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="h-8 w-24" role="img" aria-label={spark.label}>
         {vals.map((v, i) => {
           const top = y(Math.max(v, 0));
@@ -69,18 +74,21 @@ export function Sparkline({ spark, hero = false }: { spark: Spark; hero?: boolea
               rx={1.5}
               fill={last ? ink : soft}
               initial={{ scaleY: 0 }}
-              animate={{ scaleY: 1 }}
+              animate={{ scaleY: seen ? 1 : 0 }}
               style={{ transformOrigin: `0 ${base}px`, transformBox: 'view-box' }}
               transition={ok ? { duration: 0.45, delay: 0.35 + i * 0.03, ease: [0.2, 0.8, 0.2, 1] } : { duration: 0 }}
             />
           );
         })}
       </svg>
+      </span>
     );
   }
   const step = w / (vals.length - 1);
   const d = vals.map((v, i) => `${i ? 'L' : 'M'}${(i * step).toFixed(2)},${y(v).toFixed(2)}`).join(' ');
+  const endTop = `${((y(vals[vals.length - 1]!) / h) * 100).toFixed(2)}%`;
   return (
+    <span ref={ref} className="relative inline-block">
     <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="h-8 w-24 overflow-visible" role="img" aria-label={spark.label}>
       <motion.path
         d={d}
@@ -91,22 +99,35 @@ export function Sparkline({ spark, hero = false }: { spark: Spark; hero?: boolea
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
         initial={{ pathLength: 0 }}
-        animate={{ pathLength: 1 }}
+        animate={{ pathLength: seen ? 1 : 0 }}
         transition={ok ? { duration: 0.8, delay: 0.3, ease: [0.2, 0.8, 0.2, 1] } : { duration: 0 }}
       />
     </svg>
+    {/* The latest value: a dot (HTML, so it stays round on the stretched SVG) that appears as the line arrives. */}
+    <span aria-hidden className={`pointer-events-none absolute left-full ${hero ? 'text-hero-ink' : 'text-ink'}`} style={{ top: endTop }}>
+      <motion.span
+        className="relative -mt-[3px] -ml-[3px] block h-1.5 w-1.5 rounded-full bg-current"
+        initial={{ opacity: 0, scale: 0 }}
+        animate={seen ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0 }}
+        transition={ok ? { duration: 0.3, delay: 1.0, ease: [0.34, 1.56, 0.64, 1] } : { duration: 0 }}
+      >
+        <span className="breathe absolute -inset-[4px] rounded-full bg-current/25" />
+      </motion.span>
+    </span>
+    </span>
   );
 }
 
 function Figure({ value, format }: { value: number; format: 'usd' | 'pct' }) {
-  const shown = useCountUp(value);
+  const [ref, seen] = useSeen<HTMLSpanElement>(0.6);
+  const shown = useCountUp(value, seen);
   const final = format === 'usd' ? fmtUsd(value) : fmtPct(value);
   const text = shown === value ? final : format === 'usd' ? fmtUsd(Math.round(shown)) : fmtPct(shown);
   return (
-    <>
+    <span ref={ref}>
       <span aria-hidden>{text}</span>
       <span className="sr-only">{final}</span>
-    </>
+    </span>
   );
 }
 
