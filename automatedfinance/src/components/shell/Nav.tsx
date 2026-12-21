@@ -1,34 +1,59 @@
 'use client';
 
 import Link from 'next/link';
+import { motion } from 'motion/react';
+import { useEffect, useRef } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 
 export type NavItem = { href: string; label: string; keepFilters?: boolean };
 
-/** Tab navigation; the current page has a brand-yellow underline. */
-export function Nav({ items }: { items: NavItem[] }) {
+export const FILTER_KEYS = ['start', 'end', 'dept', 'cat', 'status'] as const;
+
+/** Pill navigation; the solid ink pill slides to the current page. `id` keeps two instances' pills apart. */
+export function Nav({ items, id = 'main' }: { items: NavItem[]; id?: string }) {
   const path = usePathname();
   const params = useSearchParams();
   const keep = new URLSearchParams();
-  for (const k of ['start', 'end', 'dept', 'cat', 'status']) {
+  for (const k of FILTER_KEYS) {
     const v = params.get(k);
     if (v) keep.set(k, v);
   }
   const q = keep.toString();
+  const scroller = useRef<HTMLElement>(null);
+
+  // On narrow screens the row scrolls: keep the current page's pill in view.
+  useEffect(() => {
+    const el = scroller.current;
+    const active = el?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!el || !active || el.scrollWidth <= el.clientWidth) return;
+    const offset = active.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft;
+    const left = offset - (el.clientWidth - active.offsetWidth) / 2;
+    el.scrollTo({ left: Math.max(0, left) });
+  }, [path]);
+
   return (
-    <nav aria-label="Main" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
-      <ul className="flex min-w-max gap-1">
+    <nav ref={scroller} aria-label="Main" className="no-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <ul className="flex w-max items-center gap-0.5 rounded-full border border-hairline bg-paper p-1">
         {items.map((it) => {
           const active = it.href === '/' ? path === '/' : path.startsWith(it.href);
           return (
-            <li key={it.href}>
+            <li key={it.href} className="relative">
+              {active && (
+                <motion.span
+                  layoutId={`nav-pill-${id}`}
+                  aria-hidden
+                  className="absolute inset-0 rounded-full bg-ink"
+                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                />
+              )}
               <Link
                 href={it.keepFilters && q ? `${it.href}?${q}` : it.href}
                 aria-current={active ? 'page' : undefined}
-                className={`relative block px-3 py-3 text-[13.5px] font-medium transition-colors ${active ? 'text-ink' : 'text-muted hover:text-ink'}`}
+                className={`press relative block rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors ${
+                  active ? 'text-on-ink' : 'text-muted hover:text-ink'
+                }`}
               >
                 {it.label}
-                <span aria-hidden className={`absolute inset-x-2 -bottom-px h-[3px] rounded-full ${active ? 'bg-brand' : 'bg-transparent'}`} />
               </Link>
             </li>
           );

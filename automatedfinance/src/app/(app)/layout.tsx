@@ -1,70 +1,85 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
+import { MotionConfig } from 'motion/react';
 import { requirePageUser } from '@/lib/server/auth';
-import { lastImportInfo, loadAppSettings, financeSettings } from '@/lib/server/data';
-import { hasRole } from '@/lib/security/roles';
+import { loadPageMeta } from '@/lib/server/meta';
+import { loadAttention, type AttentionItem } from '@/lib/server/attention';
+import { hasRole, ROLE_LABEL } from '@/lib/security/roles';
 import { Mark } from '@/components/Mark';
 import { Nav, type NavItem } from '@/components/shell/Nav';
 import { UserMenu } from '@/components/shell/UserMenu';
-import { StatusChips } from '@/components/shell/StatusChips';
+import { PageMeta } from '@/components/shell/StatusChips';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
+import { Search } from '@/components/shell/Search';
+import { Notifications } from '@/components/shell/Notifications';
+import { PrimaryAction } from '@/components/shell/PrimaryAction';
 
-function fmtDate(ymd: string) {
-  return new Date(`${ymd}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-}
-
-function fmtWhen(d: Date | null) {
-  if (!d) return 'never';
-  return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET';
-}
+const NAV: NavItem[] = [
+  { href: '/', label: 'Dashboard', keepFilters: true },
+  { href: '/transactions', label: 'Transactions', keepFilters: true },
+  { href: '/projections', label: 'Projections' },
+  { href: '/recurring', label: 'Recurring' },
+  { href: '/quality', label: 'Data quality' },
+  { href: '/reconciliation', label: 'Reconciliation' },
+];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requirePageUser();
-  const [app, info] = await Promise.all([loadAppSettings(), lastImportInfo()]);
-  const settings = financeSettings(app);
-  const items: NavItem[] = [
-    { href: '/', label: 'Dashboard', keepFilters: true },
-    { href: '/transactions', label: 'Transactions', keepFilters: true },
-    { href: '/projections', label: 'Projections' },
-    { href: '/recurring', label: 'Recurring' },
-    { href: '/quality', label: 'Data quality' },
-    { href: '/reconciliation', label: 'Reconciliation' },
+  const [{ app, chips }, attention] = await Promise.all([
+    loadPageMeta(),
+    loadAttention(user.role).catch((err: unknown) => {
+      console.error('[attention]', err instanceof Error ? err.message : err);
+      return [] as AttentionItem[];
+    }),
+  ]);
+  const editor = hasRole(user.role, 'EDITOR');
+  const admin = hasRole(user.role, 'ADMIN');
+  const menuLinks = [
+    { href: '/account', label: 'Account & security' },
+    ...(editor ? [{ href: '/upload', label: 'Upload & sync' }] : []),
+    ...(admin ? [{ href: '/settings', label: 'Settings' }, { href: '/users', label: 'Users' }] : []),
   ];
-  if (hasRole(user.role, 'EDITOR')) items.push({ href: '/upload', label: 'Upload & sync' });
-  if (hasRole(user.role, 'ADMIN')) items.push({ href: '/settings', label: 'Settings' }, { href: '/users', label: 'Users' });
-  const st = info.lastSyncStatus ?? '';
-  const sync = !info.lastSyncAt
-    ? { text: 'not set up', tone: 'off' as const }
-    : { text: `${fmtWhen(info.lastSyncAt)} · ${st || 'unknown'}`, tone: /^(committed|no changes)/i.test(st) ? ('ok' as const) : /held/i.test(st) ? ('warn' as const) : ('bad' as const) };
-  const chips = <StatusChips asOf={fmtDate(settings.asOf)} asOfFixed={!!app.asOfDate} imported={fmtWhen(info.lastImportAt)} sync={sync} />;
+  const bell = attention.map(({ id, tone, title, detail, href, cta }) => ({ id, tone, title, detail, href, cta }));
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <meta name="csrf-token" content={user.csrfToken} />
-      <header className="sticky top-0 z-20 border-b border-hairline bg-bar backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/" className="flex min-w-0 items-center gap-2.5">
-            <Mark size={28} />
+      <a href="#main" className="sr-only z-50 rounded-full bg-ink px-4 py-2 text-on-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+        Skip to content
+      </a>
+      <header className="sticky top-0 z-30 border-b border-hairline bg-bar backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-[1480px] items-center gap-3 px-4 sm:px-6">
+          <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2.5 rounded-[10px]">
+            <Mark size={30} />
             <span className="truncate text-[15px] font-semibold text-ink">
               {app.companyName} <span className="font-normal text-muted">Finance</span>
             </span>
           </Link>
-          <div className="flex items-center gap-2">
-            <div className="hidden items-center gap-2 lg:flex">{chips}</div>
+          <div className="hidden min-w-0 flex-1 justify-center xl:flex">
+            <Suspense>
+              <Nav items={NAV} id="wide" />
+            </Suspense>
+          </div>
+          <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
+            <Search />
             <ThemeToggle />
-            <UserMenu email={user.email} name={user.name} role={user.role} />
+            <Notifications items={bell} />
+            <Suspense>
+              <PrimaryAction canUpload={editor} />
+            </Suspense>
+            <UserMenu email={user.email} name={user.name} roleLabel={ROLE_LABEL[user.role]} links={menuLinks} />
           </div>
         </div>
-        <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
+        <div className="mx-auto max-w-[1480px] px-4 pb-2.5 sm:px-6 xl:hidden">
           <Suspense>
-            <Nav items={items} />
+            <Nav items={NAV} id="narrow" />
           </Suspense>
         </div>
       </header>
-      <main className="mx-auto max-w-[1320px] px-4 pt-6 pb-16 sm:px-6">
-        <div className="mb-4 flex flex-wrap gap-2 lg:hidden">{chips}</div>
+      <main id="main" className="mx-auto max-w-[1480px] px-4 pt-6 pb-24 sm:px-6">
+        <PageMeta {...chips} />
         {children}
       </main>
-    </>
+    </MotionConfig>
   );
 }

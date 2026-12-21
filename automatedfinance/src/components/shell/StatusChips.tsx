@@ -1,13 +1,17 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
+
+export type SyncChip = { text: string; tone: 'ok' | 'warn' | 'bad' | 'off' };
+
 /** As-of date, last import and Google sync status as small chips. */
-export function StatusChips({ asOf, asOfFixed, imported, sync }: { asOf: string; asOfFixed: boolean; imported: string; sync: { text: string; tone: 'ok' | 'warn' | 'bad' | 'off' } }) {
-  const dot = { ok: 'bg-emerald-500', warn: 'bg-amber-500', bad: 'bg-red-500', off: 'bg-slate-300' }[sync.tone];
-  const chip = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-paper px-2.5 py-1 text-[12px] text-body';
+export function StatusChips({ asOf, asOfFixed, imported, sync }: { asOf: string; asOfFixed: boolean; imported: string; sync: SyncChip }) {
+  const dot = { ok: 'bg-emerald-500', warn: 'bg-amber-500', bad: 'bg-red-500', off: 'bg-line-strong' }[sync.tone];
+  const chip = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline bg-paper px-2.5 py-1 text-[12px] text-body';
   return (
     <>
       <span className={chip} title={asOfFixed ? 'As-of date fixed in Settings' : 'As-of date follows today'}>
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden className="text-muted">
-          <path d="M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
-        </svg>
+        <span aria-hidden className="h-2 w-2 rounded-full bg-brand" />
         As of <strong className="font-semibold text-ink">{asOf}</strong>
       </span>
       <span className={chip}>
@@ -21,5 +25,16 @@ export function StatusChips({ asOf, asOfFixed, imported, sync }: { asOf: string;
         Sync: {sync.text}
       </span>
     </>
+  );
+}
+
+/** The chips row on every page except the dashboard, whose header shows them itself. */
+export function PageMeta(props: Parameters<typeof StatusChips>[0]) {
+  const path = usePathname();
+  if (path === '/') return null;
+  return (
+    <div className="mb-5 flex flex-wrap gap-2 sm:justify-end">
+      <StatusChips {...props} />
+    </div>
   );
 }

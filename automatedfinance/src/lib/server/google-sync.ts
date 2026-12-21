@@ -7,6 +7,7 @@ import { prisma } from '@/lib/db';
 import { googleServiceAccount } from '@/lib/env';
 import { audit } from '@/lib/security/audit';
 import { commitBatch, createPreview } from './imports';
+import { bumpDataGeneration } from './cache';
 import { loadAppSettings } from './data';
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -95,6 +96,7 @@ export async function syncSource(sourceId: string, userId: string | null = null)
     data: { lastSyncAt: new Date(), lastStatus: status, lastMessage: message, ...(batchId ? { lastBatchId: batchId } : {}) },
   });
   await audit({ action: 'sync.run', userId, target: source.label, details: { status, message, batchId: batchId ?? null } });
+  bumpDataGeneration();
   return { status, message, batchId };
 }
 

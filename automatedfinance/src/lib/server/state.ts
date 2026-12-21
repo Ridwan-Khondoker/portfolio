@@ -6,12 +6,23 @@ import { buildRecurring, domainRows, type DomainData, type RecurringFactData, ty
 import type { CheckDef, SheetSnapshot } from '@/lib/finance/reconciliation';
 import type { ScenarioInput, PlannedInput } from '@/lib/finance/projections';
 import { financeSettings, loadAppSettings, loadCurrentExpenses, loadCurrentFacts, loadRefData, loadRevenue, loadStatuses } from './data';
+import { cached } from './cache';
 
 export async function loadState(opts: { asOf?: string | null } = {}) {
   const [app, ref, facts, statuses, revenue] = await Promise.all([loadAppSettings(), loadRefData(), loadCurrentExpenses(), loadStatuses(), loadRevenue()]);
   const settings = financeSettings(app, opts.asOf);
   const rows = deriveExpenses(facts, statuses, ref, settings);
   return { app, ref, settings, rows, revenue, statuses };
+}
+
+/** loadState() through the brief shared cache. Callers must treat the result as read-only. */
+export function cachedState(): ReturnType<typeof loadState> {
+  return cached('state', () => loadState());
+}
+
+/** loadRecurring() through the brief shared cache (read-only). */
+export function cachedRecurring(departments: string[]): ReturnType<typeof loadRecurring> {
+  return cached(`recurring|${departments.join('|')}`, () => loadRecurring(departments));
 }
 
 export async function loadRecurring(departments: string[]) {

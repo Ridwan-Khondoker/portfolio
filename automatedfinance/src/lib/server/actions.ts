@@ -1,4 +1,5 @@
 import { ForbiddenError } from './auth';
+import { bumpDataGeneration } from './cache';
 import type { ActionResult } from '@/components/ui/ActionForm';
 
 /** Wraps a server action body: permission errors and validation errors become a friendly result, never a stack trace. */
@@ -11,6 +12,9 @@ export async function run(fn: () => Promise<ActionResult | void>): Promise<Actio
     if ((err as { digest?: string })?.digest?.startsWith('NEXT_')) throw err; // redirects / notFound
     console.error('[action]', msg);
     return { ok: false, message: msg.length < 300 ? msg : 'Something went wrong.' };
+  } finally {
+    // Whatever the action did (even half of it), the next render reads fresh data.
+    bumpDataGeneration();
   }
 }
 
