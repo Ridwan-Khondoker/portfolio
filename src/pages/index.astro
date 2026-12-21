@@ -8,6 +8,7 @@ import SplitRoles from '../components/SplitRoles.astro';
 import PhotoBreak from '../components/PhotoBreak.astro';
 import HowIWork from '../components/HowIWork.astro';
 import Flagship from '../components/Flagship.astro';
+import BuildingGrid from '../components/BuildingGrid.astro';
 import ClientGrid from '../components/ClientGrid.astro';
 import Globe from '../components/Globe.astro';
 import Stats from '../components/Stats.astro';
@@ -19,7 +20,7 @@ const chapters = [
   { id: 'about-me', label: 'Who I am' },
   { id: 'build', label: 'What I do' },
   { id: 'motto', label: 'How I work', also: ['#how'] },
-  { id: 'featured', label: 'Proof', also: ['section.roster'] },
+  { id: 'featured', label: 'Proof', also: ['#in-development', 'section.roster'] },
   { id: 'team', label: 'The team' },
   { id: 'numbers', label: 'In numbers' },
   { id: 'ship', label: "Let's ship it" },
@@ -34,6 +35,7 @@ const chapters = [
   <PhotoBreak />
   <HowIWork />
   <Flagship />
+  <BuildingGrid theme="dark" />
   <ClientGrid theme="dark" />
   <Globe />
   <Stats theme="light" />

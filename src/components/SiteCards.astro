@@ -1,0 +1,27 @@
+---
+// The grid the site preview cards sit in: two wide cards a row, the second column lower.
+---
+<div class="site-cards"><slot /></div>
+
+<style>
+  .site-cards {
+    --stagger: clamp(40px, 6vw, 96px);
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: clamp(36px, 4vw, 64px) clamp(20px, 2.6vw, 40px);
+    padding-bottom: var(--stagger);
+  }
+  .site-cards > :global(:nth-child(2n)) { transform: translateY(var(--stagger)); }
+  @media (max-width: 860px) {
+    .site-cards { grid-template-columns: 1fr; padding-bottom: 0; }
+    .site-cards > :global(:nth-child(2n)) { transform: none; }
+  }
+</style>
+
+<script>
+  // A press scrolls the preview and a second press brings it back: the touch and keyboard path
+  // for what hovering does with a mouse.
+  document.querySelectorAll<HTMLButtonElement>('.site-cards [data-reveal]').forEach((b) => {
+    b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')));
+    // with a mouse the preview follows the pointer, so leaving the card always lets it go back
+    b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') b.setAttribute('aria-pressed', 'false'); });
+  });
+</script>

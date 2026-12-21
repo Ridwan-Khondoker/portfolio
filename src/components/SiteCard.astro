@@ -1,0 +1,182 @@
+---
+import { Image } from 'astro:assets';
+import { shot, host } from '../lib/data';
+
+// A site preview: a browser window whose page scrolls through on hover, focus or tap, with the
+// phone view beside it. Used for clients and for projects in development.
+interface Props {
+  /** content id: the article's anchor and the screenshot slug */
+  id: string;
+  name: string;
+  url?: string;
+  scope: string;
+  /** corner-tab label */
+  tags?: string[];
+  stack?: string[];
+  result?: string;
+  /** shown beside the link, e.g. "In development" */
+  status?: string;
+}
+const { id, name, url, scope, tags = [], stack, result, status } = Astro.props;
+const domain = host(url);
+
+// The long page capture when there is one, else the single-screen shot (shown still).
+const page = shot(id, 'desktop-long') ?? shot(id, 'desktop');
+const phone = shot(id, 'mobile-long') ?? shot(id, 'mobile');
+// A page taller than its window scrolls through on hover, focus or tap.
+const scrolls = !!page && page.height / page.width > 1.2;
+// One pace for every card: about 2.4s per window-height of page, so long pages take longer.
+const seconds = page ? Math.min(18, Math.max(5, Math.round((page.height / page.width / 0.68 - 1) * 24) / 10)) : 0;
+const widths = (max: number, list: number[]) => [...new Set([...list.filter((w) => w < max), max])];
+const Face = scrolls ? 'button' : 'div';
+---
+<article class="client" id={id}>
+  <div class="frame">
+    <Face
+      class="face"
+      {...(scrolls ? { type: 'button', 'aria-pressed': 'false', 'aria-label': `${name}: scroll through the site preview`, 'data-reveal': '' } : {})}
+      style={`--pan: ${seconds}s`}
+    >
+      <span class="bar" aria-hidden="true">
+        <i></i><i></i><i></i>
+        <span class="addr">{domain ?? name}</span>
+        {scrolls && <span class="hint"><span class="h-hover">Hover to scroll</span><span class="h-tap">Tap to scroll</span><span class="h-click">Click to scroll</span></span>}
+      </span>
+      <span class="view">
+        {page && (
+          <Image src={page} alt={`${name} website`} class:list={['page', { still: !scrolls }]} widths={widths(page.width, [480, 640, 960])} sizes="(max-width: 860px) 92vw, 44vw" loading="lazy" />
+        )}
+      </span>
+      {phone && (
+        <span class="phone">
+          <span class="view">
+            <Image src={phone} alt={`${name} website on a phone`} class:list={['page', { still: !scrolls }]} widths={widths(phone.width, [160, 240, 360])} sizes="140px" loading="lazy" />
+          </span>
+        </span>
+      )}
+    </Face>
+    <!-- the notched corner tab (like a season/year tag): services + name -->
+    <div class="tab">
+      {tags.length > 0 && <span class="tags">{tags.join(' · ')}</span>}
+      <h3>{name}</h3>
+    </div>
+  </div>
+  <div class="meta">
+    <div class="row">
+      {domain ? <a href={url} target="_blank" rel="noopener">{domain} <span aria-hidden="true">↗</span></a> : <span class="pending">Link coming soon</span>}
+      {status && <span class="status"><i aria-hidden="true"></i>{status}</span>}
+    </div>
+    <p>{scope}</p>
+    {stack && <p class="stack">{stack.join(' · ')}</p>}
+    {result && <p class="result">{result}</p>}
+  </div>
+</article>
+
+<style>
+  .client { --r: 18px; display: grid; gap: 16px; }
+  .frame {
+    position: relative; aspect-ratio: 4 / 3; border: 1px solid var(--edge); border-radius: var(--r);
+    transition: border-color .35s var(--ease);
+  }
+  .frame:hover, .frame:focus-within { --edge: var(--edge-hot); }
+
+  /* A browser window: an address bar, then the page. */
+  .face {
+    position: absolute; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); width: 100%; height: 100%;
+    padding: 0; border: 0; border-radius: calc(var(--r) - 1px); background: var(--surface); color: inherit;
+    overflow: hidden; text-align: left;
+  }
+  button.face { cursor: pointer; }
+  .face:focus-visible { outline: 2px solid var(--accent); outline-offset: -6px; }
+  .bar {
+    display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-bottom: 1px solid var(--edge);
+    font: 400 12px/1 var(--font-mono); color: var(--muted); transition: border-color .35s var(--ease);
+  }
+  .bar i { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--muted); opacity: .7; }
+  .addr { min-width: 0; margin-left: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hint { flex: none; margin-left: auto; padding-left: 12px; white-space: nowrap; color: var(--accent-text); transition: opacity .35s var(--ease); }
+  .h-tap, .h-click { display: none; }
+  .face[aria-pressed='true'] .hint { opacity: 0; }
+
+  /* The page is a tall image; the window shows its top, and scrolls down it when asked. */
+  .view { position: relative; display: block; overflow: hidden; container-type: size; background: #fff; }
+  .page { display: block; width: 100%; height: auto; transition: transform 1s var(--ease); }
+  .page.still { height: 100%; object-fit: cover; object-position: top center; }
+  .face[aria-pressed='true'] .page:not(.still) {
+    transform: translateY(calc(100cqh - 100%)); transition: transform var(--pan) cubic-bezier(.4, 0, .6, 1);
+  }
+  @media (hover: hover) {
+    .face:hover .page:not(.still), .face:focus-visible .page:not(.still) {
+      transform: translateY(calc(100cqh - 100%)); transition: transform var(--pan) cubic-bezier(.4, 0, .6, 1);
+    }
+    .face:hover .hint, .face:focus-visible .hint { opacity: 0; }
+  }
+  @media (hover: none) {
+    .h-hover { display: none; }
+    .h-tap { display: inline; }
+  }
+
+  /* The same site on a phone. It stands on the right, where a page usually has a picture rather
+     than its headline, with its foot tucked behind the name tab. */
+  .phone {
+    position: absolute; right: 22px; bottom: 58px; height: 60%; aspect-ratio: 390 / 844; display: block;
+    border: 5px solid #1c1526; border-radius: 20px; overflow: hidden; background: #1c1526;
+    box-shadow: 0 0 0 1px var(--edge-hot), 0 18px 34px -14px rgba(0, 0, 0, .7);
+    transition: transform .7s var(--ease);
+  }
+  .phone .view { width: 100%; height: 100%; border-radius: 15px; }
+  @media (hover: hover) { .face:hover .phone { transform: translateY(-4px); } }
+
+  /* Corner tab. It sits over the frame's bottom-right corner in the page colour, drawing its own
+     top and left edges; the two pseudo-elements are the concave joins back into the frame. */
+  .tab {
+    position: absolute; right: -1px; bottom: -1px; z-index: 2; max-width: calc(76% - 30px);
+    display: grid; gap: 6px; padding: 14px 20px 16px 20px;
+    background: var(--bg); border-top: 1px solid var(--edge); border-left: 1px solid var(--edge); border-top-left-radius: var(--r);
+    transition: background-color .7s var(--ease), border-color .35s var(--ease);
+    pointer-events: none;
+  }
+  .tab::before, .tab::after {
+    content: ''; position: absolute; width: var(--r); height: var(--r);
+    border-right: 1px solid var(--edge); border-bottom: 1px solid var(--edge); border-bottom-right-radius: var(--r);
+    box-shadow: calc(var(--r) / 2) calc(var(--r) / 2) 0 calc(var(--r) / 2) var(--bg);
+    transition: box-shadow .7s var(--ease), border-color .35s var(--ease);
+  }
+  .tab::before { right: 0; bottom: 100%; }
+  .tab::after { right: 100%; bottom: 0; }
+  .tags { font: 400 12px/1 var(--font-mono); color: var(--muted); white-space: nowrap; }
+  .tab h3 { font: 700 clamp(18px, 1.7vw, 26px)/1.1 var(--font-display); letter-spacing: -.01em; color: var(--gold-text); }
+
+  .meta { display: grid; gap: 4px; padding-left: 4px; max-width: 60ch; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+  .meta a, .pending { font: 400 13px/1.4 var(--font-mono); color: var(--accent-text); width: fit-content; }
+  .pending { color: var(--muted); }
+  .status { display: inline-flex; align-items: center; gap: 8px; font: 400 12px/1.4 var(--font-mono); color: var(--muted); }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+  .meta p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+  .meta .stack { font: 400 12px/1.5 var(--font-mono); }
+  .meta .result { margin: 4px 0 0; font-size: 15px; color: var(--gold-text); }
+
+  @media (max-width: 640px) {
+    .frame { aspect-ratio: 1 / 1; }
+    .phone { right: 16px; bottom: 52px; height: 54%; border-width: 4px; border-radius: 16px; }
+    .phone .view { border-radius: 12px; }
+    .tab { max-width: calc(74% - 24px); padding: 12px 16px 14px; }
+    .addr { margin-left: 8px; }
+  }
+
+  /* No motion: hovering does nothing, and a press shows the foot of the page at once instead of
+     scrolling to it. */
+  @media (prefers-reduced-motion: reduce) {
+    .page, .phone, .face .page:not(.still) { transition: none !important; }
+    .face:hover .page:not(.still), .face:focus-visible .page:not(.still) { transform: none; }
+    .face[aria-pressed='true'] .page:not(.still) { transform: translateY(calc(100cqh - 100%)); }
+    .face:hover .hint, .face:focus-visible .hint { opacity: 1; }
+    .face[aria-pressed='true'] .hint { opacity: 0; }
+    .face:hover .phone { transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) and (hover: hover) {
+    .h-hover { display: none; }
+    .h-click { display: inline; }
+  }
+</style>

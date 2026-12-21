@@ -40,4 +40,18 @@ const clients = defineCollection({
   }),
 });
 
-export const collections = { dev, clients };
+// Projects still in development: preview cards under "In development", not case studies.
+const building = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './src/content/building' }),
+  schema: z.object({
+    name: z.string(),
+    url: z.string().url().optional(),
+    scope: z.string(),
+    // corner-tab label: what kind of project it is
+    tags: z.array(z.string()).optional(),
+    stack: z.array(z.string()).optional(),
+    order: z.number().default(99),
+  }),
+});
+
+export const collections = { dev, clients, building };

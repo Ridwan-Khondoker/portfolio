@@ -37,6 +37,9 @@ html[data-theme='dark'] {
   --accent: var(--violet);
   --accent-text: var(--violet-hi);
   --gold-text: var(--gold);
+  /* preview-card outline: neutral grey like a showcase grid, the accent on hover */
+  --edge: #2e2e33;
+  --edge-hot: var(--violet);
   color-scheme: dark;
 }
 /* gold: black page with gold accents (engineering track on /work) */
@@ -50,6 +53,8 @@ html[data-theme='gold'] {
   --accent-text: #ffc400;
   --gold-text: #ffc400;
   --on-accent: #000;
+  --edge: #3a3526;
+  --edge-hot: #ffc400;
   color-scheme: dark;
 }
 /* split: the header's logo sits over the black half, its buttons over the white half */
@@ -78,6 +83,8 @@ html[data-theme='light'] {
   --accent: #8a00e6;
   --accent-text: #7200bf;
   --gold-text: #7d5e00;
+  --edge: #cfc8d8;
+  --edge-hot: #8a00e6;
   color-scheme: light;
 }
 

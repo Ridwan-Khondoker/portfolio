@@ -2,9 +2,12 @@
 import Base from '../../layouts/Base.astro';
 import MissionCard from '../../components/MissionCard.astro';
 import ClientGrid from '../../components/ClientGrid.astro';
-import { getDevProjects, getClients } from '../../lib/data';
+import SiteCards from '../../components/SiteCards.astro';
+import SiteCard from '../../components/SiteCard.astro';
+import { getDevProjects, getClients, getBuilding } from '../../lib/data';
 
 const projects = await getDevProjects();
+const building = await getBuilding();
 const clientIds = (await getClients()).map((c) => c.id);
 ---
 <Base theme="gold" title="Work — Ridwan Khondoker" description="Software engineering and project management work by Ridwan Khondoker.">
@@ -15,7 +18,7 @@ const clientIds = (await getClients()).map((c) => c.id);
       <p class="lede">Two tracks. The platforms I architect and code, and the brands whose sites, social media and campaigns I run.</p>
       <div class="tabs" role="tablist" aria-label="Work track" data-tabs data-client-ids={clientIds.join(',')}>
         <button role="tab" id="tab-development" aria-controls="development" aria-selected="true" type="button">
-          <span class="n">Software engineering</span><span class="c">{projects.reduce((n, p) => n + 1 + p.children.length, 0)} entries</span>
+          <span class="n">Software engineering</span><span class="c">{projects.reduce((n, p) => n + 1 + p.children.length, 0) + building.length} entries</span>
         </button>
         <button role="tab" id="tab-management" aria-controls="management" aria-selected="false" type="button" tabindex="-1">
           <span class="n">Project management</span><span class="c">{clientIds.length} clients</span>
@@ -40,6 +43,14 @@ const clientIds = (await getClients()).map((c) => c.id);
             )}
           </>
         ))}
+        {building.length > 0 && (
+          <>
+            <h2 class="sub-title" id="in-development">In development: {building.length} projects</h2>
+            <SiteCards>
+              {building.map((p) => <SiteCard id={p.id} {...p.data} status="In development" />)}
+            </SiteCards>
+          </>
+        )}
       </div>
     </section>
   </div>
