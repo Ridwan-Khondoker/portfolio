@@ -1,16 +1,20 @@
 // Vending › Today (vending/overview.blade.php). Money (revenue, totals, prices) is for admins; everyone else, the public
-// view included, sees the same page in orders and items.
+// view included, sees the same page in orders and items. Under the tiles, the 3D cooler of one machine (the chips pick
+// it; the choice is shared with the Stock tab through ?stockMachine).
 import Link from 'next/link';
 import type { OverviewData } from '@/lib/server/views';
 import { PAID_STATUSES, ago, at, change, int, plural, severityClass, usd } from './format';
+import { Cooler, type CoolerItem, type CoolerSlot } from './Cooler';
 import { Bars, Online, Thumb, Tile } from './parts';
-import { go, type VState } from './state';
+import { go, href, type VState } from './state';
 
 export function Overview({ data, s, money, tz }: { data: OverviewData; s: VState; money: boolean; tz: string }) {
   const machines = data.machines;
   const onlineCount = machines.filter((m) => m.isOnline).length;
   const lowOrEmpty = machines.reduce((a, m) => a + m.stock.out + m.stock.low, 0);
   const t = data.today;
+  const cooler = data.cooler;
+  const sel = machines.find((m) => m.id === cooler?.machineId) ?? null;
   const tiles: [string, string, string][] = !money
     ? [
         ['Orders today', int(t.orders), `${change(t.orders, data.yesterdaySoFar.orders) ?? 'no orders'} vs. yesterday by now`],
@@ -32,6 +36,49 @@ export function Overview({ data, s, money, tz }: { data: OverviewData; s: VState
           <Tile key={label} label={label} value={value} hint={hint} />
         ))}
       </div>
+
+      {cooler && sel && (
+        <div className="hb-card vd-section">
+          <div className="vd-head">
+            <strong>In the machines now</strong>
+          </div>
+          <div className="vs-chips" role="tablist" aria-label="Machine to show">
+            {machines.map((x) => (
+              <Link
+                key={x.id}
+                role="tab"
+                scroll={false}
+                href={href(s, { stockMachine: x.id })}
+                aria-selected={sel.id === x.id}
+                className={`vs-chip${sel.id === x.id ? ' vs-chip--on' : ''}`}
+              >
+                <span className={`vs-dot${x.isOnline ? '' : ' vs-dot--off'}`} aria-hidden="true" />
+                <span className="vs-chip__name">{x.name}</span>
+                <span className="vs-chip__meta">
+                  {x.stock.ok}/{x.stock.products} OK
+                </span>
+              </Link>
+            ))}
+          </div>
+          <Cooler key={sel.id} machine={sel} items={JSON.parse(JSON.stringify(cooler.items)) as CoolerItem[]} slots={cooler.slots as CoolerSlot[]} tz={tz}>
+            <div>
+              <strong style={{ fontSize: '1.1rem' }}>{sel.name}</strong> <Online on={sel.isOnline} />
+              <div className="pb-sub" style={{ fontSize: '.85rem', marginTop: '.25rem' }}>
+                {money && `${usd(sel.todayRevenue)} · `}
+                {int(sel.todayOrders)} {plural(sel.todayOrders, 'order')} today · last sale {ago(sel.lastSaleAt)}
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.5rem', marginTop: '.6rem' }}>
+                <Link className="hb-btn hb-btn--ghost vs-small" href={go.machine(s, sel.id)}>
+                  Machine page ›
+                </Link>
+                <Link className="hb-btn hb-btn--ghost vs-small" href={go.stock(s, sel.id)}>
+                  Stock &amp; restocks ›
+                </Link>
+              </div>
+            </div>
+          </Cooler>
+        </div>
+      )}
 
       <div className="hb-card vd-section">
         <div className="vd-head">

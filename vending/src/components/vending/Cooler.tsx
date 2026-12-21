@@ -7,7 +7,7 @@
 // The percentages placing the shelves and the door on the photo (vending.css, .vm-*) were measured against these two
 // images: leave them alone unless the images change.
 /* eslint-disable @next/next/no-img-element -- the cooler photo and Haha's product pictures */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { at, initials, plural } from './format';
 import { SafeImg } from './SafeImg';
 
@@ -22,11 +22,13 @@ type Props = {
   inputs?: boolean;
   counts?: Record<string, string>;
   onCount?: (key: string, value: string) => void;
+  /** Shown above the tallies, beside the machine (the Today tab puts the machine's name and links here). */
+  children?: ReactNode;
 };
 
 const natural = new Intl.Collator('en', { numeric: true });
 
-export function Cooler({ machine, items, slots: rawSlots, tz, inputs = false, counts = {}, onCount }: Props) {
+export function Cooler({ machine, items, slots: rawSlots, tz, inputs = false, counts = {}, onCount, children }: Props) {
   const [open, setOpen] = useState(inputs);
   const isOpen = inputs || open;
   const byId = new Map(items.map((i) => [i.productId, i]));
@@ -142,6 +144,7 @@ export function Cooler({ machine, items, slots: rawSlots, tz, inputs = false, co
       </div>
 
       <div className="vm-info">
+        {children}
         <div className="vm-stats">
           <div className="vm-stat">
             <b>{tally.products}</b>

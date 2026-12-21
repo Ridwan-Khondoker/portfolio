@@ -98,6 +98,26 @@ describe('money is removed on the server for everyone but admins', () => {
   });
 });
 
+describe('the cooler on Today', () => {
+  it('shows the picked machine, else the first; the HTD API leaves it out; no prices without money', async () => {
+    expect((await overviewView(['B1', 'B2'], false)).cooler).toBeNull();
+    expect((await overviewView(['B1', 'B2'], false, null)).cooler?.machineId).toBe('B1');
+    expect((await overviewView(['B1', 'B2'], false, 'nope')).cooler?.machineId).toBe('B1');
+    const o = await overviewView(['B1', 'B2'], false, 'B1');
+    expect(o.cooler!.slots.map((x) => [x.rack, x.row, x.col, x.productId])).toEqual([
+      ['A', 1, 1, 'P1'],
+      ['A', 1, 2, 'P2'],
+      ['A', 2, 1, 'P2'],
+    ]);
+    expect(o.cooler!.items.map((i) => [i.productId, i.stock])).toEqual([
+      ['P1', -3],
+      ['P2', 2],
+    ]);
+    expect(deepKeys(withoutMoney(o.cooler)).has('price')).toBe(false);
+    expect((await overviewView(['B1', 'B2'], false, 'B2')).cooler).toMatchObject({ machineId: 'B2', items: [{ productId: 'P1', stock: 5 }] });
+  });
+});
+
 describe('the public view', () => {
   it('numbers machines by Haha id and maps the alias back', async () => {
     const a = await publicAliases();
@@ -110,7 +130,7 @@ describe('the public view', () => {
     await prisma.alert.create({ data: { key: 'x', type: 'RESTOCK_DUE', severity: 'WARNING', machineId: 'B1', title: 'Alpha Lobby: last restock 9 days ago', detail: 'Last restocked by asiahgreen.' } });
     const a = await publicAliases();
     const views = [
-      await overviewView(['B1', 'B2'], false),
+      await overviewView(['B1', 'B2'], false, null),
       await machinesView(['B1', 'B2']),
       (await machineView('B1', ['B1', 'B2']))!,
       await stockView(['B1', 'B2']),

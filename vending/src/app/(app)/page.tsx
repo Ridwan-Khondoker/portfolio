@@ -58,7 +58,7 @@ export default async function VendingPage({ searchParams }: { searchParams: Prom
       case 'alerts':
         return alertsView(scope, !!user);
       default:
-        return overviewView(scope, !!user);
+        return overviewView(scope, !!user, real(s.stockMachine));
     }
   };
   let data: Record<string, unknown> | null = null;

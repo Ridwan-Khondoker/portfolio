@@ -31,7 +31,12 @@ export async function catalogView() {
 }
 
 /** "Today": sales so far against yesterday and last month, machines, the two-week trend, best sellers, alerts, latest orders. */
-export async function overviewView(scope: string[], global: boolean) {
+/**
+ * Today: the day so far, this month, the 14-day trend, every machine, alerts, best sellers and the latest orders.
+ * With `cooler` (a machine id, or null for the first machine) it also returns that machine's cooler: its shelves and
+ * what's on them, for the 3D machine on the Vending page. The HTD API leaves it out.
+ */
+export async function overviewView(scope: string[], global: boolean, cooler: string | null | false = false) {
   const settings = await loadSettings();
   const tz = settings.timeZone;
   const now = new Date();
@@ -69,6 +74,9 @@ export async function overviewView(scope: string[], global: boolean) {
   const byId = new Map(raw.map((m) => [m.id, m]));
   const nameOf = new Map(list.map((m) => [m.id, m.name]));
   const last = new Map(lastSales.map((r) => [r.machineId, r._max.saleAt]));
+  const shown = list.filter((m) => byId.has(m.id));
+  const coolerId = cooler === false ? null : (shown.find((m) => m.id === cooler) ?? shown[0])?.id ?? null;
+  const coolerSlots = coolerId ? ((await machineSlots(coolerId)).get(coolerId) ?? []) : [];
 
   return {
     timeZone: tz,
@@ -78,24 +86,23 @@ export async function overviewView(scope: string[], global: boolean) {
     yesterdaySoFar: ySum,
     month: mSum,
     prevMonthSoFar: pmSum,
-    machines: list
-      .filter((m) => byId.has(m.id))
-      .map((m) => {
-        const r = byId.get(m.id)!;
-        const t = todayBy.get(m.id);
-        return {
-          id: m.id,
-          name: m.name,
-          location: r.location,
-          isOnline: r.isOnline,
-          stateSince: r.stateSince,
-          firstSeenAt: r.firstSeenAt,
-          todayRevenue: t?.revenue ?? 0,
-          todayOrders: t?.orders ?? 0,
-          lastSaleAt: last.get(m.id) ?? null,
-          stock: health(stock.get(m.id) ?? []),
-        };
-      }),
+    machines: shown.map((m) => {
+      const r = byId.get(m.id)!;
+      const t = todayBy.get(m.id);
+      return {
+        id: m.id,
+        name: m.name,
+        location: r.location,
+        isOnline: r.isOnline,
+        stateSince: r.stateSince,
+        firstSeenAt: r.firstSeenAt,
+        todayRevenue: t?.revenue ?? 0,
+        todayOrders: t?.orders ?? 0,
+        lastSaleAt: last.get(m.id) ?? null,
+        stock: health(stock.get(m.id) ?? []),
+      };
+    }),
+    cooler: coolerId ? { machineId: coolerId, items: withImages(stock.get(coolerId) ?? []), slots: slotsWithImages(coolerSlots) } : null,
     trend: series.days.map((day) => {
       const rows = series.rows.filter((r) => r.day === day);
       return { day, revenue: rows.reduce((a, r) => a + r.revenue, 0), orders: rows.reduce((a, r) => a + r.orders, 0) };
