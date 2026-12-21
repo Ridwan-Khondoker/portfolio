@@ -7,6 +7,7 @@ import { MONEY_KEYS, withoutMoney } from '@/lib/server/strip';
 import { anonymize, publicAliases } from '@/lib/server/anonymize';
 import { RecountError, recordRecount } from '@/lib/server/recount';
 import { machineStock } from '@/lib/server/stock';
+import { evaluateAlerts } from '@/lib/server/alerts';
 import { alertsView, machineView, machinesView, overviewView, salesView, stockView } from '@/lib/server/views';
 import { parseState, tabsFor } from '@/components/vending/state';
 import { createSession } from '@/lib/security/session';
@@ -84,6 +85,16 @@ describe('money is removed on the server for everyone but admins', () => {
     ]);
     const at = new Date('2026-12-01T00:00:00Z');
     expect(withoutMoney({ open: [{ openedAt: at, revenue: 3, orders: 2 }] })).toEqual({ open: [{ openedAt: at, orders: 2 }] });
+  });
+  it('takes amounts out of text too: an unpaid-order alert keeps its title without the dollars', async () => {
+    await prisma.sale.create({ data: { id: 'S-UNPAID', machineId: 'B1', saleAt: new Date(), status: 'UNPAID', total: '12.5', units: 1, raw: {} } });
+    await evaluateAlerts();
+    const admin = await alertsView(['B1', 'B2'], true);
+    expect(JSON.stringify(admin)).toContain('$12.50');
+    const clean = withoutMoney(admin);
+    expect(JSON.stringify(clean)).not.toMatch(/\$\s?\d/);
+    expect(clean.open.find((a: { type: string }) => a.type === 'PAYMENT')).toMatchObject({ title: 'Alpha Lobby Cooler: unpaid order' });
+    expect(withoutMoney('Refund -$3.00, then $1,204.75 and $5')).toBe('Refund, then and');
   });
 });
 
