@@ -47,7 +47,7 @@ export default async function SettingsPage() {
       <Card>
         {!imported && <Alert tone="warn">No company data yet. Upload the build kit .zip (the one with data/ and source-workbooks/) to load categories, mappings, budgets, layouts, checks and the issues log, and import the original workbook.</Alert>}
         <ActionForm action={setupFromKitAction} className="mt-3 flex flex-wrap items-center gap-3">
-          <input name="kit" type="file" accept=".zip,application/zip" aria-label="Build kit zip" className="text-sm" required />
+          <input name="kit" type="file" accept=".zip,application/zip" aria-label="Build kit zip" className="max-w-full min-w-0 text-sm" required />
           <Submit variant={imported ? 'ghost' : 'brand'}>Load company data</Submit>
         </ActionForm>
         <p className="mt-2 text-xs text-muted">The zip is read in memory and not stored. Reference data that already exists is kept (your edits win); the workbook is imported only if nothing has been imported yet.</p>
@@ -170,20 +170,20 @@ export default async function SettingsPage() {
         </ActionForm>
       </Card>
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <div>
           <SectionTitle sub="Monthly budget per business (default: the October run-rate)">
             <span id="budgets">Budgets</span>
           </SectionTitle>
           <Card>
-            <ActionForm action={saveBudgets} className="space-y-2">
+            <ActionForm action={saveBudgets} className="grid grid-cols-[minmax(min-content,1fr)_minmax(0,160px)] gap-x-3 gap-y-2">
               {departments.map((d) => (
-                <label key={d.id} className="grid grid-cols-[1fr_160px] items-center gap-3 text-[13px]">
+                <label key={d.id} className="col-span-2 grid grid-cols-subgrid items-center text-[13px]">
                   {d.name}
                   <input name={`budget:${d.name}`} defaultValue={budgetOf(d.name)} inputMode="decimal" className={`${inputClass} tabular py-1 text-right`} />
                 </label>
               ))}
-              <Submit>Save budgets</Submit>
+              <Submit className="col-span-2 justify-self-start">Save budgets</Submit>
             </ActionForm>
           </Card>
         </div>
@@ -194,13 +194,13 @@ export default async function SettingsPage() {
           <Card>
             <ActionForm action={saveFx} className="space-y-2">
               {fx.map((r) => (
-                <label key={r.code} className="grid grid-cols-[60px_160px_1fr] items-center gap-3 text-[13px]">
+                <label key={r.code} className="grid grid-cols-[60px_minmax(0,1fr)] items-center gap-x-3 gap-y-1 text-[13px] sm:grid-cols-[60px_160px_1fr]">
                   <strong className="text-ink">{r.code}</strong>
                   <input name={`fx:${r.code}`} defaultValue={r.unitsPerUsd?.toString() ?? ''} disabled={r.code === 'USD'} placeholder="no rate" inputMode="decimal" className={`${inputClass} tabular py-1 text-right`} />
-                  <span className="text-xs text-muted">{r.note}</span>
+                  <span className="col-start-2 text-xs text-muted sm:col-start-auto">{r.note}</span>
                 </label>
               ))}
-              <div className="grid grid-cols-[60px_160px_1fr] gap-3">
+              <div className="grid grid-cols-[60px_minmax(0,1fr)] gap-3 sm:grid-cols-[60px_160px_1fr]">
                 <input name="newCode" placeholder="EUR" aria-label="New currency code" maxLength={3} className={`${inputClass} py-1 uppercase`} />
                 <input name="newRate" placeholder="rate" aria-label="New currency rate" inputMode="decimal" className={`${inputClass} py-1 text-right`} />
               </div>
