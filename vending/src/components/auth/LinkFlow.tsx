@@ -23,7 +23,7 @@ export function LinkFlow({ kind, token, email }: { kind: 'invite' | 'reset'; tok
     const data = (await res.json().catch(() => ({}))) as { error?: string; next?: string };
     if (res.ok) {
       // 'done' = signed in. '2fa' / 'enroll' = the login page asks for a code or (if required) sets up 2FA.
-      window.location.assign(data.next === 'done' ? '/' : '/login');
+      window.location.assign(data.next === 'done' ? '/dashboard' : '/login');
       return;
     }
     setError(data.error ?? 'Could not save the password.');

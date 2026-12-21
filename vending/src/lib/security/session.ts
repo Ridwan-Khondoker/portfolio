@@ -28,6 +28,8 @@ export type SessionUser = {
   email: string;
   name: string | null;
   role: Role;
+  /** A host business's person: they see only that business's machines. Null for staff. */
+  businessId: string | null;
   mfaVerified: boolean;
   csrfToken: string;
 };
@@ -82,6 +84,7 @@ export async function validateSessionToken(token: string | undefined | null, tou
     email: session.user.email,
     name: session.user.name,
     role: session.user.role,
+    businessId: session.user.businessId,
     mfaVerified: session.mfaVerified,
     csrfToken: session.csrfToken,
   };

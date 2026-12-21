@@ -9,13 +9,13 @@ export function mailConfigured(): boolean {
   return !!(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
 }
 
-export async function sendEmail(to: string[], subject: string, text: string): Promise<void> {
+export async function sendEmail(to: string[], subject: string, text: string, replyTo?: string): Promise<void> {
   if (!mailConfigured()) throw new Error('Email is not configured (RESEND_API_KEY, MAIL_FROM).');
   if (!to.length) throw new Error('No email recipients.');
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: process.env.MAIL_FROM, to, subject, text }),
+    body: JSON.stringify({ from: process.env.MAIL_FROM, to, subject, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
     signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`Email failed (${res.status})`);

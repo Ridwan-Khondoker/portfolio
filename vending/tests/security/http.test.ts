@@ -28,8 +28,8 @@ function routes() {
     .filter((r) => !r.startsWith('/_'))
     .map((r) => r.replace('[token]', TOKEN).replace('[batchId]', 'cmissingbatch0000000000000').replace('[id]', 'missing'));
 }
-// The Vending page and its artwork (favicon, cooler photos) are public; see public-routes.ts.
-const isPublic = (p: string) => p === '/' || p === '/icon.svg' || p === '/login' || p.startsWith('/invite/') || p.startsWith('/reset/') || p.startsWith('/api/auth/');
+// The home page, the Vending dashboard and their artwork (favicon, cooler photos) are public; see public-routes.ts.
+const isPublic = (p: string) => p === '/' || p === '/dashboard' || p === '/icon.svg' || p === '/login' || p.startsWith('/invite/') || p.startsWith('/reset/') || p.startsWith('/api/auth/');
 // Haha's webhook authenticates by HMAC signature instead of a session (tested on its own below).
 const isWebhook = (p: string) => p === '/api/webhooks/haha';
 
@@ -115,11 +115,27 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
     expect((await req(`/invite/${TOKEN}`)).status).toBe(200); // renders "link not valid", no data
     expect((await req(`/reset/${TOKEN}`)).status).toBe(200);
     const pub = routes().filter((p) => isPublic(p) || isWebhook(p));
-    expect(pub.every((p) => p === '/' || p === '/icon.svg' || p === '/login' || /^\/(invite|reset)\//.test(p) || p.startsWith('/api/auth/') || isWebhook(p))).toBe(true);
+    expect(pub.every((p) => p === '/' || p === '/dashboard' || p === '/icon.svg' || p === '/login' || /^\/(invite|reset)\//.test(p) || p.startsWith('/api/auth/') || isWebhook(p))).toBe(true);
+  });
+
+  it('the home page is public: live numbers and one cooler, anonymised, no people, no money', async () => {
+    const r = await req('/');
+    expect(r.status).toBe(200);
+    const html = await r.text();
+    expect(html).toContain('Get a free machine');
+    expect(html).not.toMatch(/\$\d[\d,]*\.\d\d/);
+    expect(html).not.toContain('Test Cooler');
+    expect(html).not.toMatch(/\\?"(revenue|todayRevenue|price|total|avgOrder|subTotal|cost)\\?":/);
+    expect(html).toContain('/images/vending/og-card.png');
+    expect((await req('/images/vending/og-card.png')).status).toBe(200);
+    // Old dashboard links (the dashboard used to live at /) still land on the right tab.
+    const old = await req('/?tab=stock&machine=M1');
+    expect([307, 308]).toContain(old.status);
+    expect(old.headers.get('location')).toMatch(/\/dashboard\?tab=stock&machine=M1$/);
   });
 
   it('signed out, the Vending page is public: machines anonymised, no people, no money', async () => {
-    for (const p of ['/', '/?tab=machines', '/?tab=stock', '/?tab=alerts', '/?tab=sales', '/?tab=sales&salesView=orders', '/?machine=M1']) {
+    for (const p of ['/dashboard', '/dashboard?tab=machines', '/dashboard?tab=stock', '/dashboard?tab=alerts', '/dashboard?tab=sales', '/dashboard?tab=sales&salesView=orders', '/dashboard?machine=M1']) {
       const r = await req(p);
       expect(r.status, p).toBe(200);
       const html = await r.text();
@@ -128,11 +144,11 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
       expect(html, p).not.toMatch(/\\?"(revenue|todayRevenue|price|total|avgOrder|subTotal|cost)\\?":/);
       expect(html, p).toContain('Public view.');
     }
-    expect(await (await req('/?machine=M1')).text()).toContain('Machine 1');
+    expect(await (await req('/dashboard?machine=M1')).text()).toContain('Machine 1');
     // Real machine ids don't work signed out, and recounts need a session.
-    expect(await (await req('/?machine=B1')).text()).toContain('That machine was not found.');
+    expect(await (await req('/dashboard?machine=B1')).text()).toContain('That machine was not found.');
     expect(await (await req('/images/vending/lux-life-cooler.webp')).status).toBe(200);
-    for (const p of ['/products', '/settings', '/users', '/account']) expect((await req(p)).status, p).toBe(302);
+    for (const p of ['/products', '/settings', '/users', '/account', '/businesses', '/leads']) expect((await req(p)).status, p).toBe(302);
   });
 
   it('the Haha webhook refuses GETs, unsigned and wrongly signed calls, and is off without a secret', async () => {
@@ -167,7 +183,7 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
   });
 
   it('sets security headers on every response, including redirects and 401s', async () => {
-    for (const p of ['/login', '/', '/api/export/orders', '/icon.svg']) {
+    for (const p of ['/login', '/', '/dashboard', '/api/export/orders', '/icon.svg']) {
       const r = await req(p);
       expect(r.headers.get('x-frame-options'), p).toBe('DENY');
       expect(r.headers.get('referrer-policy'), p).toBe('no-referrer');
@@ -242,7 +258,7 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
     expect(r.status).toBe(200);
     expect((await r.json()).next).toBe('done');
     const c = cookieFrom(r);
-    expect((await req('/', { cookie: c })).status).toBe(200);
+    expect((await req('/dashboard', { cookie: c })).status).toBe(200);
     const user = await prisma.user.findUniqueOrThrow({ where: { email: 'newcomer@example.test' } });
     expect(user.totpEnabled).toBe(false);
     // The link works once.
@@ -255,7 +271,7 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
     const r = await req('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json', ...ORIGIN }, body: JSON.stringify({ email: u.email, password: PASSWORD }) });
     expect(r.status).toBe(200);
     expect((await r.json()).next).toBe('done');
-    expect((await req('/', { cookie: cookieFrom(r) })).status).toBe(200);
+    expect((await req('/dashboard', { cookie: cookieFrom(r) })).status).toBe(200);
   });
 
   it('when Settings requires 2FA, a password-only account must set it up before seeing anything', async () => {
@@ -276,7 +292,7 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
       const ok = await req('/api/auth/enroll', { method: 'POST', headers: { 'content-type': 'application/json', ...ORIGIN }, body: JSON.stringify({ code: totpAt(pendingSecret, Date.now()) }), cookie: pending });
       expect(ok.status).toBe(200);
       expect((await ok.json()).recoveryCodes).toHaveLength(8);
-      expect((await req('/?tab=stock', { cookie: cookieFrom(ok) })).status).toBe(200);
+      expect((await req('/dashboard?tab=stock', { cookie: cookieFrom(ok) })).status).toBe(200);
     } finally {
       await prisma.setting.update({ where: { key: 'twoFactorPolicy' }, data: { value: 'optional' } });
     }
@@ -284,39 +300,65 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
 
   it('viewers see every tab but Sales, never a dollar amount, and no Admin pages or money APIs', async () => {
     const c = await signIn(viewer.email, viewer.secret);
-    for (const p of ['/', '/?tab=machines', '/?tab=stock', '/?tab=alerts', '/?machine=missing', '/?tab=sales', '/?tab=sales&salesView=orders', '/account']) {
+    for (const p of ['/', '/dashboard', '/dashboard?tab=machines', '/dashboard?tab=stock', '/dashboard?tab=alerts', '/dashboard?machine=missing', '/dashboard?tab=sales', '/dashboard?tab=sales&salesView=orders', '/account']) {
       const r = await req(p, { cookie: c });
       expect(r.status, p).toBe(200);
       const html = await r.text();
       expect(html, p).not.toMatch(/\$\d[\d,]*\.\d\d/);
       expect(html, p).not.toMatch(/\\?"(revenue|todayRevenue|price|avgOrder|subTotal)\\?":/);
     }
-    for (const p of ['/settings', '/users', '/products']) {
+    for (const p of ['/settings', '/users', '/products', '/businesses', '/leads']) {
       const r = await req(p, { cookie: c });
       expect([302, 303, 307], p).toContain(r.status);
       expect(r.headers.get('location') ?? '', p).toContain('denied=1');
     }
     // Old page addresses land on the matching tab.
-    expect((await req('/machines/B1', { cookie: c })).headers.get('location')).toContain('/?machine=B1');
+    expect((await req('/machines/B1', { cookie: c })).headers.get('location')).toContain('/dashboard?machine=B1');
     expect((await req('/api/sync', { method: 'POST', headers: ORIGIN, cookie: c })).status).toBe(403);
     expect((await req('/api/export/orders', { cookie: c })).status).toBe(403);
   });
 
   it('editors see stock (no money) but not Admin pages', async () => {
     const c = await signIn(editor.email, editor.secret);
-    const stock = await req('/?tab=stock', { cookie: c });
+    const stock = await req('/dashboard?tab=stock', { cookie: c });
     expect(stock.status).toBe(200);
     expect(await stock.text()).not.toMatch(/\$\d[\d,]*\.\d\d/);
-    for (const p of ['/settings', '/users', '/products']) expect((await req(p, { cookie: c })).headers.get('location') ?? '', p).toContain('denied=1');
+    for (const p of ['/settings', '/users', '/products', '/businesses', '/leads']) expect((await req(p, { cookie: c })).headers.get('location') ?? '', p).toContain('denied=1');
     expect((await req('/api/export/orders', { cookie: c })).status).toBe(403);
     // Role passes, CSRF token missing: still refused.
     expect((await req('/api/sync', { method: 'POST', headers: ORIGIN, cookie: c })).status).toBe(403);
   });
 
+  it("a host business's people see only their own machines, no money, and no staff pages", async () => {
+    await prisma.machine.create({ data: { id: 'B2', name: 'Other Cooler', isOnline: true } });
+    const biz = await prisma.business.create({ data: { name: 'Host Co', machines: { connect: { id: 'B1' } } } });
+    const host = await makeUser('host@example.test', 'VIEWER');
+    await prisma.user.update({ where: { id: host.id }, data: { businessId: biz.id } });
+    try {
+      const c = await signIn(host.email, host.secret);
+      for (const p of ['/dashboard', '/dashboard?tab=machines', '/dashboard?tab=stock', '/dashboard?tab=sales&salesView=orders']) {
+        const r = await req(p, { cookie: c });
+        expect(r.status, p).toBe(200);
+        const html = await r.text();
+        expect(html, p).not.toContain('Other Cooler');
+        expect(html, p).not.toMatch(/\$\d[\d,]*\.\d\d/);
+      }
+      expect(await (await req('/dashboard', { cookie: c })).text()).toContain('Host Co');
+      expect(await (await req('/dashboard?machine=B2', { cookie: c })).text()).toContain('That machine was not found.');
+      expect(await (await req('/dashboard?machine=B1', { cookie: c })).text()).toContain('Test Cooler');
+      for (const p of ['/settings', '/users', '/products', '/businesses', '/leads']) expect((await req(p, { cookie: c })).headers.get('location') ?? '', p).toContain('denied=1');
+      expect((await req('/api/export/orders', { cookie: c })).status).toBe(403);
+    } finally {
+      await prisma.user.update({ where: { id: host.id }, data: { active: false } });
+      await prisma.machine.update({ where: { id: 'B1' }, data: { businessId: null } });
+      await prisma.machine.delete({ where: { id: 'B2' } });
+    }
+  });
+
   it('admins reach everything; sessions end on idle timeout, absolute timeout, deactivation and sign-out', async () => {
     const c = await signIn(admin.email, admin.secret);
-    for (const p of ['/settings', '/users', '/products', '/?tab=sales', '/?tab=sales&salesView=orders']) expect((await req(p, { cookie: c })).status, p).toBe(200);
-    expect(await (await req('/', { cookie: c })).text()).toContain('$12.50');
+    for (const p of ['/settings', '/users', '/products', '/businesses', '/leads', '/dashboard?tab=sales', '/dashboard?tab=sales&salesView=orders']) expect((await req(p, { cookie: c })).status, p).toBe(200);
+    expect(await (await req('/dashboard', { cookie: c })).text()).toContain('$12.50');
     expect((await req('/api/export/orders', { cookie: c })).status).toBe(200);
     const cookieValue = (c: string) => c.split('=').slice(1).join('=');
 
@@ -330,7 +372,7 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
     expect((await req('/account', { cookie: s2 })).status).toBe(302);
 
     const s3 = await signIn(editor.email, editor.secret);
-    expect((await req('/', { cookie: s3 })).status).toBe(200);
+    expect((await req('/dashboard', { cookie: s3 })).status).toBe(200);
     const { revokeAllSessions } = await import('@/lib/security/session');
     await prisma.user.update({ where: { id: editor.id }, data: { active: false } });
     await revokeAllSessions(editor.id, 'account deactivated');

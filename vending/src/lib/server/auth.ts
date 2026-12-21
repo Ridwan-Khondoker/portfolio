@@ -24,7 +24,7 @@ export async function currentUser(): Promise<SessionUser | null> {
 export async function requirePageUser(minRole: Role = 'VIEWER'): Promise<SessionUser> {
   const user = await currentUser();
   if (!user) redirect('/login');
-  if (!hasRole(user.role, minRole)) redirect('/?denied=1');
+  if (!hasRole(user.role, minRole)) redirect('/dashboard?denied=1');
   return user;
 }
 

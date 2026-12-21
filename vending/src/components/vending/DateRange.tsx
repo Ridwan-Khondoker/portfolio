@@ -15,7 +15,7 @@ export function DateRange({ from, to, base }: { from: string; to: string; base: 
     q.delete('ordersPage');
     q.set('from', nf);
     q.set('to', nt);
-    router.push(`/?${q}`);
+    router.push(`/dashboard?${q}`);
   };
   return (
     <span className="pb-range" aria-label="Custom dates">

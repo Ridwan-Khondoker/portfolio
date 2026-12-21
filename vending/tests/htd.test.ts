@@ -43,7 +43,7 @@ describe('routes', () => {
     expect(classifyRoute('/api/htd/machines/B1')).toBe('service');
     expect(classifyRoute('/api/htd/../export/orders')).toBe('protected-api');
     expect(classifyRoute('/api/htdx')).toBe('protected-api');
-    expect(safeNextPath('/api/htd/overview')).toBe('/');
+    expect(safeNextPath('/api/htd/overview')).toBe('/dashboard');
   });
 });
 

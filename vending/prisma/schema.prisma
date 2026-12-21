@@ -39,8 +39,13 @@ model User {
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   lastLoginAt   DateTime?
+  // A host business's person sees only that business's machines (and is always a Viewer). Null: staff, who see all.
+  businessId    String?
+  business      Business?      @relation(fields: [businessId], references: [id], onDelete: Restrict)
   sessions      Session[]
   recoveryCodes RecoveryCode[]
+
+  @@index([businessId])
 }
 
 model Session {
@@ -87,6 +92,8 @@ model AuthToken {
   revokedAt           DateTime?
   pendingPasswordHash String?
   pendingTotpEnc      String?
+  // An invite into a host business: the account it creates sees only that business's machines.
+  businessId          String?
 }
 
 model RateLimit {
@@ -144,6 +151,9 @@ model Machine {
   // Ours: shown instead of the Haha name when set, and free-text notes for the team.
   displayName    String?
   notes          String?
+  // The host business whose people may see this machine (null: only staff see it).
+  businessId     String?
+  business       Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
   removed        Boolean   @default(false)
   firstSeenAt    DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
@@ -154,6 +164,8 @@ model Machine {
   restocks RestockRecord[]
   visits   RestockVisit[]
   counts   StockCount[]
+
+  @@index([businessId])
 }
 
 // Online/offline transitions as observed by the sync, for uptime and the status history.
@@ -348,4 +360,31 @@ model WebhookEvent {
   eventType  String
   receivedAt DateTime @default(now())
   payload    Json
+}
+
+// A host business (a building, an office, a gym) with machines placed there. Its people sign in and see only those
+// machines, without money. Created and given machines by admins on the Businesses page.
+model Business {
+  id        String    @id @default(cuid())
+  name      String
+  createdAt DateTime  @default(now())
+  machines  Machine[]
+  users     User[]
+}
+
+// An inquiry from the landing page's contact form. Saved first, then emailed when mail is set up.
+model Lead {
+  id         String    @id @default(cuid())
+  createdAt  DateTime  @default(now())
+  name       String
+  email      String
+  phone      String?
+  company    String?
+  message    String
+  emailedAt  DateTime?
+  emailError String?
+  handledAt  DateTime?
+  handledBy  String?
+
+  @@index([createdAt])
 }

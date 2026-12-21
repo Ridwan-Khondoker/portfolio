@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requestMeta, requireActionUser } from '@/lib/server/auth';
+import { ForbiddenError, requestMeta, requireActionUser } from '@/lib/server/auth';
 import { run } from '@/lib/server/actions';
 import { audit } from '@/lib/security/audit';
 import { RecountError, recordRecount } from '@/lib/server/recount';
@@ -15,6 +15,8 @@ import type { ActionResult } from '@/components/ui/ActionForm';
 export async function saveRecountAction(machineId: unknown, counts: unknown): Promise<ActionResult> {
   return run(async () => {
     const user = await requireActionUser('EDITOR');
+    // Host businesses' people are Viewers; this is the second lock: recounts are for staff only.
+    if (user.businessId) throw new ForbiddenError();
     if (typeof machineId !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(machineId)) return { ok: false, message: 'That machine was not found.' };
     const list: { productId: string; count: number }[] = [];
     const entries = counts && typeof counts === 'object' && !(counts instanceof FormData) ? Object.entries(counts as Record<string, unknown>) : [];
@@ -29,7 +31,7 @@ export async function saveRecountAction(machineId: unknown, counts: unknown): Pr
     try {
       const r = await recordRecount({ machineId, by: user.email, counts: list });
       await audit({ userId: user.userId, email: user.email, action: 'machine.recount', target: machineId, details: { products: r.counted }, ...(await requestMeta()) });
-      revalidatePath('/');
+      revalidatePath('/dashboard');
       return { ok: true, message: `Recount saved. ${r.counted} ${r.counted === 1 ? 'product' : 'products'} counted. The pick list starts fresh from now.` };
     } catch (e) {
       if (e instanceof RecountError) return { ok: false, message: e.message };

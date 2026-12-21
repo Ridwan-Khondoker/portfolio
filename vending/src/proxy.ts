@@ -75,14 +75,14 @@ export async function proxy(req: NextRequest) {
   if ((kind === 'protected-page' || kind === 'protected-api') && !authed) {
     if (kind === 'protected-api' || !SAFE_METHODS.has(req.method)) return deny(401, 'Authentication required');
     const url = new URL('/login', req.url);
-    if (pathname !== '/') url.searchParams.set('next', pathname + search);
+    if (pathname !== '/' && pathname !== '/dashboard') url.searchParams.set('next', pathname + search);
     const res = NextResponse.redirect(url, 302);
     res.headers.set('Cache-Control', 'no-store');
     return withHeaders(res);
   }
 
   if (kind === 'public-page' && authed && pathname === '/login') {
-    return withHeaders(NextResponse.redirect(new URL('/', req.url), 302));
+    return withHeaders(NextResponse.redirect(new URL('/dashboard', req.url), 302));
   }
 
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');

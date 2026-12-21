@@ -36,7 +36,11 @@ const REQUIRED: Record<string, 'VIEWER' | 'EDITOR' | 'ADMIN'> = {
   'products/actions.ts': 'ADMIN',
   'settings/actions.ts': 'ADMIN',
   'users/actions.ts': 'ADMIN',
+  'businesses/actions.ts': 'ADMIN',
+  'leads/actions.ts': 'ADMIN',
 };
+// The home page's contact form: public on purpose (no session), tested on its own below.
+const PUBLIC = new Set(['../(site)/actions.ts']);
 const ADMIN_ONLY_EXPORTS = new Set<string>();
 
 describe('acceptance 7: server actions enforce roles', () => {
@@ -49,7 +53,7 @@ describe('acceptance 7: server actions enforce roles', () => {
 
   it('every action module is classified', () => {
     const rel = files.map((f) => path.relative(path.join(root, '(app)'), f).split(path.sep).join('/'));
-    expect(rel.filter((r) => !(r in REQUIRED))).toEqual([]);
+    expect(rel.filter((r) => !(r in REQUIRED) && !PUBLIC.has(r))).toEqual([]);
   });
 
   for (const role of ['VIEWER', 'EDITOR'] as const) {
@@ -61,6 +65,7 @@ describe('acceptance 7: server actions enforce roles', () => {
       let checked = 0;
       for (const file of files) {
         const rel = path.relative(path.join(root, '(app)'), file).split(path.sep).join('/');
+        if (PUBLIC.has(rel)) continue;
         const mod = (await import(file)) as Record<string, unknown>;
         for (const [name, fn] of Object.entries(mod)) {
           if (typeof fn !== 'function') continue;
@@ -91,6 +96,7 @@ describe('acceptance 7: server actions enforce roles', () => {
     token = '';
     const leaks: string[] = [];
     for (const file of files) {
+      if (PUBLIC.has(path.relative(path.join(root, '(app)'), file).split(path.sep).join('/'))) continue;
       const mod = (await import(file)) as Record<string, unknown>;
       for (const [name, fn] of Object.entries(mod)) {
         if (typeof fn !== 'function' || name === 'signOutAction') continue;
@@ -99,5 +105,16 @@ describe('acceptance 7: server actions enforce roles', () => {
       }
     }
     expect(leaks).toEqual([]);
+  });
+
+  it('the public contact form saves nothing from an empty or bot-filled form', async () => {
+    token = '';
+    const { sendInquiryAction } = await import('@/app/(site)/actions');
+    const empty = await sendInquiryAction(null, new FormData());
+    expect(empty.ok).toBe(false);
+    const bot = new FormData();
+    for (const [k, v] of Object.entries({ name: 'Bot', email: 'bot@example.test', message: 'Buy cheap things now, click here', website: 'http://spam.example' })) bot.set(k, v);
+    expect((await sendInquiryAction(null, bot)).ok).toBe(true);
+    expect(await prisma.lead.count()).toBe(0);
   });
 });

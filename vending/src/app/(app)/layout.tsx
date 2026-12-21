@@ -18,7 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {user && <meta name="csrf-token" content={user.csrfToken} />}
       <header className="sticky top-0 z-30 h-16 border-b border-[#e7e5ee] bg-white print:hidden">
         <div className="mx-auto flex h-full max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/" className="flex min-w-0 items-center gap-2.5">
+          <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
             <Mark size={30} />
             <span className="truncate text-[16px] font-bold text-[#2c2935]">
               {settings.companyName} <span className="font-semibold text-[#8b8996]">Vending</span>
@@ -29,6 +29,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <nav aria-label="Admin" className="mr-1 hidden items-center gap-0.5 sm:flex">
                 <Link href="/products" className={link}>
                   Products
+                </Link>
+                <Link href="/businesses" className={link}>
+                  Businesses
+                </Link>
+                <Link href="/leads" className={link}>
+                  Leads
                 </Link>
                 <Link href="/settings" className={link}>
                   Settings

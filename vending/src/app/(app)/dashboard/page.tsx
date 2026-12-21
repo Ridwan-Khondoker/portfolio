@@ -1,13 +1,15 @@
-// Vending: Lux Life's smart vending machines, as one page with tabs, ported from the Happy To Deliver backend's
-// Analytics › Vending page (the vending page clone kit). It is public: signed out, machines and people are anonymised
-// (lib/server/anonymize) and there is no money. Signed in, everyone sees real names; only admins see money (prices,
-// costs, revenue, totals): for everyone else it is removed on the server before rendering (lib/server/strip). Order
-// counts, units sold and their charts are for everyone. Editors and admins can recount shelves.
-import '../vending.css';
+// The dashboard: Lux Life's smart vending machines, as one page with tabs, ported from the Happy To Deliver backend's
+// Analytics › Vending page (the vending page clone kit). It is public, as the landing page's live demo: signed out,
+// machines and people are anonymised (lib/server/anonymize) and there is no money. Signed in, staff see every machine
+// and a host business's people only their own (lib/server/access). Only admins see money (prices, costs, revenue,
+// totals): for everyone else it is removed on the server before rendering (lib/server/strip). Order counts, units sold
+// and their charts are for everyone. Staff editors and admins can recount shelves.
+import '../../vending.css';
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { currentUser } from '@/lib/server/auth';
 import { hasRole } from '@/lib/security/roles';
+import { isStaff, visibleMachines } from '@/lib/server/access';
 import { loadSettings } from '@/lib/server/settings';
 import { withoutMoney } from '@/lib/server/strip';
 import { anonymize, publicAliases } from '@/lib/server/anonymize';
@@ -23,7 +25,7 @@ import { LiveBadge, LiveProvider } from '@/components/vending/Live';
 import { ago, plural } from '@/components/vending/format';
 import { TABS, go, parseState, tabsFor } from '@/components/vending/state';
 
-export const metadata = { title: 'Vending' };
+export const metadata = { title: 'Dashboard' };
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -33,7 +35,8 @@ export default async function VendingPage({ searchParams }: { searchParams: Prom
   const user = await currentUser();
   const isPublic = !user;
   const money = user?.role === 'ADMIN';
-  const canRecount = !!user && hasRole(user.role, 'EDITOR');
+  const staff = isStaff(user);
+  const canRecount = staff && hasRole(user!.role, 'EDITOR');
   const tabs = tabsFor();
   const s = parseState(await searchParams, tabs);
   const view = s.machine ? 'machine' : s.tab;
@@ -43,7 +46,8 @@ export default async function VendingPage({ searchParams }: { searchParams: Prom
   const real = (id: string | null) => (id && aliases ? (aliases.toReal.get(id) ?? '\u0000') : id);
   const machineId = real(s.machine);
 
-  const scope = (await prisma.machine.findMany({ select: { id: true }, orderBy: { id: 'asc' } })).map((m) => m.id);
+  const scope = await visibleMachines(user);
+  const business = user?.businessId ? await prisma.business.findUnique({ where: { id: user.businessId }, select: { name: true } }) : null;
   const range = s.from && s.to ? { from: s.from, to: s.to } : { range: s.range };
   const load = async (): Promise<Record<string, unknown> | null> => {
     switch (view) {
@@ -56,9 +60,9 @@ export default async function VendingPage({ searchParams }: { searchParams: Prom
       case 'stock':
         return stockView(scope);
       case 'alerts':
-        return alertsView(scope, !!user);
+        return alertsView(scope, staff);
       default:
-        return overviewView(scope, !!user, real(s.stockMachine));
+        return overviewView(scope, staff, real(s.stockMachine));
     }
   };
   let data: Record<string, unknown> | null = null;
@@ -95,6 +99,7 @@ export default async function VendingPage({ searchParams }: { searchParams: Prom
             ))}
           </div>
           <span className="pb-sub" style={{ fontSize: '.85rem' }}>
+            {business ? `${business.name} · ` : ''}
             {scope.length} {plural(scope.length, 'machine')}
             {lastSyncAt ? ` · synced ${ago(lastSyncAt)}` : ''}
             <LiveBadge />
@@ -118,7 +123,9 @@ export default async function VendingPage({ searchParams }: { searchParams: Prom
           </div>
         ) : scope.length === 0 ? (
           <div className="hb-card hb-empty" style={{ padding: '2rem' }}>
-            The vending app has no machines yet. The first sync with Haha starts about 20 seconds after the server boots.
+            {user?.businessId
+              ? 'No machines are linked to your business yet. We will add them here once your machine is in place.'
+              : 'The vending app has no machines yet. The first sync with Haha starts about 20 seconds after the server boots.'}
           </div>
         ) : data ? (
           view === 'machine' ? (

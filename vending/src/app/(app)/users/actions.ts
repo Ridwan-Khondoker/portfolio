@@ -22,15 +22,18 @@ export async function inviteAction(_: ActionResult, fd: FormData): Promise<Actio
   return run(async () => {
     const admin = await requireActionUser('ADMIN');
     const email = normalizeEmail(str(fd, 'email'));
-    const role = str(fd, 'role') as Role;
+    const businessId = str(fd, 'businessId') || null;
+    // People from a host business are Viewers of that business's machines only.
+    const role = businessId ? 'VIEWER' : (str(fd, 'role') as Role);
     if (!isEmail(email)) throw new Error('Enter a valid email address.');
     if (!ROLES.includes(role)) throw new Error('Choose a role.');
+    if (businessId && !(await prisma.business.findUnique({ where: { id: businessId } }))) throw new Error('That business no longer exists.');
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing?.active && existing.passwordHash) throw new Error('That person already has an account. Change their role instead.');
-    const token = await createLink({ kind: 'INVITE', email, role, createdById: admin.userId });
+    const token = await createLink({ kind: 'INVITE', email, role, businessId, createdById: admin.userId });
     const link = new URL(`/invite/${token}`, appUrl()).toString();
     const emailed = str(fd, 'send') === 'on' ? await sendLinkEmail(email, link, 'invite') : false;
-    await audit({ action: 'invite.created', userId: admin.userId, target: email, details: { role, emailed }, ...(await requestMeta()) });
+    await audit({ action: 'invite.created', userId: admin.userId, target: email, details: { role, businessId, emailed }, ...(await requestMeta()) });
     revalidatePath('/users');
     return { ok: true, message: emailed ? `Invite emailed to ${email}. You can also copy the link below.` : `Invite created for ${email}. Copy the link and send it to them privately.`, data: { link } };
   });
@@ -43,6 +46,7 @@ export async function changeRoleAction(_: ActionResult, fd: FormData): Promise<A
     const role = str(fd, 'role') as Role;
     if (!ROLES.includes(role)) throw new Error('Unknown role.');
     const user = await prisma.user.findUniqueOrThrow({ where: { id } });
+    if (user.businessId && role !== 'VIEWER') throw new Error('People from a host business are Viewers. Move them to staff first.');
     if (user.role === 'ADMIN' && role !== 'ADMIN' && (await activeAdminCount(id)) === 0) throw new Error('Keep at least one active admin.');
     await prisma.user.update({ where: { id }, data: { role } });
     await audit({ action: 'user.role_changed', userId: admin.userId, target: user.email, details: { from: user.role, to: role }, ...(await requestMeta()) });
@@ -112,5 +116,24 @@ export async function revokeInviteAction(_: ActionResult, fd: FormData): Promise
     await audit({ action: 'invite.revoked', userId: admin.userId, target: t.email, ...(await requestMeta()) });
     revalidatePath('/users');
     return { ok: true, message: 'Link cancelled.' };
+  });
+}
+
+/** Move someone into a host business (they become a Viewer of its machines only) or back to staff (they see all). */
+export async function setBusinessAction(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const admin = await requireActionUser('ADMIN');
+    const id = str(fd, 'userId');
+    const businessId = str(fd, 'businessId') || null;
+    const user = await prisma.user.findUniqueOrThrow({ where: { id } });
+    if (id === admin.userId && businessId) throw new Error('You cannot move yourself into a business.');
+    const business = businessId ? await prisma.business.findUnique({ where: { id: businessId } }) : null;
+    if (businessId && !business) throw new Error('That business no longer exists.');
+    if (businessId && user.role === 'ADMIN' && (await activeAdminCount(id)) === 0) throw new Error('Keep at least one active admin.');
+    await prisma.user.update({ where: { id }, data: { businessId, ...(businessId ? { role: 'VIEWER' as const } : {}) } });
+    await audit({ action: 'user.business_changed', userId: admin.userId, target: user.email, details: { from: user.businessId, to: businessId }, ...(await requestMeta()) });
+    revalidatePath('/users');
+    revalidatePath('/businesses');
+    return { ok: true, message: business ? `${user.email} now sees only ${business.name}'s machines, as a Viewer.` : `${user.email} is staff again and sees every machine.` };
   });
 }

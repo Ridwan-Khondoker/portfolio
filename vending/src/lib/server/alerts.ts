@@ -199,8 +199,8 @@ export async function evaluateAlerts(now = new Date()): Promise<{ opened: number
   for (const n of toNotify) {
     const subject = n.resolved ? `Resolved: ${resolvedTitle(n.c)}` : `${n.c.severity === 'CRITICAL' ? 'Critical' : n.c.severity === 'WARNING' ? 'Warning' : 'Notice'}: ${n.c.title}`;
     const text = n.resolved
-      ? `${resolvedTitle(n.c)} (${fmtDateTime(now, settings.timeZone)}).\n\n${link('/?tab=alerts')}`
-      : `${n.c.detail ?? ''}\n\n${link(n.c.machineId ? `/?machine=${encodeURIComponent(n.c.machineId)}` : '/?tab=alerts')}`;
+      ? `${resolvedTitle(n.c)} (${fmtDateTime(now, settings.timeZone)}).\n\n${link('/dashboard?tab=alerts')}`
+      : `${n.c.detail ?? ''}\n\n${link(n.c.machineId ? `/dashboard?machine=${encodeURIComponent(n.c.machineId)}` : '/dashboard?tab=alerts')}`;
     const r = await broadcast(settings, `[Vending] ${subject}`, text);
     if (!n.resolved && (r.sent.length || r.errors.length)) {
       await prisma.alert.update({ where: { id: n.id }, data: { notifiedAt: r.sent.length ? now : null, notifyError: r.errors.join('; ').slice(0, 500) || null } });
@@ -255,7 +255,7 @@ export async function maybeSendDigest(now = new Date()): Promise<boolean> {
     lines.push(`${label(m)}: ${low.map((i) => `${i.name} (${i.stock})`).join(', ')}`);
   }
   if (!any) lines.push('Nothing at or below par (counts below zero are left out: their real stock is unknown).');
-  lines.push('', link('/'));
+  lines.push('', link('/dashboard'));
   await broadcast(settings, `[Vending] Daily summary ${today}`, lines.join('\n'));
   return true;
 }

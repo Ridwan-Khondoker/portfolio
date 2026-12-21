@@ -14,7 +14,7 @@ export function TotpEnroll({
   qrSvg,
   secret,
   action,
-  doneHref = '/',
+  doneHref = '/dashboard',
   intro,
 }: {
   qrSvg: string;

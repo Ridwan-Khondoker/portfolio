@@ -1,9 +1,9 @@
 // The ONLY routes reachable without a full (password + 2FA) session. Everything else is denied by default.
 const TOKEN = '[A-Za-z0-9_-]{20,128}';
 
-// The Vending page itself is public: signed out, it shows a view with machines anonymised and no money (see
-// src/lib/server/anonymize.ts); signing in shows names, and admins see money.
-const PUBLIC_PAGES: RegExp[] = [/^\/$/, /^\/login$/, new RegExp(`^/invite/${TOKEN}$`), new RegExp(`^/reset/${TOKEN}$`)];
+// The landing page is public, and so is the dashboard: signed out, it shows a view with machines anonymised and no money
+// (see src/lib/server/anonymize.ts); signing in shows names (a host business only its own machines), and admins see money.
+const PUBLIC_PAGES: RegExp[] = [/^\/$/, /^\/dashboard$/, /^\/login$/, new RegExp(`^/invite/${TOKEN}$`), new RegExp(`^/reset/${TOKEN}$`)];
 
 const PUBLIC_API: RegExp[] = [
   /^\/api\/auth\/login$/,
@@ -24,7 +24,7 @@ const SERVICE_API_PREFIX = '/api/htd/';
 
 // Hashed, immutable build output (JS/CSS/fonts), the cooler photos and the favicon. Code and artwork only, never data.
 const STATIC_PREFIX = '/_next/static/';
-const PUBLIC_ASSETS: RegExp[] = [/^\/images\/vending\/[a-z0-9-]+\.webp$/, /^\/icon\.svg$/];
+const PUBLIC_ASSETS: RegExp[] = [/^\/images\/vending\/[a-z0-9-]+\.(webp|png)$/, /^\/icon\.svg$/];
 
 export type RouteClass = 'public-page' | 'public-api' | 'webhook' | 'service' | 'static' | 'protected-page' | 'protected-api';
 
@@ -39,8 +39,10 @@ export function classifyRoute(pathname: string): RouteClass {
   return 'protected-page';
 }
 
+/** Where to go after signing in: a page of this app (the dashboard by default), never another site or an API. */
 export function safeNextPath(next: string | null | undefined): string {
-  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\') || next.length > 500) return '/';
-  if (classifyRoute(next.split('?')[0]!) !== 'protected-page') return '/';
+  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\') || next.length > 500) return '/dashboard';
+  const path = next.split('?')[0]!;
+  if (path !== '/dashboard' && classifyRoute(path) !== 'protected-page') return '/dashboard';
   return next;
 }

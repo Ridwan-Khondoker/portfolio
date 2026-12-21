@@ -234,7 +234,7 @@ function Orders({ data, s, money, tz }: { data: OrdersData; s: VState; money: bo
             </Link>
           ))}
         </div>
-        <form method="get" action="/" role="search">
+        <form method="get" action="/dashboard" role="search">
           {keep.map(([k, v]) => (
             <input key={k} type="hidden" name={k} value={v} />
           ))}

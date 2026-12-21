@@ -42,6 +42,8 @@ export type AppSettings = {
   /** Encrypted Slack (or compatible) incoming-webhook URL. */
   chatWebhookEnc?: string | null;
   lastDigestDate?: string | null;
+  /** Who gets the landing page's contact-form inquiries (blank: every active admin). */
+  leadEmails: string[];
 };
 
 export const DEFAULTS: AppSettings = {
@@ -53,6 +55,7 @@ export const DEFAULTS: AppSettings = {
   coverDays: 7,
   chatWebhookEnc: null,
   lastDigestDate: null,
+  leadEmails: [],
 };
 
 export async function loadSettings(): Promise<AppSettings> {

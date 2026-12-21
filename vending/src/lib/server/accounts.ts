@@ -50,6 +50,8 @@ export async function createLink(opts: {
   role?: Role;
   userId?: string;
   createdById?: string | null;
+  /** An invite into a host business (the account sees only its machines). */
+  businessId?: string | null;
 }): Promise<string> {
   const token = randomToken(32);
   // A new link for the same email + kind replaces any older unused one.
@@ -63,6 +65,7 @@ export async function createLink(opts: {
       kind: opts.kind,
       email: opts.email,
       role: opts.role,
+      businessId: opts.businessId ?? null,
       userId: opts.userId,
       createdById: opts.createdById ?? null,
       expiresAt: new Date(Date.now() + LINK_TTL_MS),
@@ -103,8 +106,12 @@ export async function completeLinkWithPassword(
       if (claimed.count !== 1) throw new Error(INVALID_LINK);
       if (row.kind === 'INVITE') {
         const existing = await tx.user.findUnique({ where: { email: row.email } });
+        // An invite into a host business makes a Viewer who sees only that business's machines (and fails if the
+        // business was deleted since).
+        if (row.businessId && !(await tx.business.findUnique({ where: { id: row.businessId } }))) throw new Error(INVALID_LINK);
+        const role = row.businessId ? 'VIEWER' : (row.role ?? 'VIEWER');
         // A (re-)invite is a fresh start: new password, no 2FA until the person turns it on.
-        const data = { passwordHash, active: true, role: row.role ?? 'VIEWER', totpEnabled: false, totpSecretEnc: null, totpPendingEnc: null, totpLastStep: null };
+        const data = { passwordHash, active: true, role, businessId: row.businessId ?? null, totpEnabled: false, totpSecretEnc: null, totpPendingEnc: null, totpLastStep: null };
         if (existing) {
           await tx.recoveryCode.deleteMany({ where: { userId: existing.id } });
           return tx.user.update({ where: { id: existing.id }, data });

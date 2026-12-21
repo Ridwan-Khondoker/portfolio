@@ -7,17 +7,21 @@ const nextConfig: NextConfig = {
   turbopack: { root: process.cwd() },
   reactStrictMode: true,
   serverExternalPackages: ['@node-rs/argon2', '@prisma/client'],
-  // The old separate pages are tabs of the Vending page now; links to them (bookmarks, alert emails) still land right.
+  // The dashboard was the home page, and before that separate pages; links to them (bookmarks, alert emails) still land
+  // right. A home-page link with dashboard state in its query (/?tab=stock, /?machine=M1, …) goes to the dashboard, query
+  // and all.
   async redirects() {
+    const dashboardKeys = ['tab', 'machine', 'stockMachine', 'range', 'from', 'salesView', 'status', 'search', 'ordersPage', 'alertsView', 'denied'];
     return [
-      { source: '/machines', destination: '/?tab=machines', permanent: false },
-      { source: '/machines/:id', destination: '/?machine=:id', permanent: false },
-      { source: '/inventory', destination: '/?tab=stock', permanent: false },
-      { source: '/restocks', destination: '/?tab=stock', permanent: false },
-      { source: '/alerts', destination: '/?tab=alerts', permanent: false },
-      { source: '/analytics', destination: '/?tab=sales', permanent: false },
-      { source: '/orders', destination: '/?tab=sales&salesView=orders', permanent: false },
-      { source: '/orders/:id', destination: '/?tab=sales&salesView=orders&search=:id', permanent: false },
+      ...dashboardKeys.map((key) => ({ source: '/', has: [{ type: 'query' as const, key }], destination: '/dashboard', permanent: false })),
+      { source: '/machines', destination: '/dashboard?tab=machines', permanent: false },
+      { source: '/machines/:id', destination: '/dashboard?machine=:id', permanent: false },
+      { source: '/inventory', destination: '/dashboard?tab=stock', permanent: false },
+      { source: '/restocks', destination: '/dashboard?tab=stock', permanent: false },
+      { source: '/alerts', destination: '/dashboard?tab=alerts', permanent: false },
+      { source: '/analytics', destination: '/dashboard?tab=sales', permanent: false },
+      { source: '/orders', destination: '/dashboard?tab=sales&salesView=orders', permanent: false },
+      { source: '/orders/:id', destination: '/dashboard?tab=sales&salesView=orders&search=:id', permanent: false },
     ];
   },
   experimental: {

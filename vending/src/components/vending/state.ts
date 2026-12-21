@@ -76,7 +76,7 @@ export function href(s: VState, patch: Partial<VState> = {}): string {
   if (n.alertsView !== 'open') q.set('alertsView', n.alertsView);
   if (n.stockMachine) q.set('stockMachine', n.stockMachine);
   const str = q.toString();
-  return str ? `/?${str}` : '/';
+  return str ? `/dashboard?${str}` : '/dashboard';
 }
 
 /** The kit's actions as URL changes. */

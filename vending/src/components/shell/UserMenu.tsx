@@ -22,14 +22,23 @@ export function UserMenu({ email, name, role, admin = false }: { email: string; 
           <p className="truncate text-sm font-semibold text-ink">{email}</p>
           <p className="text-xs text-muted">{ROLE_LABEL[role]}</p>
         </div>
-        <Link href="/" className="mt-1 block rounded-lg px-2 py-2 text-sm hover:bg-line-soft">
-          Vending
+        <Link href="/dashboard" className="mt-1 block rounded-lg px-2 py-2 text-sm hover:bg-line-soft">
+          Dashboard
+        </Link>
+        <Link href="/" className="block rounded-lg px-2 py-2 text-sm hover:bg-line-soft">
+          Home page
         </Link>
         {admin && (
           <>
             {/* On phones the admin links in the top bar are hidden: they live here instead. */}
             <Link href="/products" className="block rounded-lg px-2 py-2 text-sm hover:bg-line-soft sm:hidden">
               Products
+            </Link>
+            <Link href="/businesses" className="block rounded-lg px-2 py-2 text-sm hover:bg-line-soft sm:hidden">
+              Businesses
+            </Link>
+            <Link href="/leads" className="block rounded-lg px-2 py-2 text-sm hover:bg-line-soft sm:hidden">
+              Leads
             </Link>
             <Link href="/settings" className="block rounded-lg px-2 py-2 text-sm hover:bg-line-soft sm:hidden">
               Settings
