@@ -5,7 +5,7 @@ import { normalizeSale, type RawSale } from '@/lib/haha/types';
 import { addDays, startOfDay, ymdIn } from '@/lib/time';
 import { uptime } from '@/lib/server/uptime';
 import { currentConditions, evaluateAlerts } from '@/lib/server/alerts';
-import { DEFAULTS } from '@/lib/server/settings';
+import { DEFAULTS, productImageUrl } from '@/lib/server/settings';
 import { machineStock } from '@/lib/server/stock';
 import { resetDb } from './db';
 
@@ -45,6 +45,18 @@ describe('normalizeSale', () => {
     const partial = normalizeSale({ ...base, total: '7.59', saleItems: [{ ...base.saleItems![0]!, isRefund: true }, base.saleItems![1]!] });
     expect(partial.sale.refunded).toBe('2.7100');
     expect(normalizeSale({ ...base, total: '7.59', isRefund: true }).sale.refunded).toBe('7.5900');
+  });
+});
+
+describe('product image URLs', () => {
+  it('encodes the path but keeps the CDN query, so the picture loads', () => {
+    const base = 'https://overseas-resource-cdn.hahabianli.com';
+    expect(productImageUrl('/img/202505/23/abc.jpg?imageMogr2/format/webp')).toBe(`${base}/img/202505/23/abc.jpg?imageMogr2/format/webp`);
+    expect(productImageUrl('/cos/imgs/截图_1.jpg?imageMogr2/format/webp')).toBe(`${base}/cos/imgs/${encodeURIComponent('截图_1.jpg')}?imageMogr2/format/webp`);
+    expect(productImageUrl('img/a b.png')).toBe(`${base}/img/a%20b.png`);
+    expect(productImageUrl('/img/x.jpg?<script>')).toBe(`${base}/img/x.jpg?${encodeURIComponent('<script>')}`);
+    expect(productImageUrl('https://example.com/x.png')).toBe('https://example.com/x.png');
+    expect(productImageUrl(null)).toBeNull();
   });
 });
 

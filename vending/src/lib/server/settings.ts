@@ -81,5 +81,11 @@ export async function saveSettings(patch: Partial<AppSettings>, userId?: string)
 export function productImageUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   if (/^https:\/\//i.test(path)) return path;
-  return `${imageBase()}/${path.replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/')}`;
+  // Encode the path (file names can be Chinese), but keep the CDN's own query ("?imageMogr2/format/webp") as it is:
+  // an encoded "?" turns it into part of the file name, and the CDN answers 404.
+  const q = path.indexOf('?');
+  const file = (q < 0 ? path : path.slice(0, q)).replace(/^\/+/, '');
+  const query = q < 0 ? '' : path.slice(q + 1);
+  const safeQuery = /^[\w./=&-]*$/.test(query) ? query : encodeURIComponent(query);
+  return `${imageBase()}/${file.split('/').map(encodeURIComponent).join('/')}${query ? `?${safeQuery}` : ''}`;
 }
