@@ -1,193 +1,115 @@
+// Vending: Lux Life's smart vending machines, as one page with tabs, ported from the Happy To Deliver backend's
+// Analytics › Vending page (the vending page clone kit). Everyone signed in sees every machine. Only admins see sales:
+// for everyone else the Sales tab doesn't exist, its data is never loaded, and every money, order-count and
+// units-sold field is removed on the server before rendering (lib/server/strip). Editors and admins can recount shelves.
+import '../vending.css';
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { requirePageUser } from '@/lib/server/auth';
+import { hasRole } from '@/lib/security/roles';
 import { loadSettings } from '@/lib/server/settings';
-import { byMachine, daily, machineList, products, summary } from '@/lib/server/analytics';
-import { health, machineStock } from '@/lib/server/stock';
-import { STATUS_LABEL } from '@/lib/haha/types';
-import { addDays, ago, change, fmtDay, fmtInt, fmtTime, fmtUsd, startOfDay, ymdIn } from '@/lib/time';
-import { Kpi } from '@/components/Kpi';
-import { Card } from '@/components/ui/Card';
-import { Alert } from '@/components/ui/Field';
-import { Ranked, Stacked } from '@/components/charts/Charts';
-import { Delta, Empty, OnlinePill, PageHead, SeverityBadge } from '@/components/vend';
+import { withoutSales } from '@/lib/server/strip';
+import { alertsView, machineView, machinesView, ordersView, overviewView, salesView, stockView } from '@/lib/server/views';
+import type { AlertsData, MachineData, MachinesData, OrdersData, OverviewData, SalesData, StockData } from '@/lib/server/views';
+import { Alerts } from '@/components/vending/Alerts';
+import { Machine } from '@/components/vending/Machine';
+import { Machines } from '@/components/vending/Machines';
+import { Overview } from '@/components/vending/Overview';
+import { Sales } from '@/components/vending/Sales';
+import { Stock } from '@/components/vending/Stock';
+import { LiveBadge, LiveProvider } from '@/components/vending/Live';
+import { ago, plural } from '@/components/vending/format';
+import { TABS, go, parseState, tabsFor } from '@/components/vending/state';
 
-export const metadata = { title: 'Dashboard' };
+export const metadata = { title: 'Vending' };
 
-export default async function DashboardPage() {
-  await requirePageUser();
-  const settings = await loadSettings();
-  const tz = settings.timeZone;
-  const now = new Date();
-  const today = ymdIn(now, tz);
-  const todayAt = startOfDay(today, tz);
-  const yAt = startOfDay(addDays(today, -1), tz);
-  const elapsed = now.getTime() - todayAt.getTime();
-  const monthAt = startOfDay(`${today.slice(0, 7)}-01`, tz);
-  const prevMonthFirst = `${addDays(`${today.slice(0, 7)}-01`, -1).slice(0, 7)}-01`;
-  const prevMonthAt = startOfDay(prevMonthFirst, tz);
-  const dayOfMonth = Number(today.slice(8, 10));
-  const prevMonthSameDay = startOfDay(addDays(prevMonthFirst, dayOfMonth - 1), tz);
-  const trend = { from: addDays(today, -13), to: today, fromAt: startOfDay(addDays(today, -13), tz), toAt: startOfDay(addDays(today, 1), tz) };
+type Params = Record<string, string | string[] | undefined>;
 
-  const [machines, rawMachines, tSum, ySum, mSum, pmSum, todayBy, series, top, alerts, recent, stock, lastSales, syncCount] = await Promise.all([
-    machineList(),
-    prisma.machine.findMany({ where: { removed: false } }),
-    summary(todayAt, now),
-    summary(yAt, new Date(yAt.getTime() + elapsed)),
-    summary(monthAt, now),
-    summary(prevMonthAt, new Date(prevMonthSameDay.getTime() + elapsed)),
-    byMachine(todayAt, now),
-    daily(trend, tz),
-    products(startOfDay(addDays(today, -6), tz), now, undefined, 8),
-    prisma.alert.findMany({ where: { resolvedAt: null }, orderBy: [{ severity: 'asc' }, { openedAt: 'desc' }], take: 6 }),
-    prisma.sale.findMany({ orderBy: { saleAt: 'desc' }, take: 8, include: { items: { select: { productName: true, quantity: true } } } }),
-    machineStock(settings.rules.defaultPar, settings.coverDays),
-    prisma.$queryRaw<{ machineId: string; last: Date }[]>`SELECT "machineId", MAX("saleAt") AS last FROM "Sale" WHERE "status" IN ('PAID','PARTIALLY_PAID','PUSH_SUCCESS') GROUP BY 1`,
-    prisma.syncRun.count({ where: { ok: true } }),
-  ]);
+export default async function VendingPage({ searchParams }: { searchParams: Promise<Params> }) {
+  const user = await requirePageUser();
+  const seesSales = user.role === 'ADMIN';
+  const canRecount = hasRole(user.role, 'EDITOR');
+  const tabs = tabsFor(seesSales);
+  const s = parseState(await searchParams, tabs);
+  const view = s.machine ? 'machine' : s.tab;
 
-  if (!syncCount) {
-    return (
-      <div>
-        <PageHead title="Dashboard" />
-        <Alert tone="info">Waiting for the first sync with Haha. It starts about 30 seconds after the server boots and takes under a minute.</Alert>
-      </div>
-    );
+  const scope = (await prisma.machine.findMany({ select: { id: true }, orderBy: { id: 'asc' } })).map((m) => m.id);
+  const range = s.from && s.to ? { from: s.from, to: s.to } : { range: s.range };
+  let data: Record<string, unknown> | null = null;
+  let error: string | null = null;
+  if (scope.length) {
+    switch (view) {
+      case 'machine':
+        data = await machineView(s.machine!, scope);
+        if (!data) error = 'That machine was not found.';
+        break;
+      case 'machines':
+        data = await machinesView(scope);
+        break;
+      case 'sales':
+        data = s.salesView === 'orders' ? await ordersView(scope, { ...range, status: s.status, q: s.search, page: String(s.ordersPage) }) : await salesView(scope, range);
+        break;
+      case 'stock':
+        data = await stockView(scope);
+        break;
+      case 'alerts':
+        data = await alertsView(scope, seesSales);
+        break;
+      default:
+        data = await overviewView(scope, seesSales);
+    }
   }
-
-  const raw = new Map(rawMachines.map((m) => [m.id, m]));
-  const last = new Map(lastSales.map((r) => [r.machineId, r.last]));
-  const nameOf = new Map(machines.map((m) => [m.id, m.name]));
-  const colorOf = new Map(machines.map((m) => [m.id, m.color]));
-  const totals = series.days.map((d) => series.rows.filter((r) => r.day === d).reduce((a, r) => a + r.revenue, 0));
+  if (data && !seesSales) data = withoutSales(view, data);
+  const tz = (data?.timeZone as string | undefined) ?? (await loadSettings()).timeZone;
+  const lastSyncAt = data?.lastSyncAt as Date | null | undefined;
 
   return (
-    <div>
-      <PageHead
-        title="Today"
-        sub={
-          <>
-            {new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' })} · live from Haha, refreshed every 2 minutes
-          </>
-        }
-      />
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Kpi label="Revenue today" icon="coins" accent="gold" value={fmtUsd(tSum.revenue)} sub={<Delta value={change(tSum.revenue, ySum.revenue)} suffix="vs yesterday so far" fallback={`Yesterday by now: ${fmtUsd(ySum.revenue)}`} />} />
-        <Kpi label="Orders today" icon="receipt" accent="blue" value={fmtInt(tSum.orders)} sub={<Delta value={change(tSum.orders, ySum.orders)} suffix="vs yesterday so far" fallback={`Yesterday by now: ${ySum.orders}`} />} />
-        <Kpi label="Average order" icon="card" accent="green" value={tSum.orders ? fmtUsd(tSum.avgOrder) : '—'} sub={`${fmtInt(tSum.units)} items sold today`} />
-        <Kpi label="This month" icon="calendar" accent="purple" value={fmtUsd(mSum.revenue, false)} sub={<Delta value={change(mSum.revenue, pmSum.revenue)} suffix="vs last month to date" />} />
-        <Kpi
-          label="Machines online"
-          icon="wave"
-          accent={machines.every((m) => m.isOnline) ? 'green' : 'red'}
-          value={`${machines.filter((m) => m.isOnline).length} of ${machines.length}`}
-          sub={machines.every((m) => m.isOnline) ? 'All connected' : `Offline: ${machines.filter((m) => !m.isOnline).map((m) => m.name).join(', ')}`}
-          href="/machines"
-        />
-      </div>
-
-      <h2 className="mt-8 mb-3 text-lg font-semibold">Machines</h2>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {machines.map((m) => {
-          const r = raw.get(m.id)!;
-          const t = todayBy.get(m.id);
-          const h = health(stock.get(m.id) ?? []);
-          return (
-            <Link key={m.id} href={`/machines/${encodeURIComponent(m.id)}`} className="group rounded-xl border border-line bg-paper p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-shadow hover:shadow-[var(--shadow-card)]">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="flex items-center gap-2 font-semibold leading-snug text-ink">
-                    <span aria-hidden className="inline-block h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: m.color }} />
-                    {m.name}
-                  </p>
-                  <p className="truncate text-[12px] text-muted">{r.location || m.id}</p>
-                </div>
-                <OnlinePill online={m.isOnline} />
-              </div>
-              <div className="mt-3 flex items-end justify-between gap-2">
-                <div>
-                  <p className="tabular text-[20px] font-semibold text-ink">{fmtUsd(t?.revenue ?? 0)}</p>
-                  <p className="text-[12px] text-muted">
-                    {t?.orders ?? 0} order{t?.orders === 1 ? '' : 's'} today · last sale {ago(last.get(m.id))}
-                  </p>
-                </div>
-              </div>
-              <p className="mt-2 border-t border-line-soft pt-2 text-[12px] text-body">
-                {h.out - h.negative > 0 || h.low > 0 ? (
-                  <>
-                    <strong className="font-semibold text-danger">{h.out - h.negative}</strong> empty · <strong className="font-semibold text-amber-strong">{h.low}</strong> low
-                  </>
-                ) : (
-                  <span className="text-signal">Stock OK</span>
-                )}
-                {h.negative > 0 && <span className="text-muted"> · {h.negative} need recount</span>}
-              </p>
-            </Link>
-          );
-        })}
-      </div>
-
-      <div className="mt-6 grid gap-4 xl:grid-cols-[1.6fr_1fr]">
-        <Card title="Revenue, last 14 days" actions={<Link href="/analytics?range=30d" className="text-[13px] font-medium text-amber-strong hover:underline">Analytics →</Link>} note={`Total ${fmtUsd(totals.reduce((a, b) => a + b, 0))}. Paid orders, tax included, by local day.`}>
-          <Stacked
-            labels={series.days.map((d) => fmtDay(d))}
-            kind="money"
-            label="Daily revenue by machine, last 14 days"
-            series={machines.map((m) => ({ name: m.name, color: m.color, values: series.days.map((d) => series.rows.find((r) => r.day === d && r.machineId === m.id)?.revenue ?? 0) }))}
-          />
-        </Card>
-        <Card title="Open alerts" actions={<Link href="/alerts" className="text-[13px] font-medium text-amber-strong hover:underline">All alerts →</Link>}>
-          {alerts.length ? (
-            <ul className="divide-y divide-line-soft">
-              {alerts.map((a) => (
-                <li key={a.id} className="py-2.5">
-                  <div className="flex items-start gap-2">
-                    <SeverityBadge severity={a.severity} />
-                    <div className="min-w-0">
-                      <Link href={a.machineId ? `/machines/${encodeURIComponent(a.machineId)}` : '/alerts'} className="font-medium text-ink hover:underline">
-                        {a.title}
-                      </Link>
-                      <p className="text-[12px] text-muted">Since {ago(a.openedAt)}</p>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Empty>Nothing needs attention.</Empty>
-          )}
-        </Card>
-      </div>
-
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        <Card title="Best sellers, last 7 days" actions={<Link href="/products?range=7d" className="text-[13px] font-medium text-amber-strong hover:underline">All products →</Link>}>
-          {top.length ? <Ranked labels={top.map((p) => p.name)} values={top.map((p) => p.revenue)} kind="money" label="Top products by revenue, last 7 days" /> : <Empty>No sales in the last 7 days.</Empty>}
-        </Card>
-        <Card title="Latest orders" actions={<Link href="/orders" className="text-[13px] font-medium text-amber-strong hover:underline">All orders →</Link>}>
-          <ul className="divide-y divide-line-soft">
-            {recent.map((s) => (
-              <li key={s.id}>
-                <Link href={`/orders/${encodeURIComponent(s.id)}`} className="flex items-center gap-3 py-2 hover:bg-kraft">
-                  <span aria-hidden className="h-8 w-1.5 shrink-0 rounded-full" style={{ background: colorOf.get(s.machineId) ?? '#CBD5E1' }} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] text-ink">{s.items.map((i) => `${i.quantity > 1 ? `${i.quantity}× ` : ''}${i.productName}`).join(', ') || STATUS_LABEL[s.status] || s.status}</p>
-                    <p className="text-[12px] text-muted">
-                      {nameOf.get(s.machineId) ?? s.machineId} · {fmtTime(s.saleAt, tz)}
-                      {s.saleAt < todayAt ? `, ${fmtDay(ymdIn(s.saleAt, tz))}` : ''}
-                    </p>
-                  </div>
-                  <span className={`tabular text-[13px] font-semibold ${['PAID', 'PARTIALLY_PAID', 'PUSH_SUCCESS'].includes(s.status) ? 'text-ink' : 'text-muted'}`}>
-                    {['PAID', 'PARTIALLY_PAID', 'PUSH_SUCCESS'].includes(s.status) ? fmtUsd(Number(s.total)) : STATUS_LABEL[s.status] || s.status}
-                  </span>
-                </Link>
-              </li>
+    <LiveProvider enabled>
+      <div className="hb-page pb-page">
+        <div className="hb-bar vd-tabs">
+          <div className="hb-seg" role="tablist" aria-label="Vending">
+            {tabs.map((t) => (
+              <Link key={t} role="tab" href={go.tab(s, t)} aria-selected={s.tab === t && view !== 'machine'} aria-pressed={s.tab === t}>
+                {TABS[t]}
+              </Link>
             ))}
-          </ul>
-        </Card>
+          </div>
+          <span className="pb-sub" style={{ fontSize: '.85rem' }}>
+            {scope.length} {plural(scope.length, 'machine')}
+            {lastSyncAt ? ` · synced ${ago(lastSyncAt)}` : ''}
+            <LiveBadge />
+          </span>
+        </div>
+
+        {error ? (
+          <div className="pb-banner" role="alert">
+            {error}
+          </div>
+        ) : scope.length === 0 ? (
+          <div className="hb-card hb-empty" style={{ padding: '2rem' }}>
+            The vending app has no machines yet. The first sync with Haha starts about 20 seconds after the server boots.
+          </div>
+        ) : data ? (
+          view === 'machine' ? (
+            <Machine data={data as MachineData} s={s} seesSales={seesSales} canRecount={canRecount} tz={tz} />
+          ) : view === 'machines' ? (
+            <Machines data={data as MachinesData} s={s} seesSales={seesSales} tz={tz} />
+          ) : view === 'sales' ? (
+            <Sales data={data as SalesData | OrdersData} s={s} tz={tz} />
+          ) : view === 'stock' ? (
+            <Stock data={data as StockData} s={s} tz={tz} canRecount={canRecount} seesSales={seesSales} email={user.email} />
+          ) : view === 'alerts' ? (
+            <Alerts data={data as AlertsData} s={s} tz={tz} />
+          ) : (
+            <Overview data={data as OverviewData} s={s} seesSales={seesSales} tz={tz} />
+          )
+        ) : null}
+
+        <p className="pb-sub" style={{ marginTop: '.75rem', fontSize: '.85rem' }}>
+          Synced from Haha Vending every few minutes; shelf recounts are the only thing saved here.
+          {seesSales && ' Revenue is what customers paid, tax included, minus refunds, for paid orders.'} Times are {tz.replace('_', ' ')}.
+        </p>
       </div>
-    </div>
+    </LiveProvider>
   );
 }
-

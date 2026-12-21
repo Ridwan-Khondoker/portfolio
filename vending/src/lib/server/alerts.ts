@@ -199,8 +199,8 @@ export async function evaluateAlerts(now = new Date()): Promise<{ opened: number
   for (const n of toNotify) {
     const subject = n.resolved ? `Resolved: ${resolvedTitle(n.c)}` : `${n.c.severity === 'CRITICAL' ? 'Critical' : n.c.severity === 'WARNING' ? 'Warning' : 'Notice'}: ${n.c.title}`;
     const text = n.resolved
-      ? `${resolvedTitle(n.c)} (${fmtDateTime(now, settings.timeZone)}).\n\n${link('/alerts')}`
-      : `${n.c.detail ?? ''}\n\n${link(n.c.machineId ? `/machines/${encodeURIComponent(n.c.machineId)}` : '/alerts')}`;
+      ? `${resolvedTitle(n.c)} (${fmtDateTime(now, settings.timeZone)}).\n\n${link('/?tab=alerts')}`
+      : `${n.c.detail ?? ''}\n\n${link(n.c.machineId ? `/?machine=${encodeURIComponent(n.c.machineId)}` : '/?tab=alerts')}`;
     const r = await broadcast(settings, `[Vending] ${subject}`, text);
     if (!n.resolved && (r.sent.length || r.errors.length)) {
       await prisma.alert.update({ where: { id: n.id }, data: { notifiedAt: r.sent.length ? now : null, notifyError: r.errors.join('; ').slice(0, 500) || null } });

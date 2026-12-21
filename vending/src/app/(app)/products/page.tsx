@@ -17,8 +17,8 @@ const SORTS = { revenue: 'Revenue', units: 'Units', margin: 'Margin', name: 'Nam
 type Sort = keyof typeof SORTS;
 
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const user = await requirePageUser();
-  const canEdit = hasRole(user.role, 'EDITOR');
+  const user = await requirePageUser('ADMIN');
+  const canEdit = hasRole(user.role, 'ADMIN');
   const params = await searchParams;
   const settings = await loadSettings();
   const range = await parseRange(params, settings.timeZone, '30d');

@@ -11,7 +11,7 @@ import type { ActionResult } from '@/components/ui/ActionForm';
 /** Per-product restock level. Blank = use the default from Settings. */
 export async function setParAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
-    const user = await requireActionUser('EDITOR');
+    const user = await requireActionUser('ADMIN');
     const id = str(fd, 'productId');
     const raw = str(fd, 'par');
     if (raw && !/^\d{1,3}$/.test(raw)) throw new Error('Par must be a whole number from 0 to 999, or blank for the default.');

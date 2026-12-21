@@ -15,7 +15,7 @@ function cell(v: unknown): string {
 }
 
 export async function GET(req: Request): Promise<Response> {
-  const auth = await apiUser(req);
+  const auth = await apiUser(req, 'ADMIN'); // money: admins only
   if ('response' in auth) return auth.response;
   const { timeZone: tz } = await loadSettings();
   const url = new URL(req.url);

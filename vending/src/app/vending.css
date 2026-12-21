@@ -1,0 +1,860 @@
+/* The Vending page's styles, carried over verbatim from the vending page clone kit (the Happy To Deliver backend's
+   Analytics > Vending page): the Homebase theme (hb-*), the analytics table rules (pb-*) and the page's own (vd-*, vs-*,
+   and vm-* for the cooler). The only edits: segmented controls and steppers also style links, because here every tab
+   and filter is a URL; and a few additions at the end for this app's shell. */
+
+/* ---- homebase/theme ---- */
+    .hb-page,
+    .hb {
+        --hb-canvas: #f3f2f6;
+        --hb-surface: #ffffff;
+        --hb-ink: #2c2935;
+        --hb-muted: #605f56;
+        --hb-faint: #8b8996;
+        --hb-line: #e7e5ee;
+        --hb-primary: #8f55e5;
+        --hb-primary-deep: #4d0091;
+        --hb-primary-soft: #f1ecff;
+        --hb-primary-ink: #4d0091;
+        --hb-good-bg: #e6f4ea;
+        --hb-good-ink: #1e7a3c;
+        --hb-warn-bg: #fff4e5;
+        --hb-warn-ink: #a95c00;
+        --hb-bad-bg: #fdeaea;
+        --hb-bad-ink: #b91c1c;
+        --hb-radius-card: 16px;
+        --hb-radius-ctl: 12px;
+    }
+
+    .hb {
+        color: var(--hb-muted);
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+    }
+
+    .dark .hb-page,
+    .dark .hb {
+        --hb-canvas: #17151f;
+        --hb-surface: #201d2b;
+        --hb-ink: #f4f2f8;
+        --hb-muted: #b6b2c4;
+        --hb-faint: #8a8699;
+        --hb-line: #322e40;
+        --hb-primary: #a97cf0;
+        --hb-primary-soft: #2b2140;
+        --hb-primary-ink: #cbb2ff;
+        --hb-good-bg: #14301f;
+        --hb-good-ink: #6ee7a0;
+        --hb-warn-bg: #33260f;
+        --hb-warn-ink: #f0b862;
+        --hb-bad-bg: #3a1a1c;
+        --hb-bad-ink: #f28b8b;
+    }
+
+    /* The page canvas. Filament's page wrapper is white, and a white card on a
+       white page has nothing to sit on. */
+    .hb-page {
+        background: var(--hb-canvas);
+        margin: -1.5rem;
+        padding: 1.5rem;
+        min-height: calc(100vh - 4rem);
+    }
+
+    .hb-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        line-height: 1.35;
+        letter-spacing: -0.01em;
+        color: var(--hb-ink);
+    }
+
+    .hb-sub {
+        font-size: 0.875rem;
+        color: var(--hb-faint);
+        margin-top: 0.125rem;
+    }
+
+    .hb-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .hb-card {
+        background: var(--hb-surface);
+        border: 1px solid var(--hb-line);
+        border-radius: var(--hb-radius-card);
+        overflow: hidden;
+    }
+
+    .hb-card__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid var(--hb-line);
+        font-size: 0.9375rem;
+        font-weight: 700;
+        color: var(--hb-ink);
+    }
+
+    .hb-card__body { padding: 1.25rem; }
+
+    .hb-row {
+        display: flex;
+        align-items: center;
+        gap: 0.875rem;
+        padding: 0.875rem 1.25rem;
+        border-bottom: 1px solid var(--hb-line);
+    }
+
+    .hb-row:last-child { border-bottom: 0; }
+
+    .hb-empty {
+        padding: 3rem 1.25rem;
+        text-align: center;
+        font-size: 0.9375rem;
+        color: var(--hb-faint);
+    }
+
+    /* Tables. Roomier than the rest of the app on purpose — these are read
+       across, and 14px on a 60px row is what makes a roster scannable. */
+    .hb-table { width: 100%; border-collapse: collapse; }
+
+    .hb-table th {
+        text-align: left;
+        padding: 0.875rem 1.25rem;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        /* Title case, not caps: caps here read as shouting and Homebase's own
+           headers are sentence case. */
+        color: var(--hb-faint);
+        border-bottom: 1px solid var(--hb-line);
+        white-space: nowrap;
+    }
+
+    .hb-table td {
+        padding: 0.9375rem 1.25rem;
+        font-size: 0.875rem;
+        color: var(--hb-muted);
+        border-bottom: 1px solid var(--hb-line);
+        vertical-align: middle;
+    }
+
+    .hb-table tbody tr:last-child td { border-bottom: 0; }
+    .hb-table tbody tr:hover td { background: color-mix(in srgb, var(--hb-primary) 4%, transparent); }
+    .hb-table .hb-num { text-align: right; font-variant-numeric: tabular-nums; }
+    .hb-table .hb-strong { font-weight: 700; color: var(--hb-ink); }
+
+    .hb-table tfoot td {
+        background: var(--hb-canvas);
+        font-weight: 700;
+        color: var(--hb-ink);
+        border-bottom: 0;
+    }
+
+    .hb-name { font-size: 0.9375rem; font-weight: 700; color: var(--hb-ink); white-space: nowrap; }
+    .hb-meta { font-size: 0.8125rem; color: var(--hb-faint); }
+
+    /* Chip lists (a person's buildings, a row's issues) stay on one line and
+       scroll rather than stacking — a wrapped second chip doubled every row's
+       height and turned the roster into a page and a half of scrolling. */
+    .hb-chips { display: flex; flex-wrap: wrap; gap: 0.25rem; max-width: 20rem; }
+
+    .hb-avatar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 9999px;
+        background: var(--hb-primary-soft);
+        color: var(--hb-primary-ink);
+        font-size: 0.8125rem;
+        font-weight: 700;
+    }
+
+    .hb-badge {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 9999px;
+        padding: 0.25rem 0.625rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .hb-badge--good { background: var(--hb-good-bg); color: var(--hb-good-ink); }
+    .hb-badge--warn { background: var(--hb-warn-bg); color: var(--hb-warn-ink); }
+    .hb-badge--bad { background: var(--hb-bad-bg); color: var(--hb-bad-ink); }
+    .hb-badge--mute { background: var(--hb-canvas); color: var(--hb-faint); }
+    .hb-badge--soft { background: var(--hb-primary-soft); color: var(--hb-primary-ink); }
+
+    /* Controls */
+    .hb-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        height: 2.5rem;
+        padding: 0 1rem;
+        border-radius: var(--hb-radius-ctl);
+        border: 1px solid transparent;
+        background: var(--hb-primary);
+        color: #fff;
+        font-size: 0.875rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: filter 0.15s ease;
+    }
+
+    .hb-btn:hover { filter: brightness(1.06); }
+    .hb-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .hb-btn--ghost {
+        background: var(--hb-surface);
+        border-color: var(--hb-line);
+        color: var(--hb-ink);
+    }
+
+    .hb-btn--danger { background: var(--hb-bad-ink); }
+
+    /* Jump straight to a date instead of stepping there. */
+    .hb-datejump { font: inherit; font-size: 0.85rem; padding: 0.35rem 0.5rem; }
+
+    .hb-field {
+        height: 2.5rem;
+        padding: 0 0.875rem;
+        border-radius: var(--hb-radius-ctl);
+        border: 1px solid var(--hb-line);
+        background: var(--hb-surface);
+        color: var(--hb-ink);
+        font-size: 0.875rem;
+    }
+
+    .hb-field::placeholder { color: var(--hb-faint); }
+    .hb-field:focus { outline: 2px solid var(--hb-primary); outline-offset: -1px; }
+
+    /* Segmented control — grey track, white active pill, the way Day /
+       Pay period reads in Homebase. */
+    .hb-seg {
+        display: inline-flex;
+        padding: 0.1875rem;
+        border-radius: var(--hb-radius-ctl);
+        background: var(--hb-canvas);
+        border: 1px solid var(--hb-line);
+    }
+
+    .hb-seg :is(button, a) {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.375rem 0.875rem;
+        border-radius: 0.625rem;
+        font-size: 0.875rem;
+        font-weight: 700;
+        color: var(--hb-faint);
+        cursor: pointer;
+    }
+
+    .hb-seg :is(button, a)[aria-pressed='true'] {
+        background: var(--hb-surface);
+        color: var(--hb-ink);
+        box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+    }
+
+    .hb-stepper {
+        display: inline-flex;
+        border-radius: var(--hb-radius-ctl);
+        border: 1px solid var(--hb-line);
+        background: var(--hb-surface);
+        overflow: hidden;
+    }
+
+    .hb-stepper :is(button, a, span) {
+        width: 2.25rem;
+        height: 2.375rem;
+        color: var(--hb-faint);
+        font-size: 1rem;
+        cursor: pointer;
+    }
+
+    .hb-stepper :is(button, a, span):hover { background: var(--hb-canvas); color: var(--hb-ink); }
+    .hb-stepper :is(button, a, span) + button { border-left: 1px solid var(--hb-line); }
+
+    .hb-datepill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        height: 2.5rem;
+        padding: 0 0.875rem;
+        border-radius: var(--hb-radius-ctl);
+        border: 1px solid var(--hb-line);
+        background: var(--hb-surface);
+        font-size: 0.875rem;
+        font-weight: 700;
+        color: var(--hb-ink);
+    }
+
+    .hb-count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.25rem;
+        height: 1.25rem;
+        padding: 0 0.375rem;
+        border-radius: 9999px;
+        background: var(--hb-bad-ink);
+        color: #fff;
+        font-size: 0.6875rem;
+        font-weight: 700;
+    }
+
+    .hb-note { font-size: 0.8125rem; color: var(--hb-faint); }
+
+    /* Shift cards on the week grid.
+
+       Colour is keyed to the person, not the status, which is the thing that
+       makes the grid readable at a glance: one row, one colour, so a gap in
+       somebody's week is visible without reading a single word. Draft and
+       published are told apart by the dashed outline instead. */
+    .hb-shift {
+        display: block;
+        width: 100%;
+        margin-bottom: 0.25rem;
+        padding: 0.375rem 0.5rem;
+        border-radius: 0.5rem;
+        border-left: 3px solid;
+        font-size: 0.75rem;
+        font-weight: 700;
+        line-height: 1.3;
+        text-align: left;
+    }
+
+    .hb-shift__meta {
+        font-weight: 600;
+        font-size: 0.6875rem;
+        opacity: 0.8;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .hb-shift--clickable { cursor: pointer; }
+    .hb-shift--clickable:hover { filter: brightness(0.96); }
+
+    .hb-shift--c1 { background: #fdf1cd; border-color: #e0a600; color: #6b4e00; }
+    .hb-shift--c2 { background: #d3ece9; border-color: #2f9c8f; color: #14544c; }
+    .hb-shift--c3 { background: #e6dafb; border-color: #8f55e5; color: #4a2483; }
+    .hb-shift--c4 { background: #d9efdc; border-color: #43a047; color: #1e5c22; }
+    .hb-shift--c5 { background: #fddfe2; border-color: #e2606f; color: #7d2531; }
+    .hb-shift--c6 { background: #d9e6fb; border-color: #4a7fd4; color: #1f3f75; }
+
+    .dark .hb-shift--c1 { background: #3a2f10; color: #f3d98a; }
+    .dark .hb-shift--c2 { background: #123430; color: #8fd8d0; }
+    .dark .hb-shift--c3 { background: #2b1f45; color: #cbb2ff; }
+    .dark .hb-shift--c4 { background: #17331a; color: #a3ddaa; }
+    .dark .hb-shift--c5 { background: #3a1a20; color: #f0a8b1; }
+    .dark .hb-shift--c6 { background: #1a2740; color: #a8c4f0; }
+
+    /* A draft is a plan nobody has been told about yet. */
+    /* Leave is not a shift: no colour block, so it never reads as work. */
+    .hb-shift--leave {
+        background: var(--hb-warn-bg);
+        border: 1px solid transparent;
+        border-left: 3px solid var(--hb-warn-ink);
+        color: var(--hb-warn-ink);
+    }
+
+    .hb-shift--draft {
+        background: transparent;
+        border: 1px dashed var(--hb-line);
+        border-left: 3px dashed var(--hb-faint);
+        color: var(--hb-faint);
+    }
+
+    .hb-grid { width: 100%; border-collapse: collapse; }
+
+    .hb-grid th {
+        padding: 0.75rem 0.5rem;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        color: var(--hb-faint);
+        text-align: center;
+        border-bottom: 1px solid var(--hb-line);
+        border-left: 1px solid var(--hb-line);
+    }
+
+    .hb-grid th:first-child { text-align: left; padding-left: 1.25rem; border-left: 0; }
+
+    .hb-grid td {
+        padding: 0.375rem;
+        border-bottom: 1px solid var(--hb-line);
+        border-left: 1px solid var(--hb-line);
+        vertical-align: top;
+        height: 3.5rem;
+    }
+
+    .hb-grid td:first-child { border-left: 0; padding: 0.625rem 1.25rem; vertical-align: middle; }
+
+    .hb-grid__section td {
+        background: var(--hb-canvas);
+        font-size: 0.8125rem;
+        font-weight: 700;
+        color: var(--hb-ink);
+        height: auto;
+        padding: 0.5rem 1.25rem;
+    }
+
+    .hb-grid__today {
+        display: inline-block;
+        padding: 0.125rem 0.625rem;
+        border-radius: 9999px;
+        background: var(--hb-primary-soft);
+        color: var(--hb-primary-ink);
+    }
+
+    .hb-grid tfoot td {
+        background: var(--hb-canvas);
+        text-align: center;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--hb-ink);
+        height: auto;
+        border-bottom: 0;
+    }
+
+    /* Dashboard: a wide agenda beside a narrow rail of numbers, the shape
+       Homebase's Manager View uses. Collapses to one column on a laptop
+       half-screen rather than squeezing the rail to nothing. */
+    .hb-split {
+        display: grid;
+        gap: 1.25rem;
+        grid-template-columns: minmax(0, 2.4fr) minmax(15rem, 1fr);
+        align-items: start;
+    }
+
+    @media (max-width: 1100px) {
+        .hb-split { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    /* Today, in order, with the hour in the gutter and a rail beside it.
+
+       The rail is the thing that makes the day scannable: it runs red through
+       any hour holding a shift that has started with nothing on the clock. */
+    .hb-tl {
+        display: grid;
+        grid-template-columns: 3.25rem minmax(0, 1fr);
+        gap: 0 0.875rem;
+        padding: 0 1.25rem;
+    }
+
+    .hb-tl__hour {
+        padding: 1rem 0 0;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--hb-faint);
+        text-align: right;
+        white-space: nowrap;
+    }
+
+
+    .hb-tl__rows { display: flex; flex-direction: column; }
+
+    .hb-tl__row {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.875rem;
+        padding: 0.875rem 0.875rem;
+        margin: 0.25rem 0;
+        border-radius: 10px;
+        /* The person's state, as a bar down the left. Grey = not started. */
+        border-left: 5px solid var(--hb-line);
+    }
+
+    .hb-tl__row--good { border-left-color: var(--hb-good-ink); background: var(--hb-good-bg); }
+    .hb-tl__row--warn { border-left-color: var(--hb-warn-ink); background: var(--hb-warn-bg); }
+    .hb-tl__row--bad  { border-left-color: var(--hb-bad-ink);  background: var(--hb-bad-bg); }
+    .hb-tl__row--good .hb-avatar { background: var(--hb-good-ink); color: #fff; }
+    .hb-tl__row--warn .hb-avatar { background: var(--hb-warn-ink); color: #fff; }
+    .hb-tl__row--bad  .hb-avatar { background: var(--hb-bad-ink);  color: #fff; }
+
+    .hb-tl__title {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    /* The role dot, as in Homebase. Colour is the person's, so a face keeps
+       one colour across the dashboard and the schedule grid. */
+    .hb-dot {
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 9999px;
+        flex: none;
+    }
+
+    .hb-dot--c1 { background: #e0a600; }
+    .hb-dot--c2 { background: #2f9c8f; }
+    .hb-dot--c3 { background: #8f55e5; }
+    .hb-dot--c4 { background: #43a047; }
+    .hb-dot--c5 { background: #e2606f; }
+    .hb-dot--c6 { background: #4a7fd4; }
+
+    /* Today's numbers, above the agenda. */
+    .hb-daybar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2rem;
+        padding: 1.125rem 1.5rem;
+    }
+
+    .hb-daybar__date {
+        font-size: 1.375rem;
+        font-weight: 700;
+        color: var(--hb-ink);
+        letter-spacing: -0.01em;
+    }
+
+    .hb-daybar__value {
+        font-size: 1.125rem;
+        font-weight: 700;
+        color: var(--hb-ink);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* One number and what it counts, as a link to the screen that settles it. */
+    .hb-stat {
+        display: flex;
+        align-items: baseline;
+        gap: 0.625rem;
+        padding: 0.875rem 1.25rem;
+        border-bottom: 1px solid var(--hb-line);
+    }
+
+    .hb-stat:last-child { border-bottom: 0; }
+    .hb-stat:hover { background: var(--hb-canvas); }
+
+    .hb-stat__n {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--hb-ink);
+        font-variant-numeric: tabular-nums;
+        min-width: 2rem;
+    }
+
+    .hb-stat__n--flag { color: var(--hb-primary-ink); }
+
+    /* Gig board */
+    .hb-alert {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.875rem 1.25rem;
+        border-radius: var(--hb-radius-card);
+        background: var(--hb-bad-ink);
+        color: #fff;
+        font-size: 0.875rem;
+    }
+
+    /* One row per gig, in a single card — the same shape as the time-off
+       queue. As free-floating tiles it read as an alert rather than a list. */
+    .hb-gigrow {
+        display: grid;
+        grid-template-columns: 8rem minmax(0, 1fr) auto;
+        gap: 1.25rem;
+        align-items: start;
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid var(--hb-line);
+        border-left: 3px solid transparent;
+    }
+
+    .hb-gigrow:last-child { border-bottom: 0; }
+
+    /* The rail is the state, read before any of the words are. */
+    .hb-gigrow--open { border-left-color: var(--hb-good-ink); }
+    .hb-gigrow--bad { border-left-color: var(--hb-bad-ink); background: var(--hb-bad-bg); }
+    .hb-gigrow--allocated { border-left-color: var(--hb-primary); }
+    .hb-gigrow--taken { border-left-color: #4a7fd4; }
+
+    .hb-gigrow__when { text-align: left; }
+
+    .hb-gigrow__time {
+        font-size: 1.125rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: var(--hb-ink);
+        white-space: nowrap;
+    }
+
+    .hb-gigrow__body { min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+
+    .hb-gigrow__side {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.625rem;
+    }
+
+    .hb-gigrow__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+
+    .hb-gigrow__blocker {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.5rem 0.875rem;
+        border-radius: var(--hb-radius-ctl);
+        background: var(--hb-canvas);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--hb-faint);
+    }
+
+    .hb-quote {
+        margin-top: 0.25rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.5rem;
+        background: var(--hb-canvas);
+        font-size: 0.8125rem;
+        font-style: italic;
+        color: var(--hb-muted);
+    }
+
+    .hb-alert {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.875rem 1.25rem;
+        border-radius: var(--hb-radius-card);
+        background: var(--hb-bad-ink);
+        color: #fff;
+        font-size: 0.875rem;
+    }
+
+    @media (max-width: 860px) {
+        .hb-gigrow { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+        .hb-gigrow__side { align-items: flex-start; }
+        .hb-gigrow__actions { justify-content: flex-start; }
+    }
+
+    /* Filament's own buttons appear inside this page via mounted actions, and
+       they carry the *panel's* accent — Amber in Admin, Sky in Operations. On
+       a screen whose own buttons are purple that reads as two products
+       stitched together, so they are pulled into this palette for the length
+       of the page only. */
+    .hb .fi-btn {
+        border-radius: var(--hb-radius-ctl);
+        font-weight: 700;
+    }
+
+    .hb .fi-btn.fi-color-primary {
+        background-color: var(--hb-primary) !important;
+        color: #fff !important;
+    }
+
+    .hb .fi-btn.fi-color-primary:hover { filter: brightness(1.06); }
+
+    .hb .fi-btn.fi-color-danger {
+        background-color: var(--hb-bad-ink) !important;
+        color: #fff !important;
+    }
+
+    /* Modals opened from this page belong to it too. */
+    .fi-modal .fi-btn.fi-color-primary {
+        background-color: #8f55e5 !important;
+        color: #fff !important;
+    }
+
+    @media (max-width: 640px) {
+        .hb-page { margin: -1rem; padding: 1rem; }
+        .hb-title { font-size: 1.5rem; }
+    }
+
+/* ---- analytics/style ---- */
+        /* Substantive data in the muted ink (4.5:1), not the faint one. */
+        .pb-sub { color: var(--hb-muted); }
+        .pb-caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .pb-banner { border: 1px solid var(--hb-bad-ink); background: var(--hb-bad-bg); color: var(--hb-bad-ink); padding: .75rem 1rem; margin-bottom: 1rem; font-size: .9rem; border-radius: 10px; }
+        .pb-banner a { font-weight: 700; text-decoration: underline; color: inherit; }
+        /* Row labels are semantic headers, not visual ones. */
+        .hb-table tbody th[scope=row], .hb-table tfoot th[scope=row] { text-align: left; font-weight: 700; font-size: inherit; text-transform: none; letter-spacing: 0; color: var(--hb-ink); white-space: nowrap; }
+        /* The card scrolls sideways; the page never does. A flex child's
+           min-width is its content unless told otherwise. */
+        .hb-page, .pb-scroll { min-width: 0; }
+        .pb-scroll { position: relative; } /* absolutely-positioned sr-only text must clip with the card */
+        .pb-scroll { overflow-x: auto; max-width: 100%; }
+        .pb-table { width: 100%; table-layout: auto; }
+        .pb-table th, .pb-table td { padding-left: .9rem; padding-right: .9rem; }
+        .pb-table td.hb-num, .pb-table th.hb-num { white-space: nowrap; width: 1%; padding-left: .6rem; padding-right: .6rem; }
+        .pb-buildings { min-width: 11rem; }
+        /* The four "how it adds up" columns are off by default; the totals are the point. */
+        .pb-page:not(.pb-breakdown) .pb-detail { display: none; }
+        /* Payroll rows disclose their days: the name is the button, days sit indented and muted beneath. */
+        .pb-disclose { display: inline-flex; align-items: center; gap: .4rem; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+        .pb-disclose:focus-visible { outline: 2px solid var(--hb-primary); outline-offset: 2px; border-radius: 4px; }
+        .pb-disclose__chevron { width: 1em; color: var(--hb-muted); }
+        .pb-table tr.pb-day td { background: var(--hb-canvas); font-size: .9rem; }
+        .pb-day__label { padding-left: 2.5rem !important; white-space: nowrap; }
+        .pb-day__clock { margin-left: .5rem; font-variant-numeric: tabular-nums; }
+        /* Scheduled-vs-worked detail rides under its own figure instead of
+           costing the table another column (and a sideways scroll). */
+        /* Correct a punch without leaving the reconciliation. */
+        .pb-day__edit { margin-left: .5rem; font: inherit; font-size: .8rem; color: var(--hb-primary); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+        .pb-day__edit + .pb-day__edit { margin-left: .6rem; }
+        .pb-day__note { display: block; font-size: .76rem; line-height: 1.3; color: var(--hb-muted); font-variant-numeric: tabular-nums; }
+        .pb-toggle { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; cursor: pointer; }
+        .pb-range { display: inline-flex; align-items: center; gap: .4rem; }
+        .pb-range input { font: inherit; font-size: .85rem; padding: .35rem .5rem; }
+    
+
+/* ---- pages/vending ---- */
+        .vd-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+        .vd-tile { padding: .9rem 1rem; }
+        .vd-tile__value { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; margin: .15rem 0; }
+        .vd-two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+        @media (max-width: 900px) { .vd-two { grid-template-columns: 1fr; } }
+        .vd-section { padding: 1rem; margin-bottom: 1rem; }
+        .vd-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
+        .vd-chart { width: 100%; height: 200px; display: block; }
+        .vd-link { font: inherit; color: var(--hb-primary); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; font-weight: 700; }
+        .vd-link:hover { text-decoration: underline; }
+        .vd-thumb { width: 1.75rem; height: 1.75rem; object-fit: contain; border-radius: 4px; vertical-align: middle; margin-right: .4rem; background: var(--hb-canvas); }
+        .vd-items { list-style: none; margin: .4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem; }
+        .vd-tabs { margin-bottom: 1rem; position: sticky; top: calc(4rem + 1px); z-index: 20; background: color-mix(in srgb, var(--hb-canvas) 88%, transparent); backdrop-filter: blur(8px); padding: .5rem 0; }
+        .vd-tabs .hb-seg { overflow-x: auto; max-width: 100%; }
+        .vd-clickable { cursor: pointer; transition: box-shadow .15s, transform .15s; }
+        .vd-clickable:hover { box-shadow: 0 6px 20px rgb(0 0 0 / .08); transform: translateY(-1px); }
+        .vd-live { display: inline-flex; align-items: center; gap: .3rem; }
+        .vd-live::before { content: ''; width: .45rem; height: .45rem; border-radius: 50%; background: var(--hb-good-ink); animation: vd-pulse 2s infinite; }
+        @keyframes vd-pulse { 50% { opacity: .35; } }
+        @media (prefers-reduced-motion: reduce) { .vd-live::before { animation: none; } .vd-clickable:hover { transform: none; } }
+
+        /* Stock tab */
+        .vs-chips { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .25rem; margin-bottom: 1rem; scroll-snap-type: x proximity; }
+        .vs-chip { flex: none; scroll-snap-align: start; display: grid; grid-template-columns: auto 1fr; column-gap: .45rem; align-items: center; text-align: left; font: inherit; padding: .55rem .85rem; border-radius: var(--hb-radius-ctl); border: 1px solid var(--hb-line); background: var(--hb-surface); color: var(--hb-ink); cursor: pointer; }
+        .vs-chip:hover { border-color: var(--hb-primary); }
+        .vs-chip--on { border-color: var(--hb-primary); background: var(--hb-primary-soft); box-shadow: inset 0 0 0 1px var(--hb-primary); }
+        .vs-chip__name { font-weight: 700; font-size: .9rem; }
+        .vs-chip__meta { grid-column: 2; font-size: .75rem; color: var(--hb-muted); }
+        .vs-dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--hb-good-ink); }
+        .vs-dot--off { background: var(--hb-bad-ink); }
+        .vs-layout { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1rem; align-items: start; }
+        @media (max-width: 1100px) { .vs-layout { grid-template-columns: 1fr; } }
+        .vs-side { display: flex; flex-direction: column; gap: 0; position: sticky; top: 8rem; }
+        @media (max-width: 1100px) { .vs-side { position: static; } }
+        .vs-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+        .vs-small { font-size: .8rem; padding: .3rem .6rem; }
+        .vs-list { list-style: none; margin: .5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; max-height: 20rem; overflow-y: auto; }
+        .vs-list li { display: flex; align-items: center; gap: .5rem; font-size: .85rem; }
+        .vs-list__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .vs-pic { display: inline-flex; flex: none; width: 2rem; height: 2rem; border-radius: 6px; background: #fff; border: 1px solid var(--hb-line); align-items: center; justify-content: center; overflow: hidden; vertical-align: middle; margin-right: .5rem; }
+        .vs-list .vs-pic { margin-right: 0; }
+        .vs-pic img { width: 100%; height: 100%; object-fit: contain; }
+        .vs-sheet th[scope="row"] { white-space: nowrap; }
+        .vs-count { width: 5rem; text-align: right; font: inherit; padding: .3rem .45rem; border-radius: 8px; border: 1px solid var(--hb-primary); background: var(--hb-surface); color: var(--hb-ink); }
+
+        /* The cooler: the real Lux Life machine (public/images/vending), door and all. See vending/cooler. */
+        .vm-wrap { display: flex; flex-wrap: wrap; gap: 1.5rem 2rem; align-items: flex-start; }
+        .vm-machines { flex: 0 1 auto; max-width: 100%; display: flex; flex-wrap: wrap; gap: 1rem 7rem; padding-right: 6.5rem; box-sizing: border-box; }
+        .vm { margin: 0; flex: 0 1 20rem; width: 20rem; max-width: 100%; }
+        .vm-stage { position: relative; aspect-ratio: 567 / 1216; perspective: 2200px; perspective-origin: 50% 45%; isolation: isolate; }
+        .vm-body { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; pointer-events: none; filter: drop-shadow(0 18px 22px rgb(0 0 0 / .22)); }
+
+        /* Inside: positioned on the glass opening of the photo (px of the 567×1216 cutout). */
+        .vm-inside { position: absolute; left: 25.397%; top: 13.076%; width: 69.312%; height: 63.158%; z-index: 1; overflow: hidden;
+            display: flex; flex-direction: column; padding: 7% 3% 2%; gap: 0;
+            background:
+                linear-gradient(90deg, rgb(255 255 255 / .55) 0, rgb(255 255 255 / .12) 1.2%, transparent 3%, transparent 97%, rgb(255 255 255 / .12) 98.8%, rgb(255 255 255 / .55) 100%),
+                linear-gradient(180deg, #2a2d33 0%, #17191d 40%, #101114 100%);
+            box-shadow: inset 0 10px 18px -6px rgb(0 0 0 / .8); }
+        .vm-inside::before { content: ''; position: absolute; left: 4%; right: 4%; top: 1.6%; height: 1.2%; border-radius: 99px; background: #f4f7ff; box-shadow: 0 0 12px 3px rgb(220 232 255 / .65), 0 6px 30px 8px rgb(220 232 255 / .18); }
+        .vm-shelf { position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: flex-end; justify-content: center; gap: 4%; padding: 0 3% 6%; }
+        .vm-shelf::after { content: ''; position: absolute; left: -4%; right: -4%; bottom: 0; height: 7%; min-height: 5px; max-height: 9px;
+            background: linear-gradient(180deg, #9aa0aa 0%, #5d626b 35%, #2b2e34 100%); box-shadow: 0 4px 8px rgb(0 0 0 / .55); }
+        .vm-item { position: relative; flex: 1 1 0; min-width: 0; max-width: 28%; height: 84%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+        .vm-pack { width: 100%; aspect-ratio: 1; max-height: 100%; border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden;
+            box-shadow: 0 2px 6px rgb(0 0 0 / .45), inset 0 0 0 1px rgb(0 0 0 / .06); transition: opacity .3s, filter .3s; }
+        .vm-pack img { width: 88%; height: 88%; object-fit: contain; }
+        .vm-pack__initials { font-weight: 800; font-size: .8rem; color: #4d0091; }
+        .vm-item--none .vm-pack { background: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
+        .vm-item--empty .vm-pack { opacity: .35; filter: grayscale(1); }
+        .vm-item--off .vm-pack { opacity: .7; }
+
+        /* Stock badge: shown once the door is open. */
+        .vm-count { position: absolute; top: -.35rem; right: -.35rem; min-width: 1.25rem; height: 1.25rem; padding: 0 .3rem; border-radius: 99px; font-size: .68rem; font-weight: 800; line-height: 1.25rem; text-align: center; color: #fff;
+            box-shadow: 0 0 0 2px #15171b; opacity: 0; transform: scale(.6); transition: opacity .25s .35s, transform .25s .35s; }
+        .vm-item--ok .vm-count { background: #1e7a3c; }
+        .vm-item--low .vm-count { background: #c27100; }
+        .vm-item--empty .vm-count { background: #b91c1c; }
+        .vm-item--off .vm-count { background: #6b6b75; }
+        .vm-count__dot { position: absolute; top: -2px; left: -2px; width: .45rem; height: .45rem; border-radius: 50%; background: #a97cf0; box-shadow: 0 0 0 1.5px #15171b; }
+        .vm--open .vm-count { opacity: 1; transform: none; }
+        .vm-input { position: absolute; bottom: 2%; left: 50%; transform: translateX(-50%); width: max(2.6rem, 100%); text-align: center; font: inherit; font-size: .8rem; font-weight: 800; padding: .1rem .15rem; border-radius: 5px; border: 2px solid #a97cf0; background: #fff; color: #111; }
+        .vm-input::-webkit-inner-spin-button { display: none; }
+
+        /* The door: the photo's frame and handle, tinted glass, swinging open on its right hinge. */
+        .vm-door { position: absolute; left: 21.517%; top: 11.513%; width: 77.601%; height: 67.023%; z-index: 2; padding: 0; margin: 0; border: 0; background: none; cursor: pointer;
+            transform-origin: 100% 50%; transform-style: preserve-3d; transition: transform .9s cubic-bezier(.3, .7, .2, 1); }
+        .vm-door img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 1; }
+        .vm-glass { position: absolute; left: 5%; top: 2.33%; width: 89.32%; height: 94.23%;
+            background:
+                linear-gradient(112deg, rgb(255 255 255 / .16) 0%, rgb(255 255 255 / .06) 22%, transparent 32%, transparent 58%, rgb(255 255 255 / .07) 64%, transparent 74%),
+                rgb(14 22 30 / .38);
+            backdrop-filter: saturate(.85) brightness(.8); transition: background-color .4s; }
+        .vm-door:hover .vm-glass { background-color: rgb(14 22 30 / .22); }
+        .vm-door:focus-visible { outline: 3px solid var(--hb-primary, #7c3aed); outline-offset: 4px; border-radius: 4px; }
+        .vm--open .vm-door { transform: rotateY(108deg); }
+        .vm--open .vm-glass { background-color: rgb(40 48 58 / .5); }
+        .vm-hint { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); z-index: 3; white-space: nowrap; font-size: .72rem; font-weight: 700; letter-spacing: .04em; color: #fff; background: rgb(0 0 0 / .55); padding: .25rem .6rem; border-radius: 99px; pointer-events: none; transition: opacity .3s; }
+        .vm--open .vm-hint { opacity: 0; }
+        .vm--off .vm-inside::before { background: #555; box-shadow: none; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .vm-door { transition: opacity .2s; }
+            .vm--open .vm-door { transform: none; opacity: 0; pointer-events: none; }
+            .vm-count { transition: none; }
+        }
+
+        /* Beside the machine: what's in it, and the key. */
+        .vm-info { flex: 1 1 11rem; min-width: 0; display: flex; flex-direction: column; gap: .9rem; }
+        .vm-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .5rem; }
+        .vm-stat { border: 1px solid var(--hb-line, #e5e7eb); border-radius: 10px; padding: .55rem .7rem; }
+        .vm-stat b { display: block; font-size: 1.35rem; line-height: 1.15; }
+        .vm-stat span { font-size: .75rem; color: var(--hb-muted, #6b7280); }
+        .vm-legend { display: flex; flex-direction: column; gap: .35rem; font-size: .8rem; color: var(--hb-muted, #6b7280); margin: 0; }
+        .vm-legend span { display: inline-flex; align-items: center; gap: .45rem; }
+        .vm-key { width: .75rem; height: .75rem; border-radius: 50%; display: inline-block; }
+        .vm-key--ok { background: #1e7a3c; } .vm-key--low { background: #c27100; } .vm-key--empty { background: #b91c1c; } .vm-key--off { background: #6b6b75; } .vm-key--count { background: #a97cf0; }
+        @media (max-width: 640px) {
+            .vm-wrap, .vm-machines { width: 100%; }
+            .vm-machines { padding-right: 0; gap: 1rem; }
+            .vm { flex-basis: 70%; width: 70%; }
+            .vm-info { flex-basis: 100%; }
+            .vm-stats { grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); }
+        }
+        .vm-caption { text-align: center; font-size: .8rem; font-weight: 700; color: var(--hb-muted); margin-top: .4rem; }
+        [x-cloak] { display: none !important; }
+    
+
+/* ---- additions for this app ---- */
+.hb-seg :is(a) { text-decoration: none; white-space: nowrap; }
+.hb-stepper span[aria-disabled='true'] { display: inline-flex; align-items: center; justify-content: center; opacity: .4; cursor: default; }
+.hb-stepper a { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.vd-link { text-decoration: none; }
+a.hb-btn { text-decoration: none; }
+.vd-thumb { display: inline-block; }
+.vs-pic img, .vm-pack img { display: block; }
+.vd-toast { position: fixed; right: 1rem; bottom: 1rem; z-index: 50; max-width: 24rem; padding: .75rem 1rem; border-radius: 12px; font-size: .9rem; box-shadow: 0 10px 30px rgb(0 0 0 / .15); }
+.vd-toast--ok { background: var(--hb-good-bg); color: var(--hb-good-ink); border: 1px solid var(--hb-good-ink); }
+.vd-toast--bad { background: var(--hb-bad-bg); color: var(--hb-bad-ink); border: 1px solid var(--hb-bad-ink); }
+.vd-toast--warn { background: var(--hb-warn-bg); color: var(--hb-warn-ink); border: 1px solid var(--hb-warn-ink); }
+/* Phones: a long segmented control (the six date ranges) scrolls inside itself, and the Stock layout's single column
+   never grows past the screen (the kit's narrow-screen rule used a plain 1fr, whose minimum is its content). */
+.hb-bar > .hb-seg { max-width: 100%; overflow-x: auto; }
+@media (max-width: 1100px) { .vs-layout { grid-template-columns: minmax(0, 1fr); } }

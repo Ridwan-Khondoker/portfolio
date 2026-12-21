@@ -3,7 +3,7 @@ import { signOutAction } from '@/app/(app)/actions/session';
 import { ROLE_LABEL } from '@/lib/security/roles';
 import type { Role } from '@prisma/client';
 
-export function UserMenu({ email, name, role }: { email: string; name: string | null; role: Role }) {
+export function UserMenu({ email, name, role, admin = false }: { email: string; name: string | null; role: Role; admin?: boolean }) {
   const initials = (name || email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('');
   return (
     <details className="relative">
@@ -22,7 +22,24 @@ export function UserMenu({ email, name, role }: { email: string; name: string | 
           <p className="truncate text-sm font-semibold text-ink">{email}</p>
           <p className="text-xs text-muted">{ROLE_LABEL[role]}</p>
         </div>
-        <Link href="/account" className="mt-1 block rounded-lg px-2 py-2 text-sm hover:bg-line-soft">
+        <Link href="/" className="mt-1 block rounded-lg px-2 py-2 text-sm hover:bg-line-soft">
+          Vending
+        </Link>
+        {admin && (
+          <>
+            {/* On phones the admin links in the top bar are hidden: they live here instead. */}
+            <Link href="/products" className="block rounded-lg px-2 py-2 text-sm hover:bg-line-soft sm:hidden">
+              Products
+            </Link>
+            <Link href="/settings" className="block rounded-lg px-2 py-2 text-sm hover:bg-line-soft sm:hidden">
+              Settings
+            </Link>
+            <Link href="/users" className="block rounded-lg px-2 py-2 text-sm hover:bg-line-soft sm:hidden">
+              Users
+            </Link>
+          </>
+        )}
+        <Link href="/account" className="block rounded-lg px-2 py-2 text-sm hover:bg-line-soft">
           Account &amp; security
         </Link>
         <form action={signOutAction}>
