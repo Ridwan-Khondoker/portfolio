@@ -9,7 +9,9 @@ export function Card({ title, actions, children, className = '', note }: { title
           {actions}
         </div>
       )}
-      {children}
+      {/* The body is its own box, so a chart sized to fill its parent (h-full) fills the body, not the whole card
+          with its title and note, which would push the note out of the card when a grid row stretches it. */}
+      <div className="min-w-0">{children}</div>
       {note && <p className="mt-3 text-xs text-muted">{note}</p>}
     </section>
   );
