@@ -1,8 +1,10 @@
 // Screenshots every project with a URL (desktop + mobile) into src/assets/shots as WebP.
 // Usage: npm run capture              -> all projects
 //        npm run capture -- stax-army -> only the named slugs
-//        npm run capture -- --long    -> the long page captures the client cards scroll through
-//                                        (<slug>-desktop-long.webp, <slug>-mobile-long.webp), clients only
+//        npm run capture -- --long    -> the long page captures the preview cards scroll through
+//                                        (<slug>-desktop-long.webp, <slug>-mobile-long.webp): clients
+//                                        that already have a shot, and the projects in development
+//        npm run capture -- --long pouchhe-dao -> long captures of the named slugs only
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { readdir, readFile, mkdir } from 'node:fs/promises';
@@ -26,7 +28,19 @@ async function targets() {
     const d = JSON.parse(await readFile(path.join(clientsDir, f), 'utf8'));
     if (d.url) list.push({ slug: f.replace(/\.json$/, ''), url: d.url });
   }
-  if (long) return only.length ? list.filter((t) => only.includes(t.slug)) : list.filter((t) => existsSync(path.join(out, `${t.slug}-desktop.webp`)));
+  // long captures: clients that already have a shot (a client without one is left out on purpose)
+  // and every project in development
+  if (long) {
+    const building = [];
+    const buildingDir = path.join(root, 'src/content/building');
+    for (const f of await readdir(buildingDir)) {
+      const d = JSON.parse(await readFile(path.join(buildingDir, f), 'utf8'));
+      if (d.url) building.push({ slug: f.replace(/\.json$/, ''), url: d.url });
+    }
+    return only.length
+      ? [...list, ...building].filter((t) => only.includes(t.slug))
+      : [...list.filter((t) => existsSync(path.join(out, `${t.slug}-desktop.webp`))), ...building];
+  }
   const devDir = path.join(root, 'src/content/dev');
   for (const f of await readdir(devDir)) {
     const src = await readFile(path.join(devDir, f), 'utf8');
