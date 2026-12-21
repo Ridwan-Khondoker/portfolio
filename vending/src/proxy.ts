@@ -55,9 +55,10 @@ export async function proxy(req: NextRequest) {
     return withHeaders(res);
   }
 
-  // The HTD backend's read-only API authenticates by bearer token in the route handler; only GET is accepted.
+  // The HTD backend's API authenticates by bearer token in the route handler. GET only, except the shelf recount.
   if (kind === 'service') {
-    if (req.method !== 'GET') return deny(401, 'Authentication required');
+    const recount = req.method === 'POST' && pathname === '/api/htd/restocks';
+    if (req.method !== 'GET' && !recount) return deny(401, 'Authentication required');
     const res = NextResponse.next();
     res.headers.set('Cache-Control', 'no-store');
     return withHeaders(res);

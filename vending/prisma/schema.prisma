@@ -153,6 +153,7 @@ model Machine {
   sales    Sale[]
   restocks RestockRecord[]
   visits   RestockVisit[]
+  counts   StockCount[]
 }
 
 // Online/offline transitions as observed by the sync, for uptime and the status history.
@@ -277,8 +278,25 @@ model RestockVisit {
   userId    String?
   userEmail String?
   note      String?
+  counts    StockCount[]
 
   @@index([machineId, at])
+}
+
+// A shelf recount ("Recount this machine"): how many of a product were on the shelf after a visit. Until Haha records
+// a newer stock operation for the machine, the product's stock is this count minus the paid units sold since.
+model StockCount {
+  id        BigInt        @id @default(autoincrement())
+  machineId String
+  machine   Machine       @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  productId String
+  count     Int
+  countedAt DateTime      @default(now())
+  visitId   String?
+  visit     RestockVisit? @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  userEmail String?
+
+  @@index([machineId, productId, countedAt])
 }
 
 enum AlertSeverity {

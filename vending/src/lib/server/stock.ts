@@ -1,6 +1,8 @@
 // Stock per machine and product (summed over the product's slots), with par levels, recent sales velocity and a
 // suggested restock quantity. Haha's counts can be negative (sales against stock that was never recorded); we show
-// them as they are, treat them as empty for restocking, and flag them for a recount.
+// them as they are, treat them as empty for restocking, and flag them for a recount. A shelf recount made here
+// replaces Haha's count until Haha records a newer stock operation for that machine: stock = the count minus the paid
+// units sold since it was taken.
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { machineFilter, type MachineScope } from './scope';
@@ -20,6 +22,11 @@ export type StockItem = {
   cover: number | null;
   /** Units to bring to cover `coverDays` of sales, and at least par + 1. */
   suggest: number;
+  /** Where `stock` comes from: Haha's count, or a shelf recount made here (minus what sold since). */
+  source: 'haha' | 'count';
+  countedAt: Date | null;
+  /** Haha's own count, whatever `source` says. */
+  hahaStock: number;
 };
 
 export const VELOCITY_DAYS = 14;
@@ -40,19 +47,76 @@ export async function machineStock(defaultPar: number, coverDays = 7, machineId?
     ${machineFilter(machineId)}
     GROUP BY "machineId", "productId"`;
   const soldBy = new Map(sold.map((s) => [`${s.machineId}|${s.productId}`, s.units]));
+  const countBy = await recounts(machineId);
   const out = new Map<string, StockItem[]>();
   for (const r of rows) {
     const par = r.par ?? defaultPar;
     const daily = (soldBy.get(`${r.machineId}|${r.productId}`) ?? 0) / VELOCITY_DAYS;
-    const onHand = Math.max(0, r.stock);
+    const counted = countBy.get(`${r.machineId}|${r.productId}`);
+    const stock = counted ? counted.count - counted.sold : r.stock;
+    const onHand = Math.max(0, stock);
     const cover = daily > 0 && onHand > 0 ? onHand / daily : null;
     const target = Math.max(Math.ceil(daily * coverDays), par + 1);
-    const item: StockItem = { machineId: r.machineId, productId: r.productId, name: r.name, image: r.image, price: r.price, stock: r.stock, slots: r.slots, par, daily, cover, suggest: Math.max(0, target - onHand) };
+    const item: StockItem = {
+      machineId: r.machineId,
+      productId: r.productId,
+      name: r.name,
+      image: r.image,
+      price: r.price,
+      stock,
+      slots: r.slots,
+      par,
+      daily,
+      cover,
+      suggest: Math.max(0, target - onHand),
+      source: counted ? 'count' : 'haha',
+      countedAt: counted?.countedAt ?? null,
+      hahaStock: r.stock,
+    };
     const list = out.get(r.machineId) ?? [];
     list.push(item);
     out.set(r.machineId, list);
   }
   for (const list of out.values()) list.sort((a, b) => a.stock - a.par - (b.stock - b.par) || b.daily - a.daily || a.name.localeCompare(b.name));
+  return out;
+}
+
+/**
+ * The latest shelf recount per machine and product that is still current (no Haha stock operation on that machine
+ * since), with the paid units sold since it was taken.
+ */
+async function recounts(scope?: MachineScope): Promise<Map<string, { count: number; countedAt: Date; sold: number }>> {
+  const rows = await prisma.$queryRaw<{ machineId: string; productId: string; count: number; countedAt: Date; sold: number }[]>`
+    WITH latest AS (
+      SELECT DISTINCT ON (c."machineId", c."productId") c."machineId", c."productId", c."count", c."countedAt"
+      FROM "StockCount" c WHERE true ${machineFilter(scope, Prisma.sql`c."machineId"`)}
+      ORDER BY c."machineId", c."productId", c."countedAt" DESC
+    ), haha AS (
+      SELECT "machineId", MAX("at") AS at FROM "RestockRecord" GROUP BY "machineId"
+    )
+    SELECT l."machineId", l."productId", l."count", l."countedAt",
+      COALESCE((SELECT SUM(i."quantity") FROM "SaleItem" i
+        WHERE i."machineId" = l."machineId" AND i."productId" = l."productId" AND i."saleAt" >= l."countedAt" AND i."paid" = true AND i."isRefund" = false), 0)::int AS sold
+    FROM latest l LEFT JOIN haha h ON h."machineId" = l."machineId"
+    WHERE h.at IS NULL OR l."countedAt" > h.at`;
+  return new Map(rows.map((r) => [`${r.machineId}|${r.productId}`, r]));
+}
+
+export type ShelfSlot = { rack: string; row: number; col: number; productId: string | null; name: string | null; image: string | null };
+
+/** Each machine's planogram, slot by slot, for drawing the cooler (images are Haha's paths; map them for display). */
+export async function machineSlots(scope?: MachineScope): Promise<Map<string, ShelfSlot[]>> {
+  const rows = await prisma.$queryRaw<(ShelfSlot & { machineId: string })[]>`
+    SELECT s."machineId", s."rack", s."row", s."col", s."productId", COALESCE(p."name", s."productName") AS name, p."image"
+    FROM "Slot" s LEFT JOIN "Product" p ON p."id" = s."productId"
+    WHERE true ${machineFilter(scope, Prisma.sql`s."machineId"`)}
+    ORDER BY s."machineId", s."rack", s."row", s."col"`;
+  const out = new Map<string, ShelfSlot[]>();
+  for (const { machineId, ...slot } of rows) {
+    const list = out.get(machineId) ?? [];
+    list.push(slot);
+    out.set(machineId, list);
+  }
   return out;
 }
 
