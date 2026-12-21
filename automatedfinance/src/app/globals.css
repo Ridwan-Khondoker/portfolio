@@ -55,6 +55,10 @@
   --color-amber-ink: #1c1400;
   --color-brand: #f5a300;
 
+  /* Neon chart accents: slot 1 of the chart palette (gauge) and the heatmap's ramp hue (src/lib/palette.ts). */
+  --color-neon: #0aa3b6;
+  --color-heat: #7c3aed;
+
   /* Status (trend badges, alerts, record-type labels) */
   --color-signal: #047857;
   --color-signal-soft: #e8f6ef;
@@ -111,6 +115,9 @@
   --color-hero-line: rgba(0, 0, 0, 0.1);
   --color-hero-good: #047857;
   --color-hero-bad: #c81e1e;
+
+  --color-neon: #02b0c6;
+  --color-heat: #a782fe;
 
   --color-amber-strong: #facc15;
   --color-amber-soft: rgba(250, 204, 21, 0.1);

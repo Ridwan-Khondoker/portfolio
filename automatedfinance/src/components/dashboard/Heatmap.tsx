@@ -3,8 +3,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { fmtUsd } from '@/lib/format';
 
-/** Five steps of the ink colour over the card, so the same classes read correctly in both themes. */
-const SHADES = [8, 22, 40, 62, 88];
+/** Five steps of the neon violet over the card: pale to deep on light, dim to bright on dark (one hue, monotone). */
+const SHADES = [20, 38, 56, 76, 100];
 
 function level(v: number, breaks: number[]): number {
   if (v <= 0 || !breaks.length) return -1;
@@ -77,7 +77,7 @@ export function Heatmap({ months, labels, rows, breaks }: { months: string[]; la
                       style={
                         lv < 0
                           ? { boxShadow: 'inset 0 0 0 1px var(--color-line-soft)' }
-                          : { background: `color-mix(in oklab, var(--color-ink) ${SHADES[lv]}%, transparent)` }
+                          : { background: `color-mix(in oklab, var(--color-heat) ${SHADES[lv]}%, transparent)` }
                       }
                     >
                       <span className="sr-only">{value}</span>
@@ -96,7 +96,7 @@ export function Heatmap({ months, labels, rows, breaks }: { months: string[]; la
           <span
             key={s}
             className="h-3 w-5 rounded-[3px]"
-            style={{ background: `color-mix(in oklab, var(--color-ink) ${s}%, transparent)` }}
+            style={{ background: `color-mix(in oklab, var(--color-heat) ${s}%, transparent)` }}
             title={i === 0 ? `up to ${fmtUsd(breaks[0] ?? 0)}` : i < breaks.length ? `${fmtUsd(breaks[i - 1]!)} – ${fmtUsd(breaks[i]!)}` : `over ${fmtUsd(breaks[breaks.length - 1] ?? 0)}`}
           />
         ))}

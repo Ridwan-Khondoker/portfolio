@@ -1,16 +1,16 @@
-// Chart colours.
+// Chart colours: a neon set.
 //
-// Charts that only need one series are monochrome (ink, greys and a diagonal hatch), per the dashboard brief.
-// Charts that must tell several series apart (categories, businesses, actual vs budget, scenarios) keep the
-// categorical palette below, built from Happy To Deliver's hues and validated with the data-viz palette checks:
-//   light (on #FFFFFF): slots 1-5 amber, blue, green, purple, orange; 6-7 a deeper green and a lighter blue.
-//     worst adjacent CVD ΔE 8.0, normal-vision ΔE 22.7, every slot >= 3:1 on the surface.
-//   dark (on the glass card, #171718): the same hues stepped for the dark band (OKLCH L 0.48-0.70).
-//     worst adjacent CVD ΔE 10.1, normal-vision ΔE 22.4, every slot >= 3:1.
-// Colour follows the business or category, never its rank, and slots are never cycled.
+// Seven neon hues (cyan, orange, magenta, lime, violet, aqua, blue), each the most vivid colour its hue reaches at
+// the chosen lightness, ordered for the best colour-blind separation of neighbours. Validated with the data-viz
+// palette checks:
+//   light (on #FFFFFF): worst adjacent CVD ΔE 17.3, normal-vision ΔE 20.8, every slot >= 3:1 on the surface.
+//   dark (on the glass card, #171718): the same hues at OKLCH L 0.695; worst adjacent CVD ΔE 16.5,
+//     normal-vision ΔE 20.0, every slot >= 3:1.
+// Single-series charts use slot 1 (cyan). Colour follows the business or category, never its rank, and slots
+// are never cycled. In dark mode bars and slices carry a soft glow in their own colour.
 
-export const SERIES = ['#D97706', '#2563EB', '#0AA17A', '#7C3AED', '#EA580C', '#047554', '#3899E2'] as const;
-export const SERIES_DARK = ['#CC8408', '#4B8BF5', '#13AD82', '#A07FF6', '#F06C25', '#05795A', '#4FA2E2'] as const;
+export const SERIES = ['#0AA3B6', '#F66807', '#FF49C0', '#57A606', '#A47DFF', '#0BA88C', '#5791FF'] as const;
+export const SERIES_DARK = ['#02B0C6', '#FB6A03', '#FF43BF', '#60B604', '#A782FE', '#08B798', '#659AFE'] as const;
 
 /** "Shared / Unassigned" business: a neutral grey (deliberately not an identity colour). */
 export const NEUTRAL = '#6B6B6B';
@@ -31,8 +31,11 @@ export interface ChartColors {
   surface: string;
   /** Second line in a monochrome pair (revenue next to expenses). */
   second: string;
-  /** Bars in a single-series chart, before hover. */
+  /** Bars in a single-series chart (slot 1), and the same bars on hover. */
   bar: string;
+  barHover: string;
+  /** Neon glow around bars and slices: blur radius in px and the opacity of the glow colour. */
+  glow: { blur: number; alpha: number };
   /** Hatch stroke and the hatch's background. */
   hatch: string;
   hatchBg: string;
@@ -53,9 +56,11 @@ export const CHART_LIGHT: ChartColors = {
   grid: GRID,
   surface: SURFACE,
   second: '#8A8A86',
-  bar: '#8A8A86',
-  hatch: '#9A9A96',
-  hatchBg: '#F3F3F1',
+  bar: SERIES[0],
+  barHover: '#068090',
+  glow: { blur: 8, alpha: 0.4 },
+  hatch: SERIES[0],
+  hatchBg: '#E7F6F8',
   now: '#F5A300',
   tooltipBg: '#111111',
   tooltipInk: '#FFFFFF',
@@ -72,9 +77,11 @@ export const CHART_DARK: ChartColors = {
   grid: 'rgba(255,255,255,0.07)',
   surface: '#171718',
   second: '#8E8E8B',
-  bar: '#7C7C79',
-  hatch: '#6E6E6B',
-  hatchBg: '#202022',
+  bar: SERIES_DARK[0],
+  barHover: '#04D5EE',
+  glow: { blur: 14, alpha: 0.85 },
+  hatch: SERIES_DARK[0],
+  hatchBg: '#15292D',
   now: '#FACC15',
   tooltipBg: '#232325',
   tooltipInk: '#F2F2F0',
