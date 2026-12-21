@@ -228,9 +228,9 @@ export default async function ProjectionsPage() {
 
       <SectionTitle>24-month projection</SectionTitle>
       <Card>
-        <div className="max-h-[560px] overflow-auto">
+        <div tabIndex={0} role="region" aria-label="24-month projection table" className="max-h-[560px] overflow-auto rounded-[8px]">
           <table className="w-full min-w-[760px] text-[12.5px]">
-            <thead className="sticky top-0 bg-paper">
+            <thead className="sticky top-0 bg-paper-solid">
               <tr className="border-b border-line text-left text-body">
                 <th className="py-1.5 pr-2 font-semibold">#</th>
                 <th className="py-1.5 pr-2 font-semibold">Month</th>

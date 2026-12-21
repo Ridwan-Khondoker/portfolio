@@ -69,7 +69,7 @@ function theme(c: ChartColors) {
     position: 'bottom' as const,
     labels: { usePointStyle: true, pointStyle: 'rectRounded' as const, boxWidth: 10, boxHeight: 10, padding: 14, color: c.body },
   };
-  const moneyAxis = { ticks: { callback: (v: string | number) => compact(Number(v)), color: c.muted }, grid: { color: c.grid, lineWidth: 1 }, border: { display: false } };
+  const moneyAxis = { ticks: { callback: (v: string | number) => compact(Number(v)), color: c.muted, maxRotation: 0, autoSkipPadding: 12 }, grid: { color: c.grid, lineWidth: 1 }, border: { display: false } };
   const catAxis = { ticks: { color: c.muted, autoSkip: true, maxRotation: 0 }, grid: { display: false }, border: { color: c.grid } };
   return { tooltip, legend, moneyAxis, catAxis };
 }
@@ -303,6 +303,7 @@ export function TrendChart({
   return (
     <ChartBox height={height} label={`Monthly expenses and revenue, ${labels[0]} to ${labels[labels.length - 1]}`}>
       <Line
+        aria-hidden
         key={`${labels.join()}|${c.ink}`}
         plugins={plugins}
         options={options}
@@ -363,6 +364,7 @@ export function PeriodBars({
   return (
     <ChartBox height={height} label={label}>
       <Bar
+        aria-hidden
         key={c.ink}
         options={{
           maintainAspectRatio: false,
@@ -413,6 +415,7 @@ export function CategoryDonut({ slices }: { slices: { name: string; amount: numb
       <div className="mx-auto w-full max-w-[200px]">
         <ChartBox height={180} label="Expense breakdown by category">
           <Doughnut
+            aria-hidden
             options={{
               maintainAspectRatio: false,
               cutout: '66%',
@@ -462,6 +465,7 @@ export function HBarChart({ labels, values, label, height }: { labels: string[];
   return (
     <ChartBox height={h} label={label}>
       <Bar
+        aria-hidden
         key={c.ink}
         plugins={plugins}
         options={{
@@ -494,6 +498,7 @@ export function StackedChart({ labels, series, label }: { labels: string[]; seri
   return (
     <ChartBox label={label} height={300}>
       <Bar
+        aria-hidden
         key={c.ink}
         options={{
           maintainAspectRatio: false,
@@ -539,6 +544,7 @@ export function ClusteredChart({ labels, series, label }: { labels: (string | st
   return (
     <ChartBox label={label} height={260}>
       <Bar
+        aria-hidden
         key={c.ink}
         options={{
           maintainAspectRatio: false,
@@ -575,6 +581,7 @@ export function ProjectionChart({ labels, series, reference }: { labels: string[
   return (
     <ChartBox label="Projected monthly operating expenses by scenario" height={320}>
       <Line
+        aria-hidden
         key={c.ink}
         plugins={plugins}
         options={{

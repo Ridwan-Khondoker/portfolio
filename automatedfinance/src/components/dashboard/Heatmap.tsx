@@ -38,7 +38,7 @@ export function Heatmap({ months, labels, rows, breaks }: { months: string[]; la
 
   return (
     <div ref={box} className="relative" onPointerLeave={() => setTip(null)}>
-      <div ref={scroller} className="relative overflow-x-auto pb-1" onScroll={() => setTip(null)}>
+      <div ref={scroller} tabIndex={0} role="region" aria-label="Spend by category and month (scrolls sideways on small screens)" className="relative overflow-x-auto rounded-[8px] pb-1" onScroll={() => setTip(null)}>
         <table className="w-full min-w-[560px] border-separate border-spacing-[3px] text-[11.5px]">
           <caption className="sr-only">Spend by category and month</caption>
           <thead>

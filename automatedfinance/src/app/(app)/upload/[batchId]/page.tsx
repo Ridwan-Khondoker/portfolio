@@ -186,7 +186,7 @@ export default async function BatchPage({ params }: { params: Promise<{ batchId:
                       </div>
                       <div className="max-h-[360px] overflow-auto rounded-xl border border-line">
                         <table className="w-full text-[12px]">
-                          <thead className="sticky top-0 bg-kraft text-left text-body">
+                          <thead className="sticky top-0 bg-kraft-solid text-left text-body">
                             <tr>
                               <th className="px-2 py-1 font-semibold">Row</th>
                               <th className="px-2 py-1 font-semibold">Category</th>
@@ -263,7 +263,7 @@ export default async function BatchPage({ params }: { params: Promise<{ batchId:
             <Card title="Effect on counted totals by business and month" className="mt-3">
               <div className="max-h-[360px] overflow-auto">
                 <table className="w-full min-w-[560px] text-[12.5px]">
-                  <thead className="sticky top-0 bg-paper text-left text-body">
+                  <thead className="sticky top-0 bg-paper-solid text-left text-body">
                     <tr className="border-b border-line">
                       <th className="py-1.5 pr-2 font-semibold">Business</th>
                       <th className="py-1.5 pr-2 font-semibold">Month</th>
@@ -296,7 +296,7 @@ export default async function BatchPage({ params }: { params: Promise<{ batchId:
             <Card title="Row changes" className="mt-3" note={d.rows.length >= 2000 ? 'Showing the first 2,000 changes.' : undefined}>
               <div className="max-h-[420px] overflow-auto">
                 <table className="w-full min-w-[760px] text-[12.5px]">
-                  <thead className="sticky top-0 bg-paper text-left text-body">
+                  <thead className="sticky top-0 bg-paper-solid text-left text-body">
                     <tr className="border-b border-line">
                       <th className="py-1.5 pr-2 font-semibold">Change</th>
                       <th className="py-1.5 pr-2 font-semibold">Cell</th>

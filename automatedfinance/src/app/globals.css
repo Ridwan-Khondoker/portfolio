@@ -22,6 +22,7 @@
   --color-paper: #ffffff; /* card */
   --color-paper-solid: #ffffff; /* the card as an opaque colour (sticky cells) */
   --color-kraft: #f6f6f4; /* card, second tone / insets */
+  --color-kraft-solid: #f6f6f4;
   --color-pop: #ffffff; /* menus and popovers (always opaque) */
   --color-bar: rgba(237, 237, 235, 0.82); /* sticky top bar */
 
@@ -90,6 +91,7 @@
   --color-paper: rgba(255, 255, 255, 0.05);
   --color-paper-solid: #171718; /* the glass card over the canvas */
   --color-kraft: rgba(255, 255, 255, 0.03);
+  --color-kraft-solid: #1e1e1f; /* the inset over a glass card */
   --color-pop: #19191b;
   --color-bar: rgba(11, 11, 12, 0.78);
 
