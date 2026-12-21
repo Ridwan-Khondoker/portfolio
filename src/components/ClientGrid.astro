@@ -1,5 +1,6 @@
 ---
-import ClientCard from './ClientCard.astro';
+import SiteCards from './SiteCards.astro';
+import SiteCard from './SiteCard.astro';
 import { getClients, shot, host } from '../lib/data';
 import { clientTags } from '../lib/clients';
 
@@ -18,9 +19,9 @@ const listed = clients.filter((c) => !previewed.includes(c));
         <p class="lede">Websites, social media and ad campaigns — built, launched and run for reach and revenue.</p>
       </header>
     )}
-    <div class="grid">
-      {previewed.map((c) => <ClientCard client={c} />)}
-    </div>
+    <SiteCards>
+      {previewed.map((c) => <SiteCard id={c.id} name={c.data.name} url={c.data.url} scope={c.data.scope} tags={clientTags(c)} stack={c.data.stack} result={c.data.result} />)}
+    </SiteCards>
     {listed.length > 0 && (
       <div class="more">
         <h3 class="label">Also on the roster</h3>
@@ -43,17 +44,6 @@ const listed = clients.filter((c) => !previewed.includes(c));
 <style>
   .head { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: end; margin-bottom: clamp(40px, 6vh, 72px); }
   .head .lede { margin: 0; }
-  /* card outline: neutral grey like a showcase grid, violet on hover */
-  .roster { --edge: #2e2e33; --edge-hot: var(--violet); }
-  :global(html[data-theme='light']) .roster { --edge: #cfc8d8; --edge-hot: var(--accent); }
-  /* two wide previews a row; the second column sits lower */
-  .grid {
-    --stagger: clamp(40px, 6vw, 96px);
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: clamp(36px, 4vw, 64px) clamp(20px, 2.6vw, 40px);
-    padding-bottom: var(--stagger);
-  }
-  .grid > :global(:nth-child(2n)) { transform: translateY(var(--stagger)); }
-
   /* clients without a site preview: a plain ruled list */
   .more { margin-top: clamp(48px, 7vh, 88px); }
   .more .label { margin: 0 0 18px; }
@@ -65,8 +55,6 @@ const listed = clients.filter((c) => !previewed.includes(c));
   .more a { color: var(--accent-text); width: fit-content; }
 
   @media (max-width: 860px) {
-    .grid { grid-template-columns: 1fr; padding-bottom: 0; }
-    .grid > :global(:nth-child(2n)) { transform: none; }
     .head { grid-template-columns: 1fr; }
     .more ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .more li:nth-child(odd) { padding-left: 0; border-left: 0; }
@@ -77,13 +65,3 @@ const listed = clients.filter((c) => !previewed.includes(c));
     .more .name { grid-column: 1 / -1; }
   }
 </style>
-
-<script>
-  // A press scrolls the preview and a second press brings it back: the touch and keyboard path
-  // for what hovering does with a mouse.
-  document.querySelectorAll<HTMLButtonElement>('.roster [data-reveal]').forEach((b) => {
-    b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')));
-    // with a mouse the preview follows the pointer, so leaving the card always lets it go back
-    b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') b.setAttribute('aria-pressed', 'false'); });
-  });
-</script>

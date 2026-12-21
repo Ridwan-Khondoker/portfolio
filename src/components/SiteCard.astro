@@ -1,18 +1,28 @@
 ---
-import type { CollectionEntry } from 'astro:content';
 import { Image } from 'astro:assets';
 import { shot, host } from '../lib/data';
-import { clientTags } from '../lib/clients';
 
-interface Props { client: CollectionEntry<'clients'> }
-const { client } = Astro.props;
-const { name, url, scope, result, stack } = client.data;
+// A site preview: a browser window whose page scrolls through on hover, focus or tap, with the
+// phone view beside it. Used for clients and for projects in development.
+interface Props {
+  /** content id: the article's anchor and the screenshot slug */
+  id: string;
+  name: string;
+  url?: string;
+  scope: string;
+  /** corner-tab label */
+  tags?: string[];
+  stack?: string[];
+  result?: string;
+  /** shown beside the link, e.g. "In development" */
+  status?: string;
+}
+const { id, name, url, scope, tags = [], stack, result, status } = Astro.props;
 const domain = host(url);
-const tags = clientTags(client);
 
 // The long page capture when there is one, else the single-screen shot (shown still).
-const page = shot(client.id, 'desktop-long') ?? shot(client.id, 'desktop');
-const phone = shot(client.id, 'mobile-long') ?? shot(client.id, 'mobile');
+const page = shot(id, 'desktop-long') ?? shot(id, 'desktop');
+const phone = shot(id, 'mobile-long') ?? shot(id, 'mobile');
 // A page taller than its window scrolls through on hover, focus or tap.
 const scrolls = !!page && page.height / page.width > 1.2;
 // One pace for every card: about 2.4s per window-height of page, so long pages take longer.
@@ -20,7 +30,7 @@ const seconds = page ? Math.min(18, Math.max(5, Math.round((page.height / page.w
 const widths = (max: number, list: number[]) => [...new Set([...list.filter((w) => w < max), max])];
 const Face = scrolls ? 'button' : 'div';
 ---
-<article class="client" id={client.id}>
+<article class="client" id={id}>
   <div class="frame">
     <Face
       class="face"
@@ -52,7 +62,10 @@ const Face = scrolls ? 'button' : 'div';
     </div>
   </div>
   <div class="meta">
-    {domain ? <a href={url} target="_blank" rel="noopener">{domain} <span aria-hidden="true">↗</span></a> : <span class="pending">Link coming soon</span>}
+    <div class="row">
+      {domain ? <a href={url} target="_blank" rel="noopener">{domain} <span aria-hidden="true">↗</span></a> : <span class="pending">Link coming soon</span>}
+      {status && <span class="status"><i aria-hidden="true"></i>{status}</span>}
+    </div>
     <p>{scope}</p>
     {stack && <p class="stack">{stack.join(' · ')}</p>}
     {result && <p class="result">{result}</p>}
@@ -108,7 +121,7 @@ const Face = scrolls ? 'button' : 'div';
   .phone {
     position: absolute; right: 22px; bottom: 58px; height: 60%; aspect-ratio: 390 / 844; display: block;
     border: 5px solid #1c1526; border-radius: 20px; overflow: hidden; background: #1c1526;
-    box-shadow: 0 0 0 1px var(--violet), 0 18px 34px -14px rgba(0, 0, 0, .7);
+    box-shadow: 0 0 0 1px var(--edge-hot), 0 18px 34px -14px rgba(0, 0, 0, .7);
     transition: transform .7s var(--ease);
   }
   .phone .view { width: 100%; height: 100%; border-radius: 15px; }
@@ -135,8 +148,11 @@ const Face = scrolls ? 'button' : 'div';
   .tab h3 { font: 700 clamp(18px, 1.7vw, 26px)/1.1 var(--font-display); letter-spacing: -.01em; color: var(--gold-text); }
 
   .meta { display: grid; gap: 4px; padding-left: 4px; max-width: 60ch; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
   .meta a, .pending { font: 400 13px/1.4 var(--font-mono); color: var(--accent-text); width: fit-content; }
   .pending { color: var(--muted); }
+  .status { display: inline-flex; align-items: center; gap: 8px; font: 400 12px/1.4 var(--font-mono); color: var(--muted); }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
   .meta p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
   .meta .stack { font: 400 12px/1.5 var(--font-mono); }
   .meta .result { margin: 4px 0 0; font-size: 15px; color: var(--gold-text); }
