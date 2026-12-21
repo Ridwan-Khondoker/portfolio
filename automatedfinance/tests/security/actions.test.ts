@@ -32,6 +32,7 @@ function actionFiles(dir: string): string[] {
 const REQUIRED: Record<string, 'VIEWER' | 'EDITOR' | 'ADMIN'> = {
   'account/actions.ts': 'VIEWER',
   'actions/session.ts': 'VIEWER',
+  'actions/layout.ts': 'VIEWER',
   'transactions/actions.ts': 'EDITOR',
   'projections/actions.ts': 'EDITOR',
   'recurring/actions.ts': 'EDITOR',

@@ -6,6 +6,7 @@ import { parseFilters, filterQuery, type SearchParams } from '@/lib/server/filte
 import { loadAttention, type AttentionItem } from '@/lib/server/attention';
 import { loadPageMeta } from '@/lib/server/meta';
 import { resolveOrder } from '@/lib/dashboard/widgets';
+import { loadDashboardOrder } from '@/lib/server/dashboard-layout';
 import { computeDashboard, firstDataMonth, fyStartFor } from '@/lib/finance/dashboard';
 import { computeDashboardExtras } from '@/lib/finance/dashboard-extras';
 import { domainRows } from '@/lib/finance/recurring';
@@ -26,6 +27,7 @@ import { Heatmap } from '@/components/dashboard/Heatmap';
 import { KpiTile } from '@/components/dashboard/KpiTile';
 import { NeedsYou } from '@/components/dashboard/NeedsYou';
 import { Activity, DueSoon, EmptyLine, StatList, WidgetError, type ActivityItem, type DueItem } from '@/components/dashboard/Lists';
+import { CustomizeControls } from '@/components/dashboard/Customize';
 
 export const metadata = { title: 'Dashboard' };
 
@@ -97,13 +99,17 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const filters = parseFilters(params, { current, firstMonth, departments: ref.departments, categories });
   const editor = hasRole(user.role, 'EDITOR');
 
-  const [recurring, budgets, meta, attention, activity, order] = await Promise.all([
+  const [recurring, budgets, meta, attention, activity, layout] = await Promise.all([
     cachedRecurring(ref.departments),
     loadBudgets(),
     loadPageMeta(),
     safe('Needs you', loadAttention(user.role)),
     editor ? safe('Recent activity', loadActivity()) : Promise.resolve([] as ActivityItem[]),
-    Promise.resolve(resolveOrder(null, user.role)),
+    // A missing or unreadable saved layout falls back to the default arrangement.
+    loadDashboardOrder(user.userId, user.role).catch((err) => {
+      console.error('[dashboard] layout:', err instanceof Error ? err.message : err);
+      return { order: resolveOrder(null, user.role), saved: false };
+    }),
   ]);
   const d = computeDashboard({ rows, revenue: state.revenue, subscriptionsMonthly: recurring.totalMonthlyDec ?? ZERO, budgets, departments: ref.departments, filters, settings });
 
@@ -429,7 +435,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   ];
 
   return (
-    <DashboardState>
+    <DashboardState initialOrder={layout.order} defaultOrder={resolveOrder(null, user.role)}>
       {params.denied && (
         <div className="mb-4">
           <Alert tone="warn">Your role does not have access to that page.</Alert>
@@ -448,9 +454,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           note={`${monthLabel(d.months[0]!)} – ${monthLabel(d.months[d.months.length - 1]!)} (${d.monthCount} months)${
             filters.end > current ? ' · the range runs past the as-of month, so estimate and projected figures are included' : ''
           }`}
-        />
+        >
+          <CustomizeControls />
+        </DashboardFilters>
       </div>
-      <Bento widgets={widgets} order={order} />
+      <Bento widgets={widgets} />
     </DashboardState>
   );
 }

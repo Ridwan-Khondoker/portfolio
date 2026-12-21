@@ -42,6 +42,21 @@ model User {
   lastLoginAt   DateTime?
   sessions      Session[]
   recoveryCodes RecoveryCode[]
+  dashboardLayouts DashboardLayout[]
+}
+
+/// A person's own arrangement of a dashboard's widgets. Display preference only: it never changes what they may see.
+model DashboardLayout {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dashboard String
+  /// { "order": ["widget-id", ...] }, checked against the widget list on save and again on load.
+  layout    Json
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, dashboard])
+  @@map("dashboard_layouts")
 }
 
 model Session {
