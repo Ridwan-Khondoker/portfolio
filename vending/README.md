@@ -1,15 +1,17 @@
 # Vending
 
-Private, invite-only dashboard, analytics and alerts for the Lux Life smart vending machines on **Haha Vending**,
-served at **https://vending.ridwankhondoker.dev**. It is a web version of the Haha merchant app (machines, shelves and
+A public home page plus an invite-only dashboard, analytics and alerts for the Lux Life smart vending machines on
+**Haha Vending**, served at **https://vending.ridwankhondoker.dev**. It is a web version of the Haha merchant app (machines, shelves and
 stock, orders, products, restocks) plus what the app doesn't do: cross-machine analytics, restock pick lists, shelf
 recounts, and alerts by email or Slack.
 
-The page is one **Vending** screen with tabs (Today, Machines, Sales, Stock & restocks, Alerts) and a page per
+The home page (`/`) tells buildings and businesses what Lux Life does, shows a live, anonymised look inside the app and
+takes inquiries (see [Home page](#home-page)). The dashboard is at `/dashboard`: one **Vending** screen with tabs (Today, Machines, Sales, Stock & restocks, Alerts) and a page per
 machine, with the Lux Life cooler drawn from a photo whose door swings open onto the live shelves. It is the same page
 the Happy To Deliver backend shows under Analytics › Vending, ported from its clone kit: same layout, wording, colours
 (the Homebase theme) and rules. The CSS is carried over verbatim in `src/app/vending.css`; the page is
-`src/app/(app)/page.tsx` with its tabs in `src/components/vending/`. Every tab and filter is in the URL.
+`src/app/(app)/dashboard/page.tsx` with its tabs in `src/components/vending/`. Every tab and filter is in the URL, and
+old links (`/?tab=…`, `/machines/…`) redirect to the same view under `/dashboard`.
 
 > **This folder lives in a public repository.** It contains code only. Haha credentials, the webhook secret and all
 > sales data live in Railway variables and the database, never in git. Don't commit `.env` files or CSV exports.
@@ -39,10 +41,12 @@ most data events in batches about every two hours anyway.
 | Alert rules, daily summary, notifications | `src/lib/server/alerts.ts`, `src/lib/server/notify.ts` |
 | Stock, pick lists, uptime, analytics queries | `src/lib/server/stock.ts`, `uptime.ts`, `analytics.ts`, `orders.ts` |
 | Webhook receiver (HMAC-verified) | `src/app/api/webhooks/haha/route.ts` |
-| Pages | `src/app/(app)/` (signed in), `src/app/(public)/` (login, invite, reset) |
+| Pages | `src/app/(site)/` (home page), `src/app/(app)/` (dashboard and admin pages), `src/app/(public)/` (login, invite, reset) |
+| Home page, its live data and the contact form | `src/components/landing/`, `src/app/landing.css`, `src/lib/server/landing.ts`, `src/lib/server/leads.ts` |
+| Host businesses (who sees which machines) | `src/lib/server/access.ts`, `src/app/(app)/businesses/` |
 | Request guard, accounts, 2FA, audit log (shared with Automated Finance) | `src/proxy.ts`, `src/lib/security/`, `src/lib/server/accounts.ts` |
 
-Stack: Next.js 16, TypeScript, Tailwind 4, Prisma 6 + PostgreSQL, Chart.js.
+Stack: Next.js 16, TypeScript, Tailwind 4, Prisma 6 + PostgreSQL, Chart.js, GSAP + ScrollTrigger (home page only).
 
 ## What the Haha data looks like (and how the app copes)
 
@@ -67,10 +71,11 @@ Stack: Next.js 16, TypeScript, Tailwind 4, Prisma 6 + PostgreSQL, Chart.js.
 
 | Role | Can |
 |---|---|
-| Public (signed out) | The Vending page, read-only: machines as “Machine 1…5” (no building names, addresses, sticker numbers or notes), no people, no money; order counts, units sold and charts of them, stock, the cooler and alerts |
-| Viewer | The same with real names |
+| Public (signed out) | The home page, and the Vending page read-only: machines as “Machine 1…5” (no building names, addresses, sticker numbers or notes), no people, no money; order counts, units sold and charts of them, stock, the cooler and alerts |
+| Host business (a Viewer in a business) | Only that business's machines, with real names: orders, items, stock, the cooler and their alerts. No money, no other machines, no staff pages |
+| Viewer | Every machine with real names |
 | Editor | + shelf recounts (restockers), Sync now |
-| Admin | + money everywhere (prices, costs, revenue, totals, margins), CSV export, Products (par levels), Settings and Users |
+| Admin | + money everywhere (prices, costs, revenue, totals, margins), CSV export, Products (par levels), Settings, Users, Businesses and Leads |
 
 Money is removed on the server for everyone but admins, not hidden: every price, cost, revenue, total and margin field is
 stripped before rendering (`src/lib/server/strip.ts`), so no dollar amount reaches their browser, and best sellers rank
@@ -78,7 +83,30 @@ by units. The public view is anonymised on the server too (`src/lib/server/anony
 Haha id and addressed as M1…, people, notes and alert details are dropped, and machine names are replaced inside any
 text such as alert titles. It is cached for a minute per address. Pages and responses stay `noindex`.
 
+### Host businesses
+
+A **business** is a building or company hosting machines. On **Businesses** (admins), add one and set each machine's
+“Placed with”; then on **Users**, invite its people with that business chosen. They are always Viewers and see only
+its machines (the server filters every view by `visibleMachines`), never money, global alerts or staff pages, and they
+can't record recounts. A machine belongs to at most one business; unassigned machines are seen by staff only. Someone
+can be moved into or out of a business from Users.
+
 The app never changes anything in Haha (no prices, no device commands): it only reads. Shelf recounts are stored here.
+
+## Home page
+
+`/` is public and built for sharing (Open Graph card: `public/images/vending/og-card.png`). Motion is GSAP with
+ScrollTrigger: one load sequence, then on desktop the hero is pinned and scrubbed by scroll (the cooler door opens, the
+shelves fill with real product photos, the three steps of a purchase replace the headline); further down, the host
+cards rise once, the live numbers count up once and the dashboard preview tilts into place. With reduced motion
+nothing moves or pins and everything is shown as it ends up; on phones nothing is pinned.
+
+Its numbers come from the same views as the dashboard, through the same filters (no money, machines anonymised), at
+most once a minute (`src/lib/server/landing.ts`). The preview shows the best-stocked machine's real cooler.
+
+The contact form saves every inquiry to **Leads** (admins), then emails it (reply-to: the sender) to the list set on
+that page, or to every admin, once `RESEND_API_KEY` and `MAIL_FROM` are set. A hidden field catches bots, and each
+address may send 5 inquiries per 15 minutes (60 an hour in total).
 
 ## Happy To Deliver backend API
 
@@ -164,7 +192,7 @@ Railway project **vending** (workspace "Ridwan's Projects"), same shape as Autom
 | `PORT` | `8080` |
 | `HAHA_APP_KEY`, `HAHA_APP_SECRET` | from Haha support (merchant Lux Life) |
 | `HAHA_WEBHOOK_SECRET` | optional, see below |
-| `RESEND_API_KEY`, `MAIL_FROM` | optional, for email alerts and invite emails |
+| `RESEND_API_KEY`, `MAIL_FROM` | optional, for email alerts, invite emails and new-inquiry emails from the home page |
 | `IP_ALLOWLIST` | optional |
 | `STARTUP_INVITES` | optional: `email:ROLE,email:ROLE` invites issued at start (see below) |
 | `STARTUP_PASSWORD_RESET` | optional, emergency only: `email:<argon2id hash>` sets that password once at start (see `scripts/seed-admin.ts`); remove it afterwards |
