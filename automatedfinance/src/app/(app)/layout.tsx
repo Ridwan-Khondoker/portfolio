@@ -10,6 +10,9 @@ import { Nav, type NavItem } from '@/components/shell/Nav';
 import { UserMenu } from '@/components/shell/UserMenu';
 import { PageMeta } from '@/components/shell/StatusChips';
 import { MonotoneSwitch } from '@/components/shell/MonotoneSwitch';
+import { BackToTop } from '@/components/motion/BackToTop';
+import { ScrollProgress } from '@/components/motion/ScrollProgress';
+import { ScrollReveal } from '@/components/motion/ScrollReveal';
 import { Search } from '@/components/shell/Search';
 import { Notifications } from '@/components/shell/Notifications';
 import { PrimaryAction } from '@/components/shell/PrimaryAction';
@@ -77,11 +80,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Nav items={NAV} id="narrow" />
           </Suspense>
         </div>
+        <ScrollProgress />
       </header>
-      <main id="main" className="mx-auto max-w-[1480px] px-4 pt-6 pb-24 sm:px-6">
+      <main id="main" tabIndex={-1} className="mx-auto max-w-[1480px] px-4 pt-6 pb-24 outline-none sm:px-6">
         <PageMeta {...chips} />
         {children}
       </main>
+      <ScrollReveal />
+      <BackToTop />
       </ToastProvider>
     </MotionConfig>
   );

@@ -303,6 +303,18 @@ button {
   animation-delay: calc(140ms + var(--d, 0ms));
 }
 
+/* Sections on the other pages rise in as they reach the screen (src/components/motion/ScrollReveal.tsx). Only
+   sections that start below the fold are hidden, and only once the script has run. */
+[data-reveal='pending'] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+[data-reveal='in'] {
+  transition:
+    opacity 520ms var(--ease-standard) var(--reveal-delay, 0ms),
+    transform 640ms var(--ease-standard) var(--reveal-delay, 0ms);
+}
+
 /* "Live" ping: a ring of the dot's own colour that grows and fades (as-of date following today, overdue items,
    the latest point of the trend). The dot itself must be positioned (relative or absolute). */
 .ping::after {
@@ -342,7 +354,38 @@ button {
   animation: breathe 3.2s ease-in-out infinite;
 }
 
+/* The logo's bars rise once on load and bounce when the logo link is hovered or focused. */
+.mark-bar-in,
+.mark-bar {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.mark-bar-in {
+  animation: bar-rise 620ms var(--ease-overshoot) backwards;
+  animation-delay: calc(120ms + var(--b) * 70ms);
+}
+a:hover .mark-bar,
+a:focus-visible .mark-bar {
+  animation: bar-bounce 680ms var(--ease-standard);
+  animation-delay: calc(var(--b) * 60ms);
+}
+@keyframes bar-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes bar-bounce {
+  35% {
+    transform: scaleY(0.45);
+  }
+  70% {
+    transform: scaleY(1.12);
+  }
+}
+
 @media print {
+  [data-reveal],
+  [data-reveal] *,
   [data-bento] > * {
     opacity: 1 !important;
     transform: none !important;
