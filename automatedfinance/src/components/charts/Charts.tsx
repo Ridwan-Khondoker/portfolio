@@ -1,7 +1,8 @@
 'use client';
 
-// All dashboard/projection charts (Chart.js). Colours come from the active theme (src/lib/palette.ts):
-// single-series charts are monochrome (ink, grey, diagonal hatch); multi-series charts use the validated palette.
+// All dashboard/projection charts (Chart.js). Colours come from the active theme (src/lib/palette.ts): the main
+// trend stays monochrome (ink and grey); every other chart uses the validated neon palette, single-series charts in
+// slot 1, with a glow around bars and slices (strongest in dark mode).
 // Marks: thin bars (<= 24px) with 4px rounded data-ends, 2px lines, a hairline grid on one y-axis, a legend for
 // 2+ series, a tooltip on every mark in a small dark card, text always in text tokens.
 // Motion: lines draw left to right, bars grow from the baseline (30ms stagger); off for reduced motion.
@@ -210,6 +211,44 @@ function tipLabels(c: ChartColors): Plugin<'bar'> {
   };
 }
 
+function rgba(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1, 7), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+type Glowing = { draw: (ctx: CanvasRenderingContext2D) => void; active?: boolean; hidden?: boolean; skip?: boolean; options: { backgroundColor?: unknown } };
+
+/** Neon glow: each bar or slice is drawn with a soft shadow in its own colour (hatched bars glow in slot 1). */
+function glowPlugin(c: ChartColors): Plugin {
+  return {
+    id: 'neonGlow',
+    beforeDatasetDraw(chart, args) {
+      const els = args.meta.data as unknown as Glowing[];
+      if (!els.length || (args.meta.type !== 'bar' && args.meta.type !== 'doughnut')) return;
+      const ctx = chart.ctx;
+      const area = chart.chartArea;
+      ctx.save();
+      if (args.meta.type === 'bar') {
+        ctx.beginPath();
+        ctx.rect(area.left, area.top - 1, area.right - area.left, area.bottom - area.top + 2);
+        ctx.clip();
+      }
+      // Hovered slices last, so their glow sits on top (as Chart.js orders them).
+      for (const el of [...els.filter((e) => !e.active), ...els.filter((e) => e.active)]) {
+        if (el.hidden || el.skip) continue;
+        const bg = el.options.backgroundColor;
+        ctx.save();
+        ctx.shadowColor = rgba(typeof bg === 'string' && bg.startsWith('#') ? bg : c.bar, c.glow.alpha);
+        ctx.shadowBlur = c.glow.blur;
+        el.draw(ctx);
+        ctx.restore();
+      }
+      ctx.restore();
+      return false;
+    },
+  };
+}
+
 const hatchCache = new WeakMap<CanvasRenderingContext2D, Map<string, CanvasPattern>>();
 /** Diagonal hatch (45°) used for the resting bars of a single-series period chart. */
 function hatch(ctx: CanvasRenderingContext2D, c: ChartColors): CanvasPattern | string {
@@ -361,11 +400,13 @@ export function PeriodBars({
   const c = useChartColors();
   const animate = useAnimate();
   const t = theme(c);
+  const plugins = useMemo(() => [glowPlugin(c)], [c]);
   return (
     <ChartBox height={height} label={label}>
       <Bar
         aria-hidden
         key={c.ink}
+        plugins={plugins}
         options={{
           maintainAspectRatio: false,
           animation: animate ? BAR_ANIMATION : false,
@@ -388,8 +429,8 @@ export function PeriodBars({
             {
               label: valueLabel,
               data: values,
-              backgroundColor: (ctx: ScriptableContext<'bar'>) => (ctx.dataIndex === currentIndex ? c.ink : hatch(ctx.chart.ctx, c)),
-              hoverBackgroundColor: c.ink,
+              backgroundColor: (ctx: ScriptableContext<'bar'>) => (ctx.dataIndex === currentIndex ? c.bar : hatch(ctx.chart.ctx, c)),
+              hoverBackgroundColor: c.barHover,
               borderRadius: 4,
               borderSkipped: 'start',
               maxBarThickness: 24,
@@ -409,6 +450,7 @@ export function CategoryDonut({ slices }: { slices: { name: string; amount: numb
   const t = theme(c);
   const total = slices.reduce((a, s) => a + s.amount, 0);
   const colors = slices.map((s) => forTheme(s.color, c));
+  const plugins = useMemo(() => [glowPlugin(c)], [c]);
   return (
     <div className="@container">
     <div className="grid gap-4 @[520px]:grid-cols-[200px_minmax(0,1fr)] @[520px]:items-center @[520px]:gap-7">
@@ -416,6 +458,7 @@ export function CategoryDonut({ slices }: { slices: { name: string; amount: numb
         <ChartBox height={180} label="Expense breakdown by category">
           <Doughnut
             aria-hidden
+            plugins={plugins}
             options={{
               maintainAspectRatio: false,
               cutout: '66%',
@@ -451,7 +494,7 @@ export function CategoryDonut({ slices }: { slices: { name: string; amount: numb
   );
 }
 
-// ------------------------------------------------------------------ horizontal bars (single series, monochrome)
+// ------------------------------------------------------------------ horizontal bars (single series, slot 1)
 
 /** Long category names are shortened on the axis; the tooltip keeps the full name. */
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
@@ -460,7 +503,7 @@ export function HBarChart({ labels, values, label, height }: { labels: string[];
   const c = useChartColors();
   const animate = useAnimate();
   const t = theme(c);
-  const plugins = useMemo(() => [tipLabels(c)], [c]);
+  const plugins = useMemo(() => [tipLabels(c), glowPlugin(c)], [c]);
   const h = height ?? Math.max(160, labels.length * 32 + 30);
   return (
     <ChartBox height={h} label={label}>
@@ -476,7 +519,7 @@ export function HBarChart({ labels, values, label, height }: { labels: string[];
           scales: { x: { ...t.moneyAxis, beginAtZero: true }, y: { ...t.catAxis, ticks: { color: c.body, autoSkip: false, callback: (_v, i) => clip(labels[i] ?? '', 22) } } },
           plugins: { legend: { display: false }, tooltip: { ...t.tooltip, callbacks: { label: (ctx) => ` ${usd(ctx.parsed.x ?? 0, true)}` } } },
         }}
-        data={{ labels, datasets: [{ label, data: values, backgroundColor: c.bar, hoverBackgroundColor: c.ink, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 20 }] }}
+        data={{ labels, datasets: [{ label, data: values, backgroundColor: c.bar, hoverBackgroundColor: c.barHover, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 20 }] }}
       />
     </ChartBox>
   );
@@ -495,11 +538,13 @@ export function StackedChart({ labels, series, label }: { labels: string[]; seri
     });
     return top;
   });
+  const plugins = useMemo(() => [glowPlugin(c)], [c]);
   return (
     <ChartBox label={label} height={300}>
       <Bar
         aria-hidden
         key={c.ink}
+        plugins={plugins}
         options={{
           maintainAspectRatio: false,
           animation: animate ? BAR_ANIMATION : false,
@@ -541,11 +586,13 @@ export function ClusteredChart({ labels, series, label }: { labels: (string | st
   const c = useChartColors();
   const animate = useAnimate();
   const t = theme(c);
+  const plugins = useMemo(() => [glowPlugin(c)], [c]);
   return (
     <ChartBox label={label} height={260}>
       <Bar
         aria-hidden
         key={c.ink}
+        plugins={plugins}
         options={{
           maintainAspectRatio: false,
           animation: animate ? BAR_ANIMATION : false,

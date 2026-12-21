@@ -27,11 +27,12 @@ export function Gauge({ value, sentence }: { value: number | null; sentence: str
           {ticks.map((t, i) => (
             <line key={`b${i}`} {...t} stroke="var(--color-line)" strokeWidth={3.2} strokeLinecap="round" />
           ))}
+          <g className="[filter:drop-shadow(0_0_3px_color-mix(in_oklab,var(--color-neon)_45%,transparent))] dark:[filter:drop-shadow(0_0_5px_var(--color-neon))]">
           {ticks.slice(0, lit).map((t, i) => (
             <motion.line
               key={`l${i}`}
               {...t}
-              stroke="var(--color-ink)"
+              stroke="var(--color-neon)"
               strokeWidth={3.2}
               strokeLinecap="round"
               initial={{ opacity: 0 }}
@@ -39,6 +40,7 @@ export function Gauge({ value, sentence }: { value: number | null; sentence: str
               transition={ok ? { duration: 0.18, delay: 0.25 + i * 0.018 } : { duration: 0.15 }}
             />
           ))}
+          </g>
         </svg>
         <div className="absolute inset-x-0 bottom-0 text-center">
           <p className="tabular text-[30px] leading-none font-medium tracking-[-0.03em] text-ink">
