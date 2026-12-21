@@ -18,7 +18,14 @@ export async function sendEmail(to: string[], subject: string, text: string, rep
     body: JSON.stringify({ from: process.env.MAIL_FROM, to, subject, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
     signal: AbortSignal.timeout(15_000),
   });
-  if (!res.ok) throw new Error(`Email failed (${res.status})`);
+  if (!res.ok) {
+    // Resend explains itself ("The ridwankhondoker.dev domain is not verified…"): keep that, on one short line.
+    const why = await res
+      .json()
+      .then((b: { message?: unknown }) => (typeof b?.message === 'string' ? b.message : ''))
+      .catch(() => '');
+    throw new Error(`Email failed (${res.status})${why ? `: ${why.replace(/\s+/g, ' ').slice(0, 200)}` : ''}`);
+  }
 }
 
 export function chatWebhookUrl(settings: AppSettings): string | null {

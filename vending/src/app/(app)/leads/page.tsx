@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { ActionForm, Submit } from '@/components/ui/ActionForm';
 import { inputClass } from '@/components/ui/Field';
 import { PageHead } from '@/components/vend';
-import { saveLeadEmailsAction, setLeadHandledAction } from './actions';
+import { saveLeadEmailsAction, setLeadHandledAction, testLeadEmailAction } from './actions';
 
 export const metadata = { title: 'Leads' };
 
@@ -36,6 +36,11 @@ export default async function LeadsPage() {
           </div>
           <p className="text-[12px] text-muted">Now going to: {to.length ? to.join(', ') : 'nobody (add an admin or an address)'}</p>
         </ActionForm>
+        {mail && (
+          <ActionForm action={testLeadEmailAction} className="mt-3 border-t border-line pt-3">
+            <Submit variant="ghost">Send a test email</Submit>
+          </ActionForm>
+        )}
       </Card>
 
       <SectionTitle sub={`${leads.length} ${leads.length === 1 ? 'message' : 'messages'}`}>Inquiries</SectionTitle>

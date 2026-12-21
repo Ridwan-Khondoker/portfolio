@@ -6,6 +6,7 @@ import { addDays, startOfDay, ymdIn } from '@/lib/time';
 import { uptime } from '@/lib/server/uptime';
 import { currentConditions, evaluateAlerts } from '@/lib/server/alerts';
 import { DEFAULTS, productImageUrl } from '@/lib/server/settings';
+import { sendEmail } from '@/lib/server/notify';
 import { machineStock } from '@/lib/server/stock';
 import { resetDb } from './db';
 
@@ -57,6 +58,23 @@ describe('product image URLs', () => {
     expect(productImageUrl('/img/x.jpg?<script>')).toBe(`${base}/img/x.jpg?${encodeURIComponent('<script>')}`);
     expect(productImageUrl('https://example.com/x.png')).toBe('https://example.com/x.png');
     expect(productImageUrl(null)).toBeNull();
+  });
+});
+
+describe('sending email', () => {
+  it("passes on Resend's reason when a send is refused", async () => {
+    process.env.RESEND_API_KEY = 'test';
+    process.env.MAIL_FROM = 'Vending <vending@example.test>';
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ statusCode: 403, message: 'The example.test domain is not verified.\nAdd it first.' }), { status: 403 }));
+    try {
+      await expect(sendEmail(['a@example.test'], 'Hi', 'Body', 'lead@example.test')).rejects.toThrow('Email failed (403): The example.test domain is not verified. Add it first.');
+      const body = JSON.parse(String((fetchMock.mock.calls[0]![1] as RequestInit).body));
+      expect(body).toMatchObject({ from: 'Vending <vending@example.test>', to: ['a@example.test'], reply_to: 'lead@example.test' });
+    } finally {
+      fetchMock.mockRestore();
+      delete process.env.RESEND_API_KEY;
+      delete process.env.MAIL_FROM;
+    }
   });
 });
 
