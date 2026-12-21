@@ -147,6 +147,7 @@ Railway project **vending** (workspace "Ridwan's Projects"), same shape as Autom
 | `RESEND_API_KEY`, `MAIL_FROM` | optional, for email alerts and invite emails |
 | `IP_ALLOWLIST` | optional |
 | `STARTUP_INVITES` | optional: `email:ROLE,email:ROLE` invites issued at start (see below) |
+| `STARTUP_PASSWORD_RESET` | optional, emergency only: `email:<argon2id hash>` sets that password once at start (see `scripts/seed-admin.ts`); remove it afterwards |
 
 ### First start
 
