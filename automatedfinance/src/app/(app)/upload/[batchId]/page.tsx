@@ -333,7 +333,7 @@ export default async function BatchPage({ params }: { params: Promise<{ batchId:
       )}
 
       {pending && (
-        <div className="sticky bottom-3 mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-paper/95 p-3 shadow-[var(--shadow-card)] backdrop-blur">
+        <div className="sticky bottom-3 mt-5 flex flex-wrap items-center gap-3 rounded-[20px] border border-line bg-pop/95 p-3 shadow-[var(--shadow-pop)] backdrop-blur">
           <ActionForm action={commitAction} className="flex flex-wrap items-center gap-3">
             <input type="hidden" name="batchId" value={batch.id} />
             {errors.length > 0 && (

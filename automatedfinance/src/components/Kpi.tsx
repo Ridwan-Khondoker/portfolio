@@ -2,17 +2,8 @@ import type { ReactNode } from 'react';
 
 export type Accent = 'gold' | 'blue' | 'green' | 'purple' | 'orange' | 'red' | 'sky' | 'gray';
 
-// Tinted icon chip per tile, by type. Figures stay in ink for readability.
-const ACCENTS: Record<Accent, { bar: string; chip: string }> = {
-  gold: { bar: 'bg-gold', chip: 'bg-gold-soft text-gold' },
-  blue: { bar: 'bg-info', chip: 'bg-info-soft text-info' },
-  green: { bar: 'bg-signal', chip: 'bg-signal-soft text-signal' },
-  purple: { bar: 'bg-resident', chip: 'bg-resident-soft text-resident' },
-  orange: { bar: 'bg-provider', chip: 'bg-provider-soft text-provider' },
-  red: { bar: 'bg-danger', chip: 'bg-danger-soft text-danger' },
-  sky: { bar: 'bg-sky', chip: 'bg-sky-soft text-sky' },
-  gray: { bar: 'bg-line-strong', chip: 'bg-line-soft text-muted' },
-};
+// Monochrome tiles: the icon sits in a neutral chip and the figure stays in ink. `accent` is kept for call sites.
+const CHIP = 'bg-line-soft text-ink';
 
 const ICONS: Record<string, ReactNode> = {
   wallet: <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18v3M3 7.5V17a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H5.5A2.5 2.5 0 0 1 3 7.5zM16.5 13.5h1" />,
@@ -44,7 +35,7 @@ export function Kpi({
   tone,
   wide,
   href,
-  accent = 'gold',
+  accent: _accent,
   icon,
 }: {
   label: string;
@@ -56,27 +47,26 @@ export function Kpi({
   accent?: Accent;
   icon?: IconName;
 }) {
-  const a = ACCENTS[accent];
   const valueCls = tone === 'good' ? 'text-signal' : tone === 'bad' ? 'text-danger' : tone === 'muted' ? 'text-muted' : 'text-ink';
   const body = (
     <>
       <div className="flex items-center gap-2">
         {icon && (
-          <span aria-hidden className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${a.chip}`}>
+          <span aria-hidden className={`grid h-8 w-8 shrink-0 place-items-center rounded-[10px] ${CHIP}`}>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               {ICONS[icon]}
             </svg>
           </span>
         )}
-        <p className="text-[12.5px] leading-tight font-medium text-body">{label}</p>
+        <p className="text-[12px] leading-tight font-medium text-muted">{label}</p>
       </div>
-      <p className={`tabular mt-2 ${tone === 'text' ? 'text-[16px] leading-snug' : 'text-[22px] leading-tight sm:text-[23px]'} font-semibold tracking-[-0.01em] ${valueCls}`}>{value}</p>
+      <p className={`tabular mt-2.5 ${tone === 'text' ? 'text-[16px] leading-snug font-semibold' : 'text-[24px] leading-tight font-medium'} tracking-[-0.02em] ${valueCls}`}>{value}</p>
       {sub && <p className="mt-1 text-[11.5px] leading-snug text-muted">{sub}</p>}
     </>
   );
-  const cls = `relative block min-w-0 overflow-hidden rounded-xl border border-line bg-paper px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${wide ? 'sm:col-span-2' : ''}`;
+  const cls = `surface relative block min-w-0 overflow-hidden p-5 ${wide ? 'sm:col-span-2' : ''}`;
   return href ? (
-    <a href={href} className={`${cls} transition-shadow hover:shadow-[var(--shadow-card)]`}>
+    <a href={href} className={`${cls} lift`}>
       {body}
     </a>
   ) : (

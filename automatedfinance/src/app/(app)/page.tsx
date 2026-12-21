@@ -113,7 +113,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
       <div className="mt-6 grid gap-3 lg:grid-cols-3">
         <Card title="Monthly expenses vs revenue" className="lg:col-span-2" note={firstProjected >= 0 ? 'Dashed revenue = projected months (after the as-of month).' : undefined}>
-          <TrendChart months={d.series.map((s) => s.month)} labels={labels} expenses={d.series.map((s) => s.expenses)} revenue={d.series.map((s) => s.revenue)} firstProjected={firstProjected < 0 ? 9999 : firstProjected} height={440} />
+          <TrendChart labels={labels} expenses={d.series.map((s) => s.expenses)} revenue={d.series.map((s) => s.revenue)} firstProjected={firstProjected < 0 ? 9999 : firstProjected} height={440} />
         </Card>
         <Card title="Expense breakdown by category" note="The seven largest categories overall keep fixed colours; the rest are grouped as All other.">
           {slices.length ? <CategoryDonut slices={slices} /> : <p className="text-sm text-muted">No expenses in this range.</p>}

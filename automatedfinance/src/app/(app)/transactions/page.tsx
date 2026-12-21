@@ -90,7 +90,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         {query.includeUncounted ? ' (includes rows not counted in totals; the sum is only indicative)' : ''}
       </p>
 
-      <div className="mt-2 overflow-x-auto rounded-2xl border border-line">
+      <div className="surface mt-2 overflow-x-auto">
         <table className="w-full min-w-[1150px] text-[12.5px]">
           <thead className="bg-kraft/60 text-left text-body">
             <tr>

@@ -17,7 +17,7 @@ export function LinkResultForm({ action, children, className }: { action: FormAc
           <code className="min-w-0 flex-1 break-all text-[12px] text-ink">{link}</code>
           <button
             type="button"
-            className="rounded-md bg-ink px-2.5 py-1 text-[12px] font-semibold text-white"
+            className="press rounded-md bg-ink px-2.5 py-1 text-[12px] font-semibold text-on-ink"
             onClick={() => {
               navigator.clipboard?.writeText(link);
               setCopied(true);

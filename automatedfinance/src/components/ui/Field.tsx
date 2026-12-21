@@ -1,11 +1,11 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 
 export const inputClass =
-  'w-full rounded-lg border border-line bg-paper px-3 py-2 text-ink placeholder:text-muted/70 hover:border-line-strong focus:border-amber-strong focus:outline-none focus:ring-2 focus:ring-amber-ring disabled:bg-line-soft';
+  'w-full rounded-[12px] border border-line bg-paper px-3 py-2 text-ink placeholder:text-muted/70 hover:border-line-strong focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/15 disabled:bg-line-soft dark:[&>option]:bg-pop';
 
 export function Label({ children, htmlFor }: { children: ReactNode; htmlFor?: string }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1 block text-xs font-semibold text-body">
+    <label htmlFor={htmlFor} className="mb-1 block text-xs font-medium text-muted">
       {children}
     </label>
   );
@@ -46,10 +46,10 @@ export function Alert({ tone = 'danger', children }: { tone?: 'danger' | 'info' 
     danger: 'border-danger/30 bg-danger-soft text-danger',
     info: 'border-info/25 bg-info-soft text-info',
     success: 'border-signal/25 bg-signal-soft text-signal',
-    warn: 'border-amber-ring bg-amber-soft text-amber-ink',
+    warn: 'border-amber-ring bg-amber-soft text-ink',
   } as const;
   return (
-    <div role={tone === 'danger' ? 'alert' : 'status'} className={`rounded-lg border px-3 py-2 text-sm ${map[tone]}`}>
+    <div role={tone === 'danger' ? 'alert' : 'status'} className={`rounded-[12px] border px-3 py-2 text-sm ${map[tone]}`}>
       {children}
     </div>
   );

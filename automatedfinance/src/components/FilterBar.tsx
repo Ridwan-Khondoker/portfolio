@@ -39,7 +39,7 @@ export function FilterBar({
   }
 
   return (
-    <section aria-label="Filters" className="rounded-2xl border border-line bg-paper p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-4" aria-busy={pending}>
+    <section aria-label="Filters" className="surface p-3 sm:p-4" aria-busy={pending}>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(5,minmax(0,1fr))_auto] md:items-end">
         <div>
           <Label htmlFor="f-start">Start month</Label>
@@ -70,7 +70,7 @@ export function FilterBar({
         </Select>
         <button
           type="button"
-          className="col-span-2 justify-self-start rounded-lg px-2 py-2 text-[13px] font-semibold text-amber-strong hover:underline md:col-span-1"
+          className="press col-span-2 justify-self-start rounded-[12px] px-3 py-2 text-[13px] font-semibold text-ink hover:bg-line-soft md:col-span-1"
           onClick={() => startTransition(() => router.replace(path, { scroll: false }))}
         >
           Reset

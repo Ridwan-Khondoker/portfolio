@@ -7,6 +7,7 @@ import { Mark } from '@/components/Mark';
 import { Nav, type NavItem } from '@/components/shell/Nav';
 import { UserMenu } from '@/components/shell/UserMenu';
 import { StatusChips } from '@/components/shell/StatusChips';
+import { ThemeToggle } from '@/components/shell/ThemeToggle';
 
 function fmtDate(ymd: string) {
   return new Date(`${ymd}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -40,7 +41,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <>
       <meta name="csrf-token" content={user.csrfToken} />
-      <header className="sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur-md supports-[backdrop-filter]:bg-paper/80">
+      <header className="sticky top-0 z-20 border-b border-hairline bg-bar backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" className="flex min-w-0 items-center gap-2.5">
             <Mark size={28} />
@@ -50,6 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Link>
           <div className="flex items-center gap-2">
             <div className="hidden items-center gap-2 lg:flex">{chips}</div>
+            <ThemeToggle />
             <UserMenu email={user.email} name={user.name} role={user.role} />
           </div>
         </div>

@@ -1,8 +1,11 @@
 'use client';
 
-// All dashboard/projection charts. Chart.js with the validated HTD palette (src/lib/palette.ts):
-// thin bars (≤ 24px, 4px rounded data-end, square at the baseline), 2px lines, 2px surface gaps,
-// hairline solid grid, one y-axis, a legend for 2+ series, tooltips on every mark, text in ink tokens.
+// All dashboard/projection charts (Chart.js). Colours come from the active theme (src/lib/palette.ts):
+// single-series charts are monochrome (ink, grey, diagonal hatch); multi-series charts use the validated palette.
+// Marks: thin bars (<= 24px) with 4px rounded data-ends, 2px lines, a hairline grid on one y-axis, a legend for
+// 2+ series, a tooltip on every mark in a small dark card, text always in text tokens.
+// Motion: lines draw left to right, bars grow from the baseline (30ms stagger); off for reduced motion.
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import {
   ArcElement,
   BarElement,
@@ -14,147 +17,420 @@ import {
   LineElement,
   PointElement,
   Tooltip,
+  type Chart,
   type ChartOptions,
   type Plugin,
+  type ScriptableContext,
 } from 'chart.js';
 import { Bar, Doughnut, Line } from 'react-chartjs-2';
-import { BODY, FOLD, GRID, INK, MUTED, SERIES, SURFACE } from '@/lib/palette';
+import { useReducedMotion } from 'motion/react';
+import { useChartColors } from '@/lib/client/theme';
+import { forTheme, type ChartColors } from '@/lib/palette';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, LineElement, PointElement, ArcElement, Tooltip, Legend, Filler);
 ChartJS.defaults.font.family = 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 ChartJS.defaults.font.size = 12;
-ChartJS.defaults.color = BODY;
 
-const usd = (v: number, cents = false) =>
+const FONT = 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+export const usd = (v: number, cents = false) =>
   (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
-const compact = (v: number) => {
+export const compact = (v: number) => {
   const a = Math.abs(v);
   if (a >= 1_000_000) return `${v < 0 ? '−' : ''}$${(a / 1_000_000).toFixed(a >= 10_000_000 ? 0 : 1)}M`;
   if (a >= 10_000) return `${v < 0 ? '−' : ''}$${Math.round(a / 1000)}K`;
   return usd(v);
 };
 
-const tooltip = {
-  backgroundColor: INK,
-  titleColor: '#fff',
-  bodyColor: '#fff',
-  padding: 10,
-  cornerRadius: 8,
-  boxPadding: 4,
-  usePointStyle: true,
+/** Charts inside the drag preview render without animation. */
+export const StaticCharts = createContext(false);
+
+function useAnimate(): boolean {
+  const reduced = useReducedMotion();
+  const still = useContext(StaticCharts);
+  return !reduced && !still;
+}
+
+function theme(c: ChartColors) {
+  const tooltip = {
+    backgroundColor: c.tooltipBg,
+    titleColor: c.tooltipInk,
+    bodyColor: c.tooltipInk,
+    footerColor: c.tooltipInk,
+    borderColor: c.tooltipBorder,
+    borderWidth: 1,
+    padding: 10,
+    cornerRadius: 10,
+    boxPadding: 4,
+    usePointStyle: true,
+    titleFont: { weight: 600 as const },
+  };
+  const legend = {
+    position: 'bottom' as const,
+    labels: { usePointStyle: true, pointStyle: 'rectRounded' as const, boxWidth: 10, boxHeight: 10, padding: 14, color: c.body },
+  };
+  const moneyAxis = { ticks: { callback: (v: string | number) => compact(Number(v)), color: c.muted }, grid: { color: c.grid, lineWidth: 1 }, border: { display: false } };
+  const catAxis = { ticks: { color: c.muted, autoSkip: true, maxRotation: 0 }, grid: { display: false }, border: { color: c.grid } };
+  return { tooltip, legend, moneyAxis, catAxis };
+}
+
+const BAR_ANIMATION = {
+  duration: 520,
+  easing: 'easeOutQuart' as const,
+  delay: (ctx: { type: string; mode?: string; dataIndex: number }) => (ctx.type === 'data' && ctx.mode === 'default' ? ctx.dataIndex * 30 : 0),
 };
 
-const legend = {
-  position: 'bottom' as const,
-  labels: { usePointStyle: true, pointStyle: 'rectRounded' as const, boxWidth: 10, boxHeight: 10, padding: 14, color: BODY },
-};
+// ------------------------------------------------------------------ shared pieces
 
-const moneyAxis = { ticks: { callback: (v: string | number) => compact(Number(v)), color: MUTED }, grid: { color: GRID, lineWidth: 1 }, border: { display: false } };
-const catAxis = { ticks: { color: MUTED, autoSkip: true, maxRotation: 0 }, grid: { display: false }, border: { color: GRID } };
+/** Lines (and their area) are revealed left to right once, by clipping the dataset layer. */
+function revealPlugin(enabled: boolean, duration = 900) {
+  let start = 0;
+  let finished = !enabled;
+  let clipped = false;
+  const plugin: Plugin<'line'> = {
+    id: 'reveal',
+    beforeDatasetsDraw(chart) {
+      clipped = false;
+      if (finished) return;
+      if (!start) start = performance.now();
+      const t = Math.min(1, (performance.now() - start) / duration);
+      const p = 1 - Math.pow(1 - t, 3);
+      const { left, top, right, bottom } = chart.chartArea;
+      chart.ctx.save();
+      chart.ctx.beginPath();
+      chart.ctx.rect(left - 8, top - 16, (right - left + 72) * p, bottom - top + 24);
+      chart.ctx.clip();
+      clipped = true;
+      if (t < 1)
+        requestAnimationFrame(() => {
+          try {
+            if (chart.ctx) chart.draw();
+          } catch {
+            /* chart was destroyed mid-reveal */
+          }
+        });
+      else finished = true;
+    },
+    afterDatasetsDraw(chart) {
+      if (clipped) chart.ctx.restore();
+      clipped = false;
+    },
+  };
+  return { plugin, revealed: () => finished };
+}
 
-/** Value at the tip of horizontal bars (text tokens, never the series colour). */
-const tipLabels: Plugin<'bar'> = {
-  id: 'tipLabels',
-  afterDatasetsDraw(chart) {
-    const { ctx } = chart;
-    ctx.save();
-    ctx.font = '600 11.5px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    ctx.fillStyle = INK;
-    ctx.textBaseline = 'middle';
-    chart.getDatasetMeta(0).data.forEach((bar, i) => {
-      const v = chart.data.datasets[0]!.data[i] as number;
-      if (!v) return;
-      const { x, y } = bar.getProps(['x', 'y'], true) as { x: number; y: number };
-      const text = compact(v);
-      const w = ctx.measureText(text).width;
-      const room = chart.chartArea.right - x;
-      ctx.textAlign = room > w + 10 ? 'left' : 'right';
-      ctx.fillStyle = room > w + 10 ? INK : '#fff';
-      ctx.fillText(text, room > w + 10 ? x + 6 : x - 6, y);
-    });
-    ctx.restore();
-  },
-};
+/** A vertical line at the as-of month: the one accent in a chart. */
+function nowPlugin(index: number, c: ChartColors): Plugin<'line' | 'bar'> {
+  return {
+    id: 'now',
+    afterDatasetsDraw(chart) {
+      if (index < 0) return;
+      const x = chart.scales.x?.getPixelForValue(index);
+      if (x === undefined || Number.isNaN(x)) return;
+      const { top, bottom } = chart.chartArea;
+      const ctx = chart.ctx;
+      ctx.save();
+      ctx.strokeStyle = c.now;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, top + 14);
+      ctx.lineTo(x, bottom);
+      ctx.stroke();
+      ctx.font = `600 11px ${FONT}`;
+      ctx.fillStyle = c.ink;
+      ctx.textAlign = x > chart.chartArea.right - 40 ? 'right' : 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText('As of', x, top - 2);
+      ctx.restore();
+    },
+  };
+}
 
+/** Series names at the end of each line, nudged apart when they would collide. */
+function endLabels(c: ChartColors, revealed: () => boolean = () => true): Plugin<'line'> {
+  return {
+    id: 'endLabels',
+    afterDatasetsDraw(chart) {
+      if (!revealed()) return;
+      const ctx = chart.ctx;
+      const items = chart.data.datasets
+        .map((ds, i) => {
+          const meta = chart.getDatasetMeta(i);
+          if (meta.hidden) return null;
+          const pts = meta.data.filter((p) => !Number.isNaN((p as unknown as { y: number }).y));
+          const last = pts[pts.length - 1] as unknown as { x: number; y: number } | undefined;
+          return last ? { label: String(ds.label ?? ''), x: last.x, y: last.y } : null;
+        })
+        .filter((v): v is { label: string; x: number; y: number } => !!v)
+        .sort((a, b) => a.y - b.y);
+      for (let i = 1; i < items.length; i++) if (items[i]!.y - items[i - 1]!.y < 14) items[i]!.y = items[i - 1]!.y + 14;
+      ctx.save();
+      ctx.font = `600 11.5px ${FONT}`;
+      ctx.fillStyle = c.ink;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      for (const it of items) ctx.fillText(it.label, it.x + 8, it.y);
+      ctx.restore();
+    },
+  };
+}
+
+/** Value at the tip of horizontal bars, in a text token; inside the bar on a surface pill when there is no room. */
+function tipLabels(c: ChartColors): Plugin<'bar'> {
+  return {
+    id: 'tipLabels',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      ctx.save();
+      ctx.font = `600 11.5px ${FONT}`;
+      ctx.textBaseline = 'middle';
+      chart.getDatasetMeta(0).data.forEach((bar, i) => {
+        const v = chart.data.datasets[0]!.data[i] as number;
+        if (!v) return;
+        const { x, y } = bar.getProps(['x', 'y'], true) as { x: number; y: number };
+        const text = compact(v);
+        const w = ctx.measureText(text).width;
+        const room = chart.chartArea.right + 56 - x;
+        if (room > w + 10) {
+          ctx.textAlign = 'left';
+          ctx.fillStyle = c.ink;
+          ctx.fillText(text, x + 6, y);
+        } else {
+          ctx.fillStyle = c.surface;
+          ctx.beginPath();
+          ctx.roundRect(x - w - 14, y - 9, w + 10, 18, 6);
+          ctx.fill();
+          ctx.textAlign = 'right';
+          ctx.fillStyle = c.ink;
+          ctx.fillText(text, x - 9, y);
+        }
+      });
+      ctx.restore();
+    },
+  };
+}
+
+const hatchCache = new WeakMap<CanvasRenderingContext2D, Map<string, CanvasPattern>>();
+/** Diagonal hatch (45°) used for the resting bars of a single-series period chart. */
+function hatch(ctx: CanvasRenderingContext2D, c: ChartColors): CanvasPattern | string {
+  const key = `${c.hatch}|${c.hatchBg}`;
+  let byKey = hatchCache.get(ctx);
+  if (!byKey) hatchCache.set(ctx, (byKey = new Map()));
+  const hit = byKey.get(key);
+  if (hit) return hit;
+  const size = 8;
+  const tile = document.createElement('canvas');
+  tile.width = size;
+  tile.height = size;
+  const t = tile.getContext('2d');
+  if (!t) return c.bar;
+  t.fillStyle = c.hatchBg;
+  t.fillRect(0, 0, size, size);
+  t.strokeStyle = c.hatch;
+  t.lineWidth = 1.5;
+  t.beginPath();
+  t.moveTo(-2, size + 2);
+  t.lineTo(size + 2, -2);
+  t.moveTo(-2, 2);
+  t.lineTo(2, -2);
+  t.moveTo(size - 2, size + 2);
+  t.lineTo(size + 2, size - 2);
+  t.stroke();
+  const pattern = ctx.createPattern(tile, 'repeat');
+  if (!pattern) return c.bar;
+  byKey.set(key, pattern);
+  return pattern;
+}
+
+/** Fixed-height chart frame with a pulse placeholder until the canvas has drawn. */
 function ChartBox({ height = 300, label, children }: { height?: number; label: string; children: React.ReactNode }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   return (
     <div role="img" aria-label={label} className="relative w-full" style={{ height }}>
+      {!ready && <div aria-hidden className="skeleton absolute inset-0" />}
       {children}
     </div>
   );
 }
 
-// ------------------------------------------------------------------ 1. trend
+// ------------------------------------------------------------------ main trend: expenses vs revenue
 
-export function TrendChart({ months, labels, expenses, revenue, firstProjected, height = 300 }: { months: string[]; labels: string[]; expenses: number[]; revenue: number[]; firstProjected: number; height?: number }) {
+export function TrendChart({
+  labels,
+  expenses,
+  revenue,
+  firstProjected,
+  nowIndex = -1,
+  height = 300,
+}: {
+  labels: string[];
+  expenses: number[];
+  revenue: number[];
+  firstProjected: number;
+  nowIndex?: number;
+  height?: number;
+}) {
+  const c = useChartColors();
+  const animate = useAnimate();
+  const t = theme(c);
+  const plugins = useMemo(() => {
+    const reveal = revealPlugin(animate);
+    return [reveal.plugin, nowPlugin(nowIndex, c) as Plugin<'line'>, endLabels(c, reveal.revealed)];
+  }, [animate, nowIndex, c]);
   const options: ChartOptions<'line'> = {
     maintainAspectRatio: false,
+    animation: false,
+    layout: { padding: { right: 64, top: 16 } },
     interaction: { mode: 'index', intersect: false },
-    scales: { y: { ...moneyAxis, beginAtZero: true }, x: catAxis },
+    scales: { y: { ...t.moneyAxis, beginAtZero: true }, x: t.catAxis },
     plugins: {
-      legend,
+      legend: { display: false },
       tooltip: {
-        ...tooltip,
+        ...t.tooltip,
         callbacks: {
-          label: (c) => ` ${c.dataset.label}: ${usd(c.parsed.y ?? 0, true)}${c.datasetIndex === 1 && c.dataIndex >= firstProjected ? ' (projected)' : ''}`,
+          label: (ctx) => ` ${ctx.dataset.label}: ${usd(ctx.parsed.y ?? 0, true)}${ctx.datasetIndex === 1 && ctx.dataIndex >= firstProjected ? ' (projected)' : ''}`,
         },
       },
     },
-    elements: { line: { borderWidth: 2, tension: 0, borderCapStyle: 'round', borderJoinStyle: 'round' }, point: { radius: 4, hoverRadius: 6, borderWidth: 2, borderColor: SURFACE } },
+    elements: {
+      line: { borderWidth: 2, tension: 0.32, borderCapStyle: 'round', borderJoinStyle: 'round' },
+      point: { radius: 0, hoverRadius: 5, hitRadius: 12, borderWidth: 2, borderColor: c.surface },
+    },
   };
   return (
     <ChartBox height={height} label={`Monthly expenses and revenue, ${labels[0]} to ${labels[labels.length - 1]}`}>
       <Line
+        key={`${labels.join()}|${c.ink}`}
+        plugins={plugins}
         options={options}
         data={{
           labels,
           datasets: [
-            { label: 'Expenses', data: expenses, borderColor: SERIES[0], backgroundColor: SERIES[0], pointBackgroundColor: SERIES[0] },
+            {
+              label: 'Expenses',
+              data: expenses,
+              borderColor: c.ink,
+              backgroundColor: withAlpha(c.ink, 0.07),
+              pointBackgroundColor: c.ink,
+              fill: 'origin',
+            },
             {
               label: 'Revenue',
               data: revenue,
-              borderColor: SERIES[2],
-              backgroundColor: SERIES[2],
-              pointBackgroundColor: SERIES[2],
+              borderColor: c.second,
+              backgroundColor: c.second,
+              pointBackgroundColor: c.second,
               segment: { borderDash: (ctx) => (ctx.p1DataIndex >= firstProjected ? [6, 4] : undefined) },
             },
           ],
         }}
-        key={months.join()}
       />
     </ChartBox>
   );
 }
 
-// ------------------------------------------------------------------ 2. categories
+function withAlpha(hex: string, a: number): string {
+  if (!hex.startsWith('#') || hex.length !== 7) return hex;
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+// ------------------------------------------------------------------ bars by period (net profit by month)
+
+export function PeriodBars({
+  labels,
+  values,
+  currentIndex,
+  label,
+  valueLabel,
+  detail,
+  height = 240,
+}: {
+  labels: string[];
+  values: number[];
+  currentIndex: number;
+  label: string;
+  valueLabel: string;
+  detail?: (i: number) => string[];
+  height?: number;
+}) {
+  const c = useChartColors();
+  const animate = useAnimate();
+  const t = theme(c);
+  return (
+    <ChartBox height={height} label={label}>
+      <Bar
+        key={c.ink}
+        options={{
+          maintainAspectRatio: false,
+          animation: animate ? BAR_ANIMATION : false,
+          interaction: { mode: 'index', intersect: false },
+          scales: { x: t.catAxis, y: { ...t.moneyAxis } },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              ...t.tooltip,
+              callbacks: {
+                label: (ctx) => ` ${valueLabel}: ${usd(ctx.parsed.y ?? 0, true)}`,
+                afterLabel: (ctx) => (detail ? detail(ctx.dataIndex).map((l) => ` ${l}`) : []),
+              },
+            },
+          },
+        }}
+        data={{
+          labels,
+          datasets: [
+            {
+              label: valueLabel,
+              data: values,
+              backgroundColor: (ctx: ScriptableContext<'bar'>) => (ctx.dataIndex === currentIndex ? c.ink : hatch(ctx.chart.ctx, c)),
+              hoverBackgroundColor: c.ink,
+              borderRadius: 4,
+              borderSkipped: 'start',
+              maxBarThickness: 24,
+            },
+          ],
+        }}
+      />
+    </ChartBox>
+  );
+}
+
+// ------------------------------------------------------------------ categories
 
 export function CategoryDonut({ slices }: { slices: { name: string; amount: number; color: string }[] }) {
+  const c = useChartColors();
+  const animate = useAnimate();
+  const t = theme(c);
   const total = slices.reduce((a, s) => a + s.amount, 0);
+  const colors = slices.map((s) => forTheme(s.color, c));
   return (
     <div className="grid gap-4">
-      <div className="mx-auto w-full max-w-[220px]">
-      <ChartBox height={200} label="Expense breakdown by category">
-        <Doughnut
-          options={{
-            maintainAspectRatio: false,
-            cutout: '62%',
-            plugins: {
-              legend: { display: false },
-              tooltip: { ...tooltip, callbacks: { label: (c) => ` ${c.label}: ${usd(c.parsed, true)} (${total ? ((c.parsed / total) * 100).toFixed(1) : 0}%)` } },
-            },
-          }}
-          data={{ labels: slices.map((s) => s.name), datasets: [{ data: slices.map((s) => s.amount), backgroundColor: slices.map((s) => s.color), borderColor: SURFACE, borderWidth: 2, hoverOffset: 4 }] }}
-        />
-      </ChartBox>
+      <div className="mx-auto w-full max-w-[200px]">
+        <ChartBox height={180} label="Expense breakdown by category">
+          <Doughnut
+            options={{
+              maintainAspectRatio: false,
+              cutout: '66%',
+              animation: animate ? { duration: 700, easing: 'easeOutQuart', animateRotate: true } : false,
+              plugins: {
+                legend: { display: false },
+                tooltip: { ...t.tooltip, callbacks: { label: (ctx) => ` ${ctx.label}: ${usd(ctx.parsed, true)} (${total ? ((ctx.parsed / total) * 100).toFixed(1) : 0}%)` } },
+              },
+            }}
+            data={{ labels: slices.map((s) => s.name), datasets: [{ data: slices.map((s) => s.amount), backgroundColor: colors, borderColor: c.surface, borderWidth: 2, hoverOffset: 4 }] }}
+          />
+        </ChartBox>
       </div>
       <table className="w-full text-[12.5px]">
         <caption className="sr-only">Category totals</caption>
         <tbody>
-          {slices.map((s) => (
+          {slices.map((s, i) => (
             <tr key={s.name} className="border-b border-line-soft last:border-0">
               <td className="py-1 pr-3">
                 <span className="inline-flex items-start gap-2">
-                  <span aria-hidden className="mt-1 inline-block h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: s.color }} />
+                  <span aria-hidden className="mt-1 inline-block h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: colors[i] }} />
                   {s.name}
                 </span>
               </td>
@@ -168,30 +444,39 @@ export function CategoryDonut({ slices }: { slices: { name: string; amount: numb
   );
 }
 
-// ------------------------------------------------------------------ 3 & 5. horizontal bars (single series)
+// ------------------------------------------------------------------ horizontal bars (single series, monochrome)
 
 export function HBarChart({ labels, values, label, height }: { labels: string[]; values: number[]; label: string; height?: number }) {
-  const h = height ?? Math.max(160, labels.length * 34 + 30);
+  const c = useChartColors();
+  const animate = useAnimate();
+  const t = theme(c);
+  const plugins = useMemo(() => [tipLabels(c)], [c]);
+  const h = height ?? Math.max(160, labels.length * 32 + 30);
   return (
     <ChartBox height={h} label={label}>
       <Bar
-        plugins={[tipLabels]}
+        key={c.ink}
+        plugins={plugins}
         options={{
           indexAxis: 'y',
           maintainAspectRatio: false,
+          animation: animate ? BAR_ANIMATION : false,
           layout: { padding: { right: 56 } },
-          scales: { x: { ...moneyAxis, beginAtZero: true }, y: { ...catAxis, ticks: { color: BODY, autoSkip: false } } },
-          plugins: { legend: { display: false }, tooltip: { ...tooltip, callbacks: { label: (c) => ` ${usd(c.parsed.x ?? 0, true)}` } } },
+          scales: { x: { ...t.moneyAxis, beginAtZero: true }, y: { ...t.catAxis, ticks: { color: c.body, autoSkip: false } } },
+          plugins: { legend: { display: false }, tooltip: { ...t.tooltip, callbacks: { label: (ctx) => ` ${usd(ctx.parsed.x ?? 0, true)}` } } },
         }}
-        data={{ labels, datasets: [{ label, data: values, backgroundColor: SERIES[0], borderRadius: 4, borderSkipped: 'start', maxBarThickness: 22 }] }}
+        data={{ labels, datasets: [{ label, data: values, backgroundColor: c.bar, hoverBackgroundColor: c.ink, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 20 }] }}
       />
     </ChartBox>
   );
 }
 
-// ------------------------------------------------------------------ 4. stacked by business
+// ------------------------------------------------------------------ stacked by business
 
 export function StackedChart({ labels, series, label }: { labels: string[]; series: { name: string; color: string; values: number[] }[]; label: string }) {
+  const c = useChartColors();
+  const animate = useAnimate();
+  const t = theme(c);
   const topIdx = labels.map((_, i) => {
     let top = -1;
     series.forEach((s, j) => {
@@ -200,19 +485,21 @@ export function StackedChart({ labels, series, label }: { labels: string[]; seri
     return top;
   });
   return (
-    <ChartBox label={label} height={320}>
+    <ChartBox label={label} height={300}>
       <Bar
+        key={c.ink}
         options={{
           maintainAspectRatio: false,
+          animation: animate ? BAR_ANIMATION : false,
           interaction: { mode: 'index', intersect: false },
-          scales: { x: { ...catAxis, stacked: true }, y: { ...moneyAxis, stacked: true, beginAtZero: true } },
+          scales: { x: { ...t.catAxis, stacked: true }, y: { ...t.moneyAxis, stacked: true, beginAtZero: true } },
           plugins: {
-            legend,
+            legend: t.legend,
             tooltip: {
-              ...tooltip,
+              ...t.tooltip,
               filter: (item) => (item.parsed.y ?? 0) !== 0,
               callbacks: {
-                label: (c) => ` ${c.dataset.label}: ${usd(c.parsed.y ?? 0, true)}`,
+                label: (ctx) => ` ${ctx.dataset.label}: ${usd(ctx.parsed.y ?? 0, true)}`,
                 footer: (items) => `Total: ${usd(items.reduce((a, i) => a + (i.parsed.y ?? 0), 0), true)}`,
               },
             },
@@ -223,8 +510,8 @@ export function StackedChart({ labels, series, label }: { labels: string[]; seri
           datasets: series.map((s, j) => ({
             label: s.name,
             data: s.values,
-            backgroundColor: s.color,
-            borderColor: SURFACE,
+            backgroundColor: forTheme(s.color, c),
+            borderColor: c.surface,
             borderWidth: { top: 2, bottom: 0, left: 0, right: 0 },
             borderSkipped: 'start' as const,
             borderRadius: (ctx: { dataIndex: number }) => (topIdx[ctx.dataIndex] === j ? { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 } : 0),
@@ -236,21 +523,35 @@ export function StackedChart({ labels, series, label }: { labels: string[]; seri
   );
 }
 
-// ------------------------------------------------------------------ 6. clustered columns (actual vs budget)
+// ------------------------------------------------------------------ clustered columns (actual vs budget)
 
 export function ClusteredChart({ labels, series, label }: { labels: (string | string[])[]; series: { name: string; color: string; values: number[] }[]; label: string }) {
+  const c = useChartColors();
+  const animate = useAnimate();
+  const t = theme(c);
   return (
-    <ChartBox label={label} height={300}>
+    <ChartBox label={label} height={260}>
       <Bar
+        key={c.ink}
         options={{
           maintainAspectRatio: false,
+          animation: animate ? BAR_ANIMATION : false,
           interaction: { mode: 'index', intersect: false },
-          scales: { x: { ...catAxis, ticks: { ...catAxis.ticks, autoSkip: false } }, y: { ...moneyAxis, beginAtZero: true } },
-          plugins: { legend, tooltip: { ...tooltip, callbacks: { label: (c) => ` ${c.dataset.label}: ${usd(c.parsed.y ?? 0, true)}` } } },
+          scales: { x: { ...t.catAxis, ticks: { ...t.catAxis.ticks, autoSkip: false } }, y: { ...t.moneyAxis, beginAtZero: true } },
+          plugins: { legend: t.legend, tooltip: { ...t.tooltip, callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${usd(ctx.parsed.y ?? 0, true)}` } } },
         }}
         data={{
           labels,
-          datasets: series.map((s) => ({ label: s.name, data: s.values, backgroundColor: s.color, borderRadius: 4, borderSkipped: 'start' as const, maxBarThickness: 24, categoryPercentage: 0.6, barPercentage: 0.9 })),
+          datasets: series.map((s) => ({
+            label: s.name,
+            data: s.values,
+            backgroundColor: forTheme(s.color, c),
+            borderRadius: 4,
+            borderSkipped: 'start' as const,
+            maxBarThickness: 24,
+            categoryPercentage: 0.6,
+            barPercentage: 0.9,
+          })),
         }}
       />
     </ChartBox>
@@ -260,21 +561,31 @@ export function ClusteredChart({ labels, series, label }: { labels: (string | st
 // ------------------------------------------------------------------ projections
 
 export function ProjectionChart({ labels, series, reference }: { labels: string[]; series: { name: string; color: string; values: number[] }[]; reference: { name: string; values: number[] } }) {
+  const c = useChartColors();
+  const animate = useAnimate();
+  const t = theme(c);
+  const plugins = useMemo(() => [revealPlugin(animate).plugin], [animate]);
   return (
     <ChartBox label="Projected monthly operating expenses by scenario" height={320}>
       <Line
+        key={c.ink}
+        plugins={plugins}
         options={{
           maintainAspectRatio: false,
+          animation: false,
           interaction: { mode: 'index', intersect: false },
-          scales: { y: { ...moneyAxis }, x: catAxis },
-          plugins: { legend, tooltip: { ...tooltip, callbacks: { label: (c) => ` ${c.dataset.label}: ${usd(c.parsed.y ?? 0, true)}` } } },
-          elements: { line: { borderWidth: 2, tension: 0 }, point: { radius: 0, hoverRadius: 5, borderWidth: 2, borderColor: SURFACE } },
+          scales: { y: { ...t.moneyAxis }, x: t.catAxis },
+          plugins: { legend: t.legend, tooltip: { ...t.tooltip, callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${usd(ctx.parsed.y ?? 0, true)}` } } },
+          elements: { line: { borderWidth: 2, tension: 0 }, point: { radius: 0, hoverRadius: 5, hitRadius: 10, borderWidth: 2, borderColor: c.surface } },
         }}
         data={{
           labels,
           datasets: [
-            ...series.map((s) => ({ label: s.name, data: s.values, borderColor: s.color, backgroundColor: s.color, pointBackgroundColor: s.color })),
-            { label: reference.name, data: reference.values, borderColor: MUTED, backgroundColor: MUTED, borderDash: [6, 4], borderWidth: 1.5, pointBackgroundColor: MUTED },
+            ...series.map((s) => {
+              const col = forTheme(s.color, c);
+              return { label: s.name, data: s.values, borderColor: col, backgroundColor: col, pointBackgroundColor: col };
+            }),
+            { label: reference.name, data: reference.values, borderColor: c.muted, backgroundColor: c.muted, borderDash: [6, 4], borderWidth: 1.5, pointBackgroundColor: c.muted },
           ],
         }}
       />
@@ -282,4 +593,4 @@ export function ProjectionChart({ labels, series, reference }: { labels: string[
   );
 }
 
-export { FOLD };
+export type { Chart };

@@ -4,53 +4,134 @@
 @import '@fontsource/inter/600.css';
 @import '@fontsource/inter/700.css';
 
-/* Modern neutral UI (cool greys, white cards) with Happy To Deliver yellow as the brand accent. */
+/* Dark theme is one class on <html> (set from the af_theme cookie, toggled in the top bar). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Monochrome UI with one accent (Happy To Deliver yellow). Every colour below is a role token; the dark theme
+ * redefines the same names in `.dark`, so components never branch on the theme.
+ * Text tokens are checked at >= 4.5:1 on the card surfaces of both themes.
+ */
 @theme {
-  /* One plain, highly readable typeface everywhere (headings, body and figures). */
   --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
 
-  --color-paper: #ffffff;
-  --color-canvas: #f6f7f9;
-  --color-kraft: #f8fafc;
-  --color-ink: #0f172a;
-  --color-body: #334155;
-  --color-muted: #64748b;
-  --color-line: #e5e7eb;
-  --color-line-soft: #f1f5f9;
-  --color-line-strong: #cbd5e1;
+  /* Surfaces */
+  --color-canvas: #ededeb; /* page */
+  --color-paper: #ffffff; /* card */
+  --color-kraft: #f6f6f4; /* card, second tone / insets */
+  --color-pop: #ffffff; /* menus and popovers (always opaque) */
+  --color-bar: rgba(237, 237, 235, 0.82); /* sticky top bar */
 
-  /* Brand: HTD yellow for the logo, active tab and primary actions; amber-700 for accessible text links. */
+  /* Text */
+  --color-ink: #111111;
+  --color-body: #333333;
+  --color-muted: #6b6b6b;
+  --color-on-ink: #ffffff; /* text on an ink fill (active pill, primary button) */
+
+  /* Lines */
+  --color-hairline: rgba(0, 0, 0, 0.06);
+  --color-line: rgba(0, 0, 0, 0.09);
+  --color-line-soft: rgba(0, 0, 0, 0.05);
+  --color-line-strong: rgba(0, 0, 0, 0.2);
+
+  /* The anchor tile: one per row, the inverse of the page */
+  --color-hero: #111111;
+  --color-hero-ink: #ffffff;
+  --color-hero-muted: rgba(255, 255, 255, 0.64);
+  --color-hero-line: rgba(255, 255, 255, 0.12);
+
+  /* Accent: HTD yellow for the logo, the "now" marker and highlights. amber-strong is the text-safe step. */
   --color-amber: #facc15;
   --color-amber-hover: #eab308;
-  --color-amber-strong: #b45309;
-  --color-amber-soft: #fef9c3;
-  --color-amber-ring: #fde68a;
+  --color-amber-strong: #8a5a00;
+  --color-amber-soft: #fdf6d3;
+  --color-amber-ring: #f1d77a;
   --color-amber-ink: #1c1400;
   --color-brand: #f5a300;
 
+  /* Status (trend badges, alerts, record-type labels) */
   --color-signal: #047857;
-  --color-signal-soft: #ecfdf5;
-  --color-info: #2563eb;
-  --color-info-soft: #eff6ff;
-  --color-resident: #7c3aed;
-  --color-resident-soft: #f5f3ff;
-  --color-provider: #ea580c;
-  --color-provider-soft: #fff7ed;
-  --color-danger: #dc2626;
-  --color-danger-soft: #fef2f2;
-  --color-gold: #d97706;
-  --color-gold-soft: #fffbeb;
-  --color-sky: #0284c7;
-  --color-sky-soft: #f0f9ff;
+  --color-signal-soft: #e8f6ef;
+  --color-info: #1d4ed8;
+  --color-info-soft: #eaf0fd;
+  --color-resident: #6d28d9;
+  --color-resident-soft: #f1ecfc;
+  --color-provider: #c2410c;
+  --color-provider-soft: #fcefe7;
+  --color-danger: #c81e1e;
+  --color-danger-soft: #fcebeb;
+  --color-gold: #a15c00;
+  --color-gold-soft: #fbf3e2;
+  --color-sky: #0369a1;
+  --color-sky-soft: #e8f3fa;
 
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
-  --shadow-pop: 0 16px 48px rgba(15, 23, 42, 0.16);
+  --radius-card: 20px;
+  --radius-control: 12px;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
+  --shadow-lift: 0 2px 6px rgba(0, 0, 0, 0.06), 0 18px 40px rgba(0, 0, 0, 0.1);
+  --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.14);
+
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 400ms;
+}
+
+.dark {
+  color-scheme: dark;
+  --color-canvas: #0b0b0c;
+  --color-paper: rgba(255, 255, 255, 0.05);
+  --color-kraft: rgba(255, 255, 255, 0.03);
+  --color-pop: #19191b;
+  --color-bar: rgba(11, 11, 12, 0.78);
+
+  --color-ink: #f2f2f0;
+  --color-body: #d2d2cf;
+  --color-muted: #9b9b98;
+  --color-on-ink: #111111;
+
+  --color-hairline: rgba(255, 255, 255, 0.1);
+  --color-line: rgba(255, 255, 255, 0.1);
+  --color-line-soft: rgba(255, 255, 255, 0.06);
+  --color-line-strong: rgba(255, 255, 255, 0.22);
+
+  --color-hero: #ededeb;
+  --color-hero-ink: #111111;
+  --color-hero-muted: rgba(17, 17, 17, 0.62);
+  --color-hero-line: rgba(0, 0, 0, 0.1);
+
+  --color-amber-strong: #facc15;
+  --color-amber-soft: rgba(250, 204, 21, 0.1);
+  --color-amber-ring: rgba(250, 204, 21, 0.35);
+  --color-amber-ink: #f2f2f0;
+
+  --color-signal: #34d399;
+  --color-signal-soft: rgba(52, 211, 153, 0.12);
+  --color-info: #7aa7fb;
+  --color-info-soft: rgba(122, 167, 251, 0.12);
+  --color-resident: #b39af8;
+  --color-resident-soft: rgba(179, 154, 248, 0.12);
+  --color-provider: #fb9a5c;
+  --color-provider-soft: rgba(251, 154, 92, 0.12);
+  --color-danger: #f87171;
+  --color-danger-soft: rgba(248, 113, 113, 0.12);
+  --color-gold: #f5b841;
+  --color-gold-soft: rgba(245, 184, 65, 0.12);
+  --color-sky: #5ec2f2;
+  --color-sky-soft: rgba(94, 194, 242, 0.12);
+
+  --shadow-card: none;
+  --shadow-lift: 0 18px 48px rgba(0, 0, 0, 0.5);
+  --shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.6);
 }
 
 html {
   -webkit-text-size-adjust: 100%;
+  color-scheme: light;
 }
 
 body {
@@ -70,7 +151,7 @@ h3 {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-amber-strong);
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
 
@@ -92,11 +173,75 @@ button {
   font: inherit;
 }
 
+/* Cards: one radius, hairline border, a soft shadow in light and frosted glass in dark. */
+.surface {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-hairline);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
+}
+.dark .surface {
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  /* the faint lighter line along each card's top edge */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Interactive card: rises 4px with a deeper shadow. */
+.lift {
+  transition:
+    transform var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard);
+}
+@media (hover: hover) {
+  .lift:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lift);
+  }
+  .dark .lift:hover {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      var(--shadow-lift);
+  }
+}
+
+/* Buttons sink slightly while pressed. */
+.press {
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+.press:active {
+  transform: scale(0.97);
+}
+
+/* Loading placeholder: a calm pulse, no gradient sweep. */
+.skeleton {
+  border-radius: 10px;
+  background: var(--color-line-soft);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Horizontally scrolling pill rows hide their scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     transition: none !important;
     animation: none !important;
+  }
+  .lift:hover,
+  .press:active {
+    transform: none;
   }
 }
