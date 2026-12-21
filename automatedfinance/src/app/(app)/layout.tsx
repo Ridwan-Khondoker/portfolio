@@ -9,7 +9,7 @@ import { Mark } from '@/components/Mark';
 import { Nav, type NavItem } from '@/components/shell/Nav';
 import { UserMenu } from '@/components/shell/UserMenu';
 import { PageMeta } from '@/components/shell/StatusChips';
-import { ThemeToggle } from '@/components/shell/ThemeToggle';
+import { MonotoneSwitch } from '@/components/shell/MonotoneSwitch';
 import { Search } from '@/components/shell/Search';
 import { Notifications } from '@/components/shell/Notifications';
 import { PrimaryAction } from '@/components/shell/PrimaryAction';
@@ -64,7 +64,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
             <Search />
-            <ThemeToggle />
+            <MonotoneSwitch />
             <Notifications items={bell} />
             <Suspense>
               <PrimaryAction canUpload={editor} />

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { MotionConfig } from 'motion/react';
 import { Mark } from '@/components/Mark';
-import { ThemeToggle } from '@/components/shell/ThemeToggle';
+import { MonotoneSwitch } from '@/components/shell/MonotoneSwitch';
 import { ToastProvider } from '@/components/ui/Toast';
 import { DEMO_COMPANY } from '@/lib/demo/data';
 
@@ -19,14 +19,14 @@ export default function DemoLayout({ children }: { children: React.ReactNode }) 
             <div className="flex min-w-0 items-center gap-2.5">
               <Mark size={30} />
               <span className="truncate text-[15px] font-semibold text-ink">
-                {DEMO_COMPANY} <span className="font-normal text-muted">Finance</span>
+                {DEMO_COMPANY} <span className="hidden font-normal text-muted min-[420px]:inline">Finance</span>
               </span>
               <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-hairline bg-gold-soft px-2.5 py-0.5 text-[12px] font-semibold text-gold sm:inline-flex">
                 Sample data
               </span>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-              <ThemeToggle />
+              <MonotoneSwitch />
               <Link href="/login" className="press inline-flex items-center rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-on-ink hover:bg-ink/85">
                 Sign in
               </Link>
