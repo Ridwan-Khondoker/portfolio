@@ -5,7 +5,7 @@ import { ago, at, int, usd } from './format';
 import { Online } from './parts';
 import { go, type VState } from './state';
 
-export function Machines({ data, s, seesSales, tz }: { data: MachinesData; s: VState; seesSales: boolean; tz: string }) {
+export function Machines({ data, s, money, tz }: { data: MachinesData; s: VState; money: boolean; tz: string }) {
   const now = Date.now();
   return (
     <div className="hb-card pb-scroll">
@@ -15,8 +15,7 @@ export function Machines({ data, s, seesSales, tz }: { data: MachinesData; s: VS
           <tr>
             <th scope="col">Machine</th>
             <th scope="col">Status</th>
-            {seesSales && (
-              <>
+            <>
                 <th scope="col" className="hb-num">
                   Today
                 </th>
@@ -26,11 +25,10 @@ export function Machines({ data, s, seesSales, tz }: { data: MachinesData; s: VS
                 <th scope="col" className="hb-num">
                   30 days
                 </th>
-              </>
-            )}
+            </>
             <th scope="col">Stock</th>
             <th scope="col">Last restock</th>
-            {seesSales && <th scope="col">Last sale</th>}
+            <th scope="col">Last sale</th>
           </tr>
         </thead>
         <tbody>
@@ -59,15 +57,23 @@ export function Machines({ data, s, seesSales, tz }: { data: MachinesData; s: VS
                       </>
                     )}
                   </td>
-                  {seesSales &&
-                    (['today', 'week', 'month'] as const).map((span) => (
+                  {(['today', 'week', 'month'] as const).map((span) =>
+                    money ? (
                       <td key={span} className="hb-num">
                         {usd(m.sales?.[span]?.revenue ?? 0)}
                         <div className="pb-sub" style={{ fontSize: '.75rem' }}>
                           {int(m.sales?.[span]?.orders ?? 0)} orders
                         </div>
                       </td>
-                    ))}
+                    ) : (
+                      <td key={span} className="hb-num">
+                        {int(m.sales?.[span]?.orders ?? 0)} orders
+                        <div className="pb-sub" style={{ fontSize: '.75rem' }}>
+                          {int(m.sales?.[span]?.units ?? 0)} items
+                        </div>
+                      </td>
+                    ),
+                  )}
                   <td>
                     {m.stock.products === 0 ? (
                       <span className="pb-sub">—</span>
@@ -96,13 +102,13 @@ export function Machines({ data, s, seesSales, tz }: { data: MachinesData; s: VS
                       <span className="pb-sub">None recorded</span>
                     )}
                   </td>
-                  {seesSales && <td>{ago(m.lastSaleAt)}</td>}
+                  <td>{ago(m.lastSaleAt)}</td>
                 </tr>
               );
             })
           ) : (
             <tr>
-              <td colSpan={seesSales ? 8 : 4} className="hb-empty">
+              <td colSpan={8} className="hb-empty">
                 No machines.
               </td>
             </tr>

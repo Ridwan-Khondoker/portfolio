@@ -28,7 +28,8 @@ function routes() {
     .filter((r) => !r.startsWith('/_'))
     .map((r) => r.replace('[token]', TOKEN).replace('[batchId]', 'cmissingbatch0000000000000').replace('[id]', 'missing'));
 }
-const isPublic = (p: string) => p === '/login' || p.startsWith('/invite/') || p.startsWith('/reset/') || p.startsWith('/api/auth/');
+// The Vending page and its artwork (favicon, cooler photos) are public; see public-routes.ts.
+const isPublic = (p: string) => p === '/' || p === '/icon.svg' || p === '/login' || p.startsWith('/invite/') || p.startsWith('/reset/') || p.startsWith('/api/auth/');
 // Haha's webhook authenticates by HMAC signature instead of a session (tested on its own below).
 const isWebhook = (p: string) => p === '/api/webhooks/haha';
 
@@ -114,7 +115,24 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
     expect((await req(`/invite/${TOKEN}`)).status).toBe(200); // renders "link not valid", no data
     expect((await req(`/reset/${TOKEN}`)).status).toBe(200);
     const pub = routes().filter((p) => isPublic(p) || isWebhook(p));
-    expect(pub.every((p) => p === '/login' || /^\/(invite|reset)\//.test(p) || p.startsWith('/api/auth/') || isWebhook(p))).toBe(true);
+    expect(pub.every((p) => p === '/' || p === '/icon.svg' || p === '/login' || /^\/(invite|reset)\//.test(p) || p.startsWith('/api/auth/') || isWebhook(p))).toBe(true);
+  });
+
+  it('signed out, the Vending page is public: machines anonymised, no people, no money', async () => {
+    for (const p of ['/', '/?tab=machines', '/?tab=stock', '/?tab=alerts', '/?tab=sales', '/?tab=sales&salesView=orders', '/?machine=M1']) {
+      const r = await req(p);
+      expect(r.status, p).toBe(200);
+      const html = await r.text();
+      expect(html, p).not.toMatch(/\$\d[\d,]*\.\d\d/);
+      expect(html, p).not.toContain('Test Cooler');
+      expect(html, p).not.toMatch(/\\?"(revenue|todayRevenue|price|total|avgOrder|subTotal|cost)\\?":/);
+      expect(html, p).toContain('Public view.');
+    }
+    expect(await (await req('/?machine=M1')).text()).toContain('Machine 1');
+    // Real machine ids don't work signed out, and recounts need a session.
+    expect(await (await req('/?machine=B1')).text()).toContain('That machine was not found.');
+    expect(await (await req('/images/vending/lux-life-cooler.webp')).status).toBe(200);
+    for (const p of ['/products', '/settings', '/users', '/account']) expect((await req(p)).status, p).toBe(302);
   });
 
   it('the Haha webhook refuses GETs, unsigned and wrongly signed calls, and is off without a secret', async () => {
@@ -207,7 +225,7 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
   it('a password alone (no 2FA code yet) opens nothing for someone who uses 2FA', async () => {
     const r1 = await req('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json', ...ORIGIN }, body: JSON.stringify({ email: viewer.email, password: PASSWORD }) });
     const pending = cookieFrom(r1);
-    const r = await req('/', { cookie: pending });
+    const r = await req('/account', { cookie: pending });
     expect(r.status).toBe(302);
     expect((await req('/api/export/orders', { cookie: pending })).status).toBe(401);
   });
@@ -247,7 +265,7 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
       const r = await req('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json', ...ORIGIN }, body: JSON.stringify({ email: u.email, password: PASSWORD }) });
       expect((await r.json()).next).toBe('enroll');
       const pending = cookieFrom(r);
-      expect((await req('/', { cookie: pending })).status).toBe(302);
+      expect((await req('/account', { cookie: pending })).status).toBe(302);
       expect((await req('/api/export/orders', { cookie: pending })).status).toBe(401);
       const page = await req('/login', { cookie: pending });
       expect(await page.text()).toContain('Set up two-step verification');
@@ -305,18 +323,18 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
     const s1 = await signIn(viewer.email, viewer.secret);
     const { sha256 } = await import('@/lib/security/crypto');
     await prisma.session.update({ where: { tokenHash: sha256(cookieValue(s1)) }, data: { lastSeenAt: new Date(Date.now() - 13 * 3600_000) } });
-    expect((await req('/', { cookie: s1 })).status).toBe(302);
+    expect((await req('/account', { cookie: s1 })).status).toBe(302);
 
     const s2 = await signIn(viewer.email, viewer.secret);
     await prisma.session.update({ where: { tokenHash: sha256(cookieValue(s2)) }, data: { expiresAt: new Date(Date.now() - 1000) } });
-    expect((await req('/', { cookie: s2 })).status).toBe(302);
+    expect((await req('/account', { cookie: s2 })).status).toBe(302);
 
     const s3 = await signIn(editor.email, editor.secret);
     expect((await req('/', { cookie: s3 })).status).toBe(200);
     const { revokeAllSessions } = await import('@/lib/security/session');
     await prisma.user.update({ where: { id: editor.id }, data: { active: false } });
     await revokeAllSessions(editor.id, 'account deactivated');
-    expect((await req('/', { cookie: s3 })).status).toBe(302);
+    expect((await req('/account', { cookie: s3 })).status).toBe(302);
 
     const out = await req('/api/auth/logout', { method: 'POST', headers: ORIGIN, cookie: c });
     expect(out.status).toBe(200);

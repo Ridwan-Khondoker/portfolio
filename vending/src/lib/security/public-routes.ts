@@ -1,7 +1,9 @@
 // The ONLY routes reachable without a full (password + 2FA) session. Everything else is denied by default.
 const TOKEN = '[A-Za-z0-9_-]{20,128}';
 
-const PUBLIC_PAGES: RegExp[] = [/^\/login$/, new RegExp(`^/invite/${TOKEN}$`), new RegExp(`^/reset/${TOKEN}$`)];
+// The Vending page itself is public: signed out, it shows a view with machines anonymised and no money (see
+// src/lib/server/anonymize.ts); signing in shows names, and admins see money.
+const PUBLIC_PAGES: RegExp[] = [/^\/$/, /^\/login$/, new RegExp(`^/invite/${TOKEN}$`), new RegExp(`^/reset/${TOKEN}$`)];
 
 const PUBLIC_API: RegExp[] = [
   /^\/api\/auth\/login$/,
@@ -20,13 +22,15 @@ const WEBHOOKS: RegExp[] = [/^\/api\/webhooks\/haha$/];
 // handler requires the HTD_API_TOKEN bearer token and refuses everything when none is configured.
 const SERVICE_API_PREFIX = '/api/htd/';
 
-// Hashed, immutable build output (JS/CSS/fonts). It holds code only, never data; the login page cannot render without it.
+// Hashed, immutable build output (JS/CSS/fonts), the cooler photos and the favicon. Code and artwork only, never data.
 const STATIC_PREFIX = '/_next/static/';
+const PUBLIC_ASSETS: RegExp[] = [/^\/images\/vending\/[a-z0-9-]+\.webp$/, /^\/icon\.svg$/];
 
 export type RouteClass = 'public-page' | 'public-api' | 'webhook' | 'service' | 'static' | 'protected-page' | 'protected-api';
 
 export function classifyRoute(pathname: string): RouteClass {
   if (pathname.startsWith(STATIC_PREFIX) && !pathname.includes('..')) return 'static';
+  if (PUBLIC_ASSETS.some((r) => r.test(pathname))) return 'static';
   if (PUBLIC_PAGES.some((r) => r.test(pathname))) return 'public-page';
   if (PUBLIC_API.some((r) => r.test(pathname))) return 'public-api';
   if (WEBHOOKS.some((r) => r.test(pathname))) return 'webhook';

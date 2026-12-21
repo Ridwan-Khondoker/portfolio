@@ -67,13 +67,16 @@ Stack: Next.js 16, TypeScript, Tailwind 4, Prisma 6 + PostgreSQL, Chart.js.
 
 | Role | Can |
 |---|---|
-| Viewer | Every tab but Sales, every machine page: machines, stock, restocks and alerts, with no money at all |
+| Public (signed out) | The Vending page, read-only: machines as “Machine 1…5” (no building names, addresses, sticker numbers or notes), no people, no money; order counts, units sold and charts of them, stock, the cooler and alerts |
+| Viewer | The same with real names |
 | Editor | + shelf recounts (restockers), Sync now |
-| Admin | + Sales (analytics and orders, CSV export), prices and sales figures everywhere, Products (par levels), Settings and Users |
+| Admin | + money everywhere (prices, costs, revenue, totals, margins), CSV export, Products (par levels), Settings and Users |
 
-For everyone but admins, sales are removed on the server, not hidden: the Sales tab doesn't exist, its data is never
-loaded, and every money, order-count and units-sold field is stripped before rendering (`src/lib/server/strip.ts`), so
-no dollar amount reaches their browser. They see “taken” where admins see “sold”.
+Money is removed on the server for everyone but admins, not hidden: every price, cost, revenue, total and margin field is
+stripped before rendering (`src/lib/server/strip.ts`), so no dollar amount reaches their browser, and best sellers rank
+by units. The public view is anonymised on the server too (`src/lib/server/anonymize.ts`): machines are numbered by
+Haha id and addressed as M1…, people, notes and alert details are dropped, and machine names are replaced inside any
+text such as alert titles. It is cached for a minute per address. Pages and responses stay `noindex`.
 
 The app never changes anything in Haha (no prices, no device commands): it only reads. Shelf recounts are stored here.
 

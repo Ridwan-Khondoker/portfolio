@@ -1,23 +1,26 @@
-// Vending › Today (vending/overview.blade.php). Without sales (everyone but admins): machines, stock and alerts only.
+// Vending › Today (vending/overview.blade.php). Money (revenue, totals, prices) is for admins; everyone else, the public
+// view included, sees the same page in orders and items.
 import Link from 'next/link';
 import type { OverviewData } from '@/lib/server/views';
 import { PAID_STATUSES, ago, at, change, int, plural, severityClass, usd } from './format';
 import { Bars, Online, Thumb, Tile } from './parts';
 import { go, type VState } from './state';
 
-export function Overview({ data, s, seesSales, tz }: { data: OverviewData; s: VState; seesSales: boolean; tz: string }) {
+export function Overview({ data, s, money, tz }: { data: OverviewData; s: VState; money: boolean; tz: string }) {
   const machines = data.machines;
   const onlineCount = machines.filter((m) => m.isOnline).length;
   const lowOrEmpty = machines.reduce((a, m) => a + m.stock.out + m.stock.low, 0);
-  const tiles: [string, string, string][] = !seesSales
+  const t = data.today;
+  const tiles: [string, string, string][] = !money
     ? [
-        ['Machines online', `${onlineCount} of ${machines.length}`, machines.length - onlineCount > 0 ? `${machines.length - onlineCount} offline` : 'all online'],
-        ['Low or empty', int(lowOrEmpty), `${plural(lowOrEmpty, 'product')} to restock`],
-        ['Open alerts', int(data.alerts.length), 'across your machines'],
+        ['Orders today', int(t.orders), `${change(t.orders, data.yesterdaySoFar.orders) ?? 'no orders'} vs. yesterday by now`],
+        ['Items sold today', int(t.units), t.orders ? `${(t.units / t.orders).toFixed(1)} per order` : 'nothing yet today'],
+        ['This month', `${int(data.month.orders)} orders`, `${change(data.month.orders, data.prevMonthSoFar.orders) ?? 'nothing'} vs. last month by now`],
+        ['Machines online', `${onlineCount} of ${machines.length}`, `${lowOrEmpty} products low or empty`],
       ]
     : [
-        ['Sales today', usd(data.today.revenue), `${change(data.today.revenue, data.yesterdaySoFar.revenue) ?? 'no sales'} vs. yesterday by now`],
-        ['Orders today', int(data.today.orders), `${int(data.today.units)} items · avg ${usd(data.today.avgOrder)}`],
+        ['Sales today', usd(t.revenue), `${change(t.revenue, data.yesterdaySoFar.revenue) ?? 'no sales'} vs. yesterday by now`],
+        ['Orders today', int(t.orders), `${int(t.units)} items · avg ${usd(t.avgOrder)}`],
         ['This month', usd(data.month.revenue), `${change(data.month.revenue, data.prevMonthSoFar.revenue) ?? 'nothing'} vs. last month by now`],
         ['Machines online', `${onlineCount} of ${machines.length}`, `${lowOrEmpty} products low or empty`],
       ];
@@ -30,14 +33,16 @@ export function Overview({ data, s, seesSales, tz }: { data: OverviewData; s: VS
         ))}
       </div>
 
-      {seesSales && (
-        <div className="hb-card vd-section">
-          <div className="vd-head">
-            <strong>Sales, last 14 days</strong>
-          </div>
-          <Bars id="vd-trend" title="Sales per day, last 14 days" points={data.trend.map((p) => ({ label: at(`${p.day}T12:00:00Z`, 'UTC', 'day'), value: p.revenue }))} format={usd} />
+      <div className="hb-card vd-section">
+        <div className="vd-head">
+          <strong>{money ? 'Sales' : 'Orders'}, last 14 days</strong>
         </div>
-      )}
+        {money ? (
+          <Bars id="vd-trend" title="Sales per day, last 14 days" points={data.trend.map((p) => ({ label: at(`${p.day}T12:00:00Z`, 'UTC', 'day'), value: p.revenue }))} format={usd} />
+        ) : (
+          <Bars id="vd-trend" title="Orders per day, last 14 days" points={data.trend.map((p) => ({ label: at(`${p.day}T12:00:00Z`, 'UTC', 'day'), value: p.orders }))} format={(v) => `${int(v)} orders`} />
+        )}
+      </div>
 
       <div className="hb-card pb-scroll" style={{ marginBottom: '1rem' }}>
         <table className="hb-table pb-table">
@@ -46,17 +51,15 @@ export function Overview({ data, s, seesSales, tz }: { data: OverviewData; s: VS
             <tr>
               <th scope="col">Machine</th>
               <th scope="col">Status</th>
-              {seesSales && (
-                <>
-                  <th scope="col" className="hb-num">
-                    Sales today
-                  </th>
-                  <th scope="col" className="hb-num">
-                    Orders
-                  </th>
-                  <th scope="col">Last sale</th>
-                </>
+              {money && (
+                <th scope="col" className="hb-num">
+                  Sales today
+                </th>
               )}
+              <th scope="col" className="hb-num">
+                Orders
+              </th>
+              <th scope="col">Last sale</th>
               <th scope="col">Stock</th>
             </tr>
           </thead>
@@ -74,13 +77,9 @@ export function Overview({ data, s, seesSales, tz }: { data: OverviewData; s: VS
                 <td>
                   <Online on={m.isOnline} />
                 </td>
-                {seesSales && (
-                  <>
-                    <td className="hb-num hb-strong">{usd(m.todayRevenue)}</td>
-                    <td className="hb-num">{int(m.todayOrders)}</td>
-                    <td>{ago(m.lastSaleAt)}</td>
-                  </>
-                )}
+                {money && <td className="hb-num hb-strong">{usd(m.todayRevenue)}</td>}
+                <td className="hb-num">{int(m.todayOrders)}</td>
+                <td>{ago(m.lastSaleAt)}</td>
                 <td>
                   {m.stock.out + m.stock.low > 0 ? (
                     <span className="hb-badge hb-badge--warn">
@@ -96,7 +95,7 @@ export function Overview({ data, s, seesSales, tz }: { data: OverviewData; s: VS
         </table>
       </div>
 
-      <div className={seesSales ? 'vd-two' : undefined}>
+      <div className="vd-two">
         <div className="hb-card vd-section">
           <div className="vd-head">
             <strong>Open alerts</strong>
@@ -117,8 +116,7 @@ export function Overview({ data, s, seesSales, tz }: { data: OverviewData; s: VS
             <div className="hb-empty">Nothing needs attention.</div>
           )}
         </div>
-        {seesSales && (
-          <div className="hb-card vd-section">
+        <div className="hb-card vd-section">
             <div className="vd-head">
               <strong>Best sellers, last 7 days</strong>
             </div>
@@ -126,14 +124,15 @@ export function Overview({ data, s, seesSales, tz }: { data: OverviewData; s: VS
               <caption className="pb-caption">Best sellers, last 7 days</caption>
               <tbody>
                 {data.topProducts.length ? (
-                  data.topProducts.map((p) => (
+                  // Without money, rank by units (a revenue order would still give revenue away).
+                  (money ? data.topProducts : [...data.topProducts].sort((a, b) => b.units - a.units)).map((p) => (
                     <tr key={p.name}>
                       <th scope="row">
                         <Thumb image={p.image} />
                         {p.name}
                       </th>
                       <td className="hb-num">{int(p.units)} sold</td>
-                      <td className="hb-num hb-strong">{usd(p.revenue)}</td>
+                      {money && <td className="hb-num hb-strong">{usd(p.revenue)}</td>}
                     </tr>
                   ))
                 ) : (
@@ -144,10 +143,8 @@ export function Overview({ data, s, seesSales, tz }: { data: OverviewData; s: VS
               </tbody>
             </table>
           </div>
-        )}
       </div>
 
-      {seesSales && (
         <div className="hb-card pb-scroll">
           <table className="hb-table pb-table">
             <caption className="pb-caption">Latest orders</caption>
@@ -157,9 +154,11 @@ export function Overview({ data, s, seesSales, tz }: { data: OverviewData; s: VS
                 <th scope="col">Machine</th>
                 <th scope="col">Items</th>
                 <th scope="col">Status</th>
-                <th scope="col" className="hb-num">
-                  Total
-                </th>
+                {money && (
+                  <th scope="col" className="hb-num">
+                    Total
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -172,12 +171,12 @@ export function Overview({ data, s, seesSales, tz }: { data: OverviewData; s: VS
                     <td>
                       <span className={`hb-badge ${PAID_STATUSES.includes(o.status) ? 'hb-badge--good' : 'hb-badge--mute'}`}>{o.statusLabel}</span>
                     </td>
-                    <td className="hb-num">{usd(o.total)}</td>
+                    {money && <td className="hb-num">{usd(o.total)}</td>}
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5} className="hb-empty">
+                  <td colSpan={money ? 5 : 4} className="hb-empty">
                     No orders yet.
                   </td>
                 </tr>
@@ -185,7 +184,6 @@ export function Overview({ data, s, seesSales, tz }: { data: OverviewData; s: VS
             </tbody>
           </table>
         </div>
-      )}
     </>
   );
 }

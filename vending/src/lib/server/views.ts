@@ -96,7 +96,10 @@ export async function overviewView(scope: string[], global: boolean) {
           stock: health(stock.get(m.id) ?? []),
         };
       }),
-    trend: series.days.map((day) => ({ day, revenue: series.rows.filter((r) => r.day === day).reduce((a, r) => a + r.revenue, 0) })),
+    trend: series.days.map((day) => {
+      const rows = series.rows.filter((r) => r.day === day);
+      return { day, revenue: rows.reduce((a, r) => a + r.revenue, 0), orders: rows.reduce((a, r) => a + r.orders, 0) };
+    }),
     topProducts: top.map((p) => ({ name: p.name, image: image(p.image), units: p.units, revenue: p.revenue })),
     alerts: alerts.map((a) => ({ id: a.id, type: a.type, typeLabel: typeLabel(a.type), severity: a.severity, machineId: a.machineId, machineName: a.machineId ? (nameOf.get(a.machineId) ?? a.machineId) : null, title: a.title, openedAt: a.openedAt })),
     recent: recent.map((s) => ({

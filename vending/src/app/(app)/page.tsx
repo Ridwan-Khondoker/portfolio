@@ -1,14 +1,16 @@
 // Vending: Lux Life's smart vending machines, as one page with tabs, ported from the Happy To Deliver backend's
-// Analytics › Vending page (the vending page clone kit). Everyone signed in sees every machine. Only admins see sales:
-// for everyone else the Sales tab doesn't exist, its data is never loaded, and every money, order-count and
-// units-sold field is removed on the server before rendering (lib/server/strip). Editors and admins can recount shelves.
+// Analytics › Vending page (the vending page clone kit). It is public: signed out, machines and people are anonymised
+// (lib/server/anonymize) and there is no money. Signed in, everyone sees real names; only admins see money (prices,
+// costs, revenue, totals): for everyone else it is removed on the server before rendering (lib/server/strip). Order
+// counts, units sold and their charts are for everyone. Editors and admins can recount shelves.
 import '../vending.css';
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
-import { requirePageUser } from '@/lib/server/auth';
+import { currentUser } from '@/lib/server/auth';
 import { hasRole } from '@/lib/security/roles';
 import { loadSettings } from '@/lib/server/settings';
-import { withoutSales } from '@/lib/server/strip';
+import { withoutMoney } from '@/lib/server/strip';
+import { anonymize, publicAliases } from '@/lib/server/anonymize';
 import { alertsView, machineView, machinesView, ordersView, overviewView, salesView, stockView } from '@/lib/server/views';
 import type { AlertsData, MachineData, MachinesData, OrdersData, OverviewData, SalesData, StockData } from '@/lib/server/views';
 import { Alerts } from '@/components/vending/Alerts';
@@ -25,41 +27,59 @@ export const metadata = { title: 'Vending' };
 
 type Params = Record<string, string | string[] | undefined>;
 
+const publicCache = new Map<string, { at: number; data: Record<string, unknown> | null }>();
+
 export default async function VendingPage({ searchParams }: { searchParams: Promise<Params> }) {
-  const user = await requirePageUser();
-  const seesSales = user.role === 'ADMIN';
-  const canRecount = hasRole(user.role, 'EDITOR');
-  const tabs = tabsFor(seesSales);
+  const user = await currentUser();
+  const isPublic = !user;
+  const money = user?.role === 'ADMIN';
+  const canRecount = !!user && hasRole(user.role, 'EDITOR');
+  const tabs = tabsFor();
   const s = parseState(await searchParams, tabs);
   const view = s.machine ? 'machine' : s.tab;
 
+  // Signed out, machines are addressed by their public alias (M1…); map it back to the real one for the queries.
+  const aliases = isPublic ? await publicAliases() : null;
+  const real = (id: string | null) => (id && aliases ? (aliases.toReal.get(id) ?? '\u0000') : id);
+  const machineId = real(s.machine);
+
   const scope = (await prisma.machine.findMany({ select: { id: true }, orderBy: { id: 'asc' } })).map((m) => m.id);
   const range = s.from && s.to ? { from: s.from, to: s.to } : { range: s.range };
-  let data: Record<string, unknown> | null = null;
-  let error: string | null = null;
-  if (scope.length) {
+  const load = async (): Promise<Record<string, unknown> | null> => {
     switch (view) {
       case 'machine':
-        data = await machineView(s.machine!, scope);
-        if (!data) error = 'That machine was not found.';
-        break;
+        return machineView(machineId!, scope);
       case 'machines':
-        data = await machinesView(scope);
-        break;
+        return machinesView(scope);
       case 'sales':
-        data = s.salesView === 'orders' ? await ordersView(scope, { ...range, status: s.status, q: s.search, page: String(s.ordersPage) }) : await salesView(scope, range);
-        break;
+        return s.salesView === 'orders' ? ordersView(scope, { ...range, status: s.status, q: s.search, page: String(s.ordersPage) }) : salesView(scope, range);
       case 'stock':
-        data = await stockView(scope);
-        break;
+        return stockView(scope);
       case 'alerts':
-        data = await alertsView(scope, seesSales);
-        break;
+        return alertsView(scope, !!user);
       default:
-        data = await overviewView(scope, seesSales);
+        return overviewView(scope, !!user);
+    }
+  };
+  let data: Record<string, unknown> | null = null;
+  if (scope.length) {
+    if (isPublic) {
+      // The same public view for everyone, so it's computed at most once a minute per address.
+      const key = JSON.stringify({ view, machineId, s: { ...s, machine: null } });
+      const hit = publicCache.get(key);
+      if (hit && Date.now() - hit.at < 60_000) data = hit.data;
+      else {
+        const raw = await load();
+        data = raw ? anonymize(withoutMoney(raw), aliases!) : null;
+        publicCache.set(key, { at: Date.now(), data });
+        if (publicCache.size > 500) publicCache.delete(publicCache.keys().next().value!);
+      }
+    } else {
+      data = await load();
+      if (data && !money) data = withoutMoney(data);
     }
   }
-  if (data && !seesSales) data = withoutSales(view, data);
+  const error = scope.length && view === 'machine' && !data ? 'That machine was not found.' : null;
   const tz = (data?.timeZone as string | undefined) ?? (await loadSettings()).timeZone;
   const lastSyncAt = data?.lastSyncAt as Date | null | undefined;
 
@@ -81,6 +101,17 @@ export default async function VendingPage({ searchParams }: { searchParams: Prom
           </span>
         </div>
 
+        {isPublic && (
+          <div className="hb-card vd-section" role="note" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '.75rem' }}>
+            <span className="pb-sub" style={{ fontSize: '.9rem' }}>
+              <strong style={{ color: 'var(--hb-ink)' }}>Public view.</strong> Machine names and locations, people, prices, costs and sales totals are hidden.
+            </span>
+            <Link className="hb-btn" href="/login">
+              Sign in for the full dashboard
+            </Link>
+          </div>
+        )}
+
         {error ? (
           <div className="pb-banner" role="alert">
             {error}
@@ -91,23 +122,23 @@ export default async function VendingPage({ searchParams }: { searchParams: Prom
           </div>
         ) : data ? (
           view === 'machine' ? (
-            <Machine data={data as MachineData} s={s} seesSales={seesSales} canRecount={canRecount} tz={tz} />
+            <Machine data={data as MachineData} s={s} money={money} canRecount={canRecount} tz={tz} />
           ) : view === 'machines' ? (
-            <Machines data={data as MachinesData} s={s} seesSales={seesSales} tz={tz} />
+            <Machines data={data as MachinesData} s={s} money={money} tz={tz} />
           ) : view === 'sales' ? (
-            <Sales data={data as SalesData | OrdersData} s={s} tz={tz} />
+            <Sales data={data as SalesData | OrdersData} s={s} money={money} tz={tz} />
           ) : view === 'stock' ? (
-            <Stock data={data as StockData} s={s} tz={tz} canRecount={canRecount} seesSales={seesSales} email={user.email} />
+            <Stock data={data as StockData} s={s} tz={tz} canRecount={canRecount} email={user?.email ?? ''} />
           ) : view === 'alerts' ? (
             <Alerts data={data as AlertsData} s={s} tz={tz} />
           ) : (
-            <Overview data={data as OverviewData} s={s} seesSales={seesSales} tz={tz} />
+            <Overview data={data as OverviewData} s={s} money={money} tz={tz} />
           )
         ) : null}
 
         <p className="pb-sub" style={{ marginTop: '.75rem', fontSize: '.85rem' }}>
           Synced from Haha Vending every few minutes; shelf recounts are the only thing saved here.
-          {seesSales && ' Revenue is what customers paid, tax included, minus refunds, for paid orders.'} Times are {tz.replace('_', ' ')}.
+          {money && ' Revenue is what customers paid, tax included, minus refunds, for paid orders.'} Times are {tz.replace('_', ' ')}.
         </p>
       </div>
     </LiveProvider>

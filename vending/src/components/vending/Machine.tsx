@@ -10,7 +10,7 @@ import { go, type VState } from './state';
 type Uptime = { ratio: number | null; outages: number };
 const up = (u: Uptime) => (u.ratio === null ? 'not tracked yet' : `${pct(u.ratio, 1)} online · ${u.outages} ${plural(u.outages, 'outage')}`);
 
-export function Machine({ data, s, seesSales, canRecount, tz }: { data: MachineData; s: VState; seesSales: boolean; canRecount: boolean; tz: string }) {
+export function Machine({ data, s, money, canRecount, tz }: { data: MachineData; s: VState; money: boolean; canRecount: boolean; tz: string }) {
   const m = data.machine;
   return (
     <>
@@ -40,16 +40,19 @@ export function Machine({ data, s, seesSales, canRecount, tz }: { data: MachineD
       ))}
 
       <div className="vd-tiles">
-        {seesSales &&
-          (
-            [
-              ['Today', data.sales.today],
-              ['Last 7 days', data.sales.week],
-              ['Last 30 days', data.sales.month],
-            ] as const
-          ).map(([label, sm]) => (
+        {(
+          [
+            ['Today', data.sales.today],
+            ['Last 7 days', data.sales.week],
+            ['Last 30 days', data.sales.month],
+          ] as const
+        ).map(([label, sm]) =>
+          money ? (
             <Tile key={label} label={label} value={usd(sm.revenue)} hint={`${int(sm.orders)} orders · ${int(sm.units)} items${sm.margin !== null ? ` · ${pct(sm.margin)} margin` : ''}`} />
-          ))}
+          ) : (
+            <Tile key={label} label={label} value={`${int(sm.orders)} orders`} hint={`${int(sm.units)} items`} />
+          ),
+        )}
         <Tile
           label="Uptime"
           value={pct(data.uptime.week.ratio, 1)}
@@ -63,22 +66,24 @@ export function Machine({ data, s, seesSales, canRecount, tz }: { data: MachineD
         />
       </div>
 
-      {seesSales && (
-        <div className="vd-two">
-          <div className="hb-card vd-section">
-            <div className="vd-head">
-              <strong>Sales, last 30 days</strong>
-            </div>
+      <div className="vd-two">
+        <div className="hb-card vd-section">
+          <div className="vd-head">
+            <strong>{money ? 'Sales' : 'Orders'}, last 30 days</strong>
+          </div>
+          {money ? (
             <Bars id="vd-m-daily" title="Sales per day, last 30 days" points={data.daily.map((p) => ({ label: at(`${p.day}T12:00:00Z`, 'UTC', 'day'), value: p.revenue }))} format={usd} />
-          </div>
-          <div className="hb-card vd-section">
-            <div className="vd-head">
-              <strong>Orders by hour, last 30 days</strong>
-            </div>
-            <Bars id="vd-m-hours" title="Orders by hour of day, last 30 days" points={data.byHour.map((h) => ({ label: hourLabel(h.hour), value: h.orders }))} format={(v) => `${int(v)} orders`} />
-          </div>
+          ) : (
+            <Bars id="vd-m-daily" title="Orders per day, last 30 days" points={data.daily.map((p) => ({ label: at(`${p.day}T12:00:00Z`, 'UTC', 'day'), value: p.orders }))} format={(v) => `${int(v)} orders`} />
+          )}
         </div>
-      )}
+        <div className="hb-card vd-section">
+          <div className="vd-head">
+            <strong>Orders by hour, last 30 days</strong>
+          </div>
+          <Bars id="vd-m-hours" title="Orders by hour of day, last 30 days" points={data.byHour.map((h) => ({ label: hourLabel(h.hour), value: h.orders }))} format={(v) => `${int(v)} orders`} />
+        </div>
+      </div>
 
       <div className="hb-card vd-section">
         <div className="vd-head">
@@ -105,11 +110,9 @@ export function Machine({ data, s, seesSales, canRecount, tz }: { data: MachineD
                 <th scope="col" className="hb-num">
                   Par
                 </th>
-                {seesSales && (
-                  <th scope="col" className="hb-num">
-                    Sold / day
-                  </th>
-                )}
+                <th scope="col" className="hb-num">
+                  Sold / day
+                </th>
                 <th scope="col" className="hb-num">
                   Bring
                 </th>
@@ -127,13 +130,13 @@ export function Machine({ data, s, seesSales, canRecount, tz }: { data: MachineD
                       <StockCount stock={st.stock} par={st.par} />
                     </td>
                     <td className="hb-num">{st.par}</td>
-                    {seesSales && <td className="hb-num">{(st.daily ?? 0).toFixed(1)}</td>}
+                    <td className="hb-num">{(st.daily ?? 0).toFixed(1)}</td>
                     <td className="hb-num hb-strong">{st.suggest || '—'}</td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={seesSales ? 5 : 4} className="hb-empty">
+                  <td colSpan={5} className="hb-empty">
                     No shelf layout from Haha yet.
                   </td>
                 </tr>
@@ -145,7 +148,7 @@ export function Machine({ data, s, seesSales, canRecount, tz }: { data: MachineD
           <div className="vd-head">
             <strong>Pick list</strong>
             <span className="pb-sub" style={{ fontSize: '.8rem' }}>
-              {seesSales ? 'sold' : 'taken'} {data.pickList.sinceRestock ? `since the restock on ${at(data.pickList.since, tz)}` : 'in the last 7 days (no restock recorded)'}
+              sold {data.pickList.sinceRestock ? `since the restock on ${at(data.pickList.since, tz)}` : 'in the last 7 days (no restock recorded)'}
             </span>
           </div>
           <table className="hb-table pb-table">
@@ -171,8 +174,7 @@ export function Machine({ data, s, seesSales, canRecount, tz }: { data: MachineD
         </div>
       </div>
 
-      <div className={seesSales ? 'vd-two' : undefined}>
-        {seesSales && (
+      <div className="vd-two">
           <div className="hb-card pb-scroll">
             <table className="hb-table pb-table">
               <caption className="pb-caption">Recent orders</caption>
@@ -181,9 +183,11 @@ export function Machine({ data, s, seesSales, canRecount, tz }: { data: MachineD
                   <th scope="col">Recent orders</th>
                   <th scope="col">Items</th>
                   <th scope="col">Status</th>
-                  <th scope="col" className="hb-num">
-                    Total
-                  </th>
+                  {money && (
+                    <th scope="col" className="hb-num">
+                      Total
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -193,12 +197,12 @@ export function Machine({ data, s, seesSales, canRecount, tz }: { data: MachineD
                       <td style={{ whiteSpace: 'nowrap' }}>{at(o.saleAt, tz)}</td>
                       <td className="pb-sub">{o.items || '—'}</td>
                       <td>{o.statusLabel}</td>
-                      <td className="hb-num">{usd(o.total)}</td>
+                      {money && <td className="hb-num">{usd(o.total)}</td>}
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={4} className="hb-empty">
+                    <td colSpan={money ? 4 : 3} className="hb-empty">
                       No orders yet.
                     </td>
                   </tr>
@@ -206,7 +210,6 @@ export function Machine({ data, s, seesSales, canRecount, tz }: { data: MachineD
               </tbody>
             </table>
           </div>
-        )}
         <div className="hb-card pb-scroll">
           <table className="hb-table pb-table">
             <caption className="pb-caption">Restocks and status changes</caption>

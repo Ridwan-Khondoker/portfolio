@@ -1,11 +1,13 @@
-// The Vending page's rules, ported from the clone kit's tests (VendingDashboardTest.php): sales removed on the server,
-// the URL not trusted, recount validation, and recounts replacing Haha's counts until Haha records a newer operation.
+// The Vending page's rules, ported from the clone kit's tests (VendingDashboardTest.php): money removed on the server,
+// the public view anonymised, the URL not trusted, recount validation, and recounts replacing Haha's counts until
+// Haha records a newer operation.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '@/lib/db';
-import { SALES_KEYS, withoutSales } from '@/lib/server/strip';
+import { MONEY_KEYS, withoutMoney } from '@/lib/server/strip';
+import { anonymize, publicAliases } from '@/lib/server/anonymize';
 import { RecountError, recordRecount } from '@/lib/server/recount';
 import { machineStock } from '@/lib/server/stock';
-import { machineView, overviewView, stockView } from '@/lib/server/views';
+import { alertsView, machineView, machinesView, overviewView, salesView, stockView } from '@/lib/server/views';
 import { parseState, tabsFor } from '@/components/vending/state';
 import { createSession } from '@/lib/security/session';
 import { resetDb } from './db';
@@ -56,45 +58,76 @@ beforeEach(async () => {
   await seed();
 });
 
-describe('sales are removed on the server for those who may not see them', () => {
-  it('leaves no money, order count or units sold anywhere in Today, a machine page or Stock', async () => {
-    await sell('B1', 'P2', 1);
+describe('money is removed on the server for everyone but admins', () => {
+  it('leaves no price, cost, revenue or total anywhere, and keeps orders and units', async () => {
+    await sell('B1', 'P2', 2);
     for (const [view, data] of [
       ['overview', await overviewView(['B1', 'B2'], false)],
       ['machine', (await machineView('B1', ['B1', 'B2']))!],
       ['stock', await stockView(['B1', 'B2'])],
+      ['sales', await salesView(['B1', 'B2'], { range: '7d' })],
     ] as const) {
-      const keys = deepKeys(withoutSales(view, data as Record<string, unknown>));
-      expect([...keys].filter((k) => (SALES_KEYS as readonly string[]).includes(k)), view).toEqual([]);
-      expect(JSON.stringify(withoutSales(view, data as Record<string, unknown>)), view).not.toMatch(/"(today|trend|topProducts|recent|sales)":/);
+      const clean = withoutMoney(data as Record<string, unknown>);
+      const keys = deepKeys(clean);
+      expect([...keys].filter((k) => (MONEY_KEYS as readonly string[]).includes(k)), view).toEqual([]);
+      if (view !== 'stock') expect(keys.has('orders'), view).toBe(true);
     }
+    const o = withoutMoney(await overviewView(['B1'], false));
+    expect(o.today).toEqual({ orders: 1, units: 2 });
+    expect(o.trend.at(-1)).toMatchObject({ orders: 1 });
   });
-  it('drops the whole Sales view, and keeps what restockers need (what to bring, stock)', async () => {
-    expect(withoutSales('sales', { summary: { revenue: 1 }, products: [] })).toEqual({});
-    const stock = withoutSales('stock', await stockView(['B1']));
-    expect(stock.machines[0]!.items.map((i) => [i.productId, i.stock, i.suggest])).toEqual([
+  it('keeps what restockers need, and dates as dates', async () => {
+    const stock = withoutMoney(await stockView(['B1']));
+    expect(stock.machines[0]!.items.map((i: { productId: string; stock: number; suggest: number }) => [i.productId, i.stock, i.suggest])).toEqual([
       ['P1', -3, 3],
       ['P2', 2, 1],
     ]);
-  });
-  it('keeps dates as dates', () => {
     const at = new Date('2026-12-01T00:00:00Z');
-    expect(withoutSales('alerts', { open: [{ openedAt: at, revenue: 3 }] })).toEqual({ open: [{ openedAt: at }] });
+    expect(withoutMoney({ open: [{ openedAt: at, revenue: 3, orders: 2 }] })).toEqual({ open: [{ openedAt: at, orders: 2 }] });
+  });
+});
+
+describe('the public view', () => {
+  it('numbers machines by Haha id and maps the alias back', async () => {
+    const a = await publicAliases();
+    expect(a.toAlias.get('B1')).toEqual({ id: 'M1', name: 'Machine 1' });
+    expect(a.toReal.get('M2')).toBe('B2');
+  });
+  it('leaves no machine name, address, sticker number, rack id or person anywhere', async () => {
+    await prisma.machine.update({ where: { id: 'B1' }, data: { location: '350 Warren St', notes: 'Door code 1234', networkCard: '8901', displayName: 'Alpha Lobby' } });
+    await recordRecount({ machineId: 'B1', by: 'restocker@example.test', counts: [{ productId: 'P1', count: 4 }] });
+    await prisma.alert.create({ data: { key: 'x', type: 'RESTOCK_DUE', severity: 'WARNING', machineId: 'B1', title: 'Alpha Lobby: last restock 9 days ago', detail: 'Last restocked by asiahgreen.' } });
+    const a = await publicAliases();
+    const views = [
+      await overviewView(['B1', 'B2'], false),
+      await machinesView(['B1', 'B2']),
+      (await machineView('B1', ['B1', 'B2']))!,
+      await stockView(['B1', 'B2']),
+      await alertsView(['B1', 'B2'], false),
+    ];
+    for (const v of views) {
+      const json = JSON.stringify(anonymize(withoutMoney(v as Record<string, unknown>), a));
+      for (const secret of ['Alpha Lobby', 'Elsewhere Gym', '350 Warren', 'Door code', '8901', 'restocker@', 'asiahgreen', '"B1"', '"B2"']) expect(json).not.toContain(secret);
+    }
+    const machine = anonymize(withoutMoney((await machineView('B1', ['B1', 'B2']))!), a);
+    expect(machine.machine).toMatchObject({ id: 'M1', name: 'Machine 1', location: '', notes: null });
+    expect(machine.slots.map((x: { rack: string }) => x.rack)).toEqual(['A', 'A', 'A']);
+    expect(machine.stock.map((x: { name: string }) => x.name).sort()).toEqual(['Granola Bar', 'Lemonade']);
+    const alerts = anonymize(await alertsView(['B1'], false), a);
+    expect(alerts.open[0]).toMatchObject({ title: 'Machine 1: last restock 9 days ago', detail: null, machineId: 'M1', machineName: 'Machine 1' });
   });
 });
 
 describe('the URL is not trusted', () => {
   it('sends a tab the viewer may not have back to Today, and checks every value against its list', () => {
-    const viewer = tabsFor(false);
-    expect(viewer).not.toContain('sales');
-    expect(parseState({ tab: 'sales' }, viewer).tab).toBe('overview');
-    expect(parseState({ tab: 'sales' }, tabsFor(true)).tab).toBe('sales');
-    expect(parseState({ tab: 'link' }, tabsFor(true)).tab).toBe('overview');
-    const s = parseState({ range: 'forever', status: 'evil', salesView: 'x', alertsView: 'y', ordersPage: '99999', search: ` ${'a'.repeat(150)} `, machine: "B1' OR 1=1", from: '2026-12-10', to: '2026-12-01' }, tabsFor(true));
+    expect(parseState({ tab: 'sales' }, tabsFor()).tab).toBe('sales');
+    expect(parseState({ tab: 'sales' }, ['overview', 'stock']).tab).toBe('overview');
+    expect(parseState({ tab: 'link' }, tabsFor()).tab).toBe('overview');
+    const s = parseState({ range: 'forever', status: 'evil', salesView: 'x', alertsView: 'y', ordersPage: '99999', search: ` ${'a'.repeat(150)} `, machine: "B1' OR 1=1", from: '2026-12-10', to: '2026-12-01' }, tabsFor());
     expect(s).toMatchObject({ range: '30d', status: 'paid', salesView: 'sales', alertsView: 'open', ordersPage: 1000, machine: null, from: null, to: null });
     expect(s.search).toHaveLength(100);
-    expect(parseState({ ordersPage: '-4' }, tabsFor(true)).ordersPage).toBe(1);
-    expect(parseState({ from: '2026-12-01', to: '2026-12-10' }, tabsFor(true))).toMatchObject({ from: '2026-12-01', to: '2026-12-10' });
+    expect(parseState({ ordersPage: '-4' }, tabsFor()).ordersPage).toBe(1);
+    expect(parseState({ from: '2026-12-01', to: '2026-12-10' }, tabsFor())).toMatchObject({ from: '2026-12-01', to: '2026-12-10' });
   });
 });
 

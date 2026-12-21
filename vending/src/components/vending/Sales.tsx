@@ -1,5 +1,5 @@
 // Vending › Sales (vending/sales.blade.php and vending/orders.blade.php): analytics or the order list, over a range.
-// Admins only: for everyone else the tab doesn't exist and none of this data is ever loaded.
+// Money columns are for admins; everyone else (the public view included) sees orders and items only.
 import Link from 'next/link';
 import type { OrdersData, SalesData } from '@/lib/server/views';
 import { DateRange } from './DateRange';
@@ -9,7 +9,7 @@ import { RANGE_KEYS, RANGE_LABELS, go, href, type VState } from './state';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-export function Sales({ data, s, tz }: { data: SalesData | OrdersData; s: VState; tz: string }) {
+export function Sales({ data, s, money, tz }: { data: SalesData | OrdersData; s: VState; money: boolean; tz: string }) {
   const isOrders = s.salesView === 'orders';
   const rangeKey = data.range.key;
   return (
@@ -33,31 +33,45 @@ export function Sales({ data, s, tz }: { data: SalesData | OrdersData; s: VState
         <DateRange key={`${data.range.from}-${data.range.to}`} from={data.range.from} to={data.range.to} base={href(s).replace(/^\/\??/, '')} />
       </div>
 
-      {isOrders ? <Orders data={data as OrdersData} s={s} tz={tz} /> : <Analytics data={data as SalesData} s={s} />}
+      {isOrders ? <Orders data={data as OrdersData} s={s} money={money} tz={tz} /> : <Analytics data={data as SalesData} s={s} money={money} />}
     </>
   );
 }
 
-function Analytics({ data, s }: { data: SalesData; s: VState }) {
+function Analytics({ data, s, money }: { data: SalesData; s: VState; money: boolean }) {
   const sm = data.summary;
   const p = data.previous;
   return (
     <>
       <div className="vd-tiles">
-        <Tile label="Revenue" value={usd(sm.revenue)} hint={`${change(sm.revenue, p.revenue) ?? '—'} vs. the period before`} />
-        <Tile label="Orders" value={int(sm.orders)} hint={`${change(sm.orders, p.orders) ?? '—'} vs. the period before`} />
-        <Tile label="Average order" value={usd(sm.avgOrder)} hint={`${int(sm.units)} items sold`} />
-        <Tile label="Net of tax" value={usd(sm.net)} hint={`${usd(sm.tax)} sales tax · ${usd(sm.refunds)} refunded`} />
-        <Tile label="Margin" value={pct(sm.margin)} hint="on products with a cost in Haha" />
+        {money ? (
+          <>
+            <Tile label="Revenue" value={usd(sm.revenue)} hint={`${change(sm.revenue, p.revenue) ?? '—'} vs. the period before`} />
+            <Tile label="Orders" value={int(sm.orders)} hint={`${change(sm.orders, p.orders) ?? '—'} vs. the period before`} />
+            <Tile label="Average order" value={usd(sm.avgOrder)} hint={`${int(sm.units)} items sold`} />
+            <Tile label="Net of tax" value={usd(sm.net)} hint={`${usd(sm.tax)} sales tax · ${usd(sm.refunds)} refunded`} />
+            <Tile label="Margin" value={pct(sm.margin)} hint="on products with a cost in Haha" />
+          </>
+        ) : (
+          <>
+            <Tile label="Orders" value={int(sm.orders)} hint={`${change(sm.orders, p.orders) ?? '—'} vs. the period before`} />
+            <Tile label="Items sold" value={int(sm.units)} hint={sm.orders ? `${(sm.units / sm.orders).toFixed(1)} per order` : '—'} />
+            <Tile label="Orders a day" value={(sm.orders / Math.max(1, data.range.days)).toFixed(1)} hint={`over ${data.range.days} ${data.range.days === 1 ? 'day' : 'days'}`} />
+          </>
+        )}
       </div>
 
       <div className="hb-card vd-section">
         <div className="vd-head">
           <strong>
-            Revenue by {data.series.unit}, {data.range.label}
+            {money ? 'Revenue' : 'Orders'} by {data.series.unit}, {data.range.label}
           </strong>
         </div>
-        <Bars id="vd-series" title={`Revenue by ${data.series.unit}`} points={data.series.points.map((pt) => ({ label: pt.label, value: pt.revenue }))} format={usd} />
+        {money ? (
+          <Bars id="vd-series" title={`Revenue by ${data.series.unit}`} points={data.series.points.map((pt) => ({ label: pt.label, value: pt.revenue }))} format={usd} />
+        ) : (
+          <Bars id="vd-series" title={`Orders by ${data.series.unit}`} points={data.series.points.map((pt) => ({ label: pt.label, value: pt.orders }))} format={(v) => `${int(v)} orders`} />
+        )}
       </div>
 
       <div className="vd-two">
@@ -82,9 +96,11 @@ function Analytics({ data, s }: { data: SalesData; s: VState }) {
             <thead>
               <tr>
                 <th scope="col">Machine</th>
-                <th scope="col" className="hb-num">
-                  Revenue
-                </th>
+                {money && (
+                  <th scope="col" className="hb-num">
+                    Revenue
+                  </th>
+                )}
                 <th scope="col" className="hb-num">
                   Orders
                 </th>
@@ -101,7 +117,7 @@ function Analytics({ data, s }: { data: SalesData; s: VState }) {
                       {m.name}
                     </Link>
                   </th>
-                  <td className="hb-num hb-strong">{usd(m.revenue)}</td>
+                  {money && <td className="hb-num hb-strong">{usd(m.revenue)}</td>}
                   <td className="hb-num">{int(m.orders)}</td>
                   <td className="hb-num">{int(m.units)}</td>
                 </tr>
@@ -118,9 +134,11 @@ function Analytics({ data, s }: { data: SalesData; s: VState }) {
                 <th scope="col" className="hb-num">
                   Orders
                 </th>
-                <th scope="col" className="hb-num">
-                  Amount
-                </th>
+                {money && (
+                  <th scope="col" className="hb-num">
+                    Amount
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -129,7 +147,7 @@ function Analytics({ data, s }: { data: SalesData; s: VState }) {
                   <tr key={e.status}>
                     <th scope="row">{e.label}</th>
                     <td className="hb-num">{int(e.orders)}</td>
-                    <td className="hb-num">{usd(e.amount)}</td>
+                    {money && <td className="hb-num">{usd(e.amount)}</td>}
                   </tr>
                 ))
               ) : (
@@ -153,15 +171,19 @@ function Analytics({ data, s }: { data: SalesData; s: VState }) {
               <th scope="col" className="hb-num">
                 Sold
               </th>
-              <th scope="col" className="hb-num">
-                Revenue
-              </th>
-              <th scope="col" className="hb-num">
-                Net
-              </th>
-              <th scope="col" className="hb-num">
-                Margin
-              </th>
+              {money && (
+                <>
+                  <th scope="col" className="hb-num">
+                    Revenue
+                  </th>
+                  <th scope="col" className="hb-num">
+                    Net
+                  </th>
+                  <th scope="col" className="hb-num">
+                    Margin
+                  </th>
+                </>
+              )}
               <th scope="col" className="hb-num">
                 Machines
               </th>
@@ -169,16 +191,20 @@ function Analytics({ data, s }: { data: SalesData; s: VState }) {
           </thead>
           <tbody>
             {data.products.length ? (
-              data.products.map((row) => (
+              (money ? data.products : [...data.products].sort((a, b) => b.units - a.units)).map((row) => (
                 <tr key={row.productId ?? row.name}>
                   <th scope="row">
                     <Thumb image={row.image} />
                     {row.name}
                   </th>
                   <td className="hb-num">{int(row.units)}</td>
-                  <td className="hb-num hb-strong">{usd(row.revenue)}</td>
-                  <td className="hb-num">{usd(row.net)}</td>
-                  <td className="hb-num">{row.cost !== null && row.net > 0 ? pct((row.net - row.cost) / row.net) : '—'}</td>
+                  {money && (
+                    <>
+                      <td className="hb-num hb-strong">{usd(row.revenue)}</td>
+                      <td className="hb-num">{usd(row.net)}</td>
+                      <td className="hb-num">{row.cost !== null && row.net > 0 ? pct((row.net - row.cost) / row.net) : '—'}</td>
+                    </>
+                  )}
                   <td className="hb-num">{row.machines}</td>
                 </tr>
               ))
@@ -196,7 +222,7 @@ function Analytics({ data, s }: { data: SalesData; s: VState }) {
   );
 }
 
-function Orders({ data, s, tz }: { data: OrdersData; s: VState; tz: string }) {
+function Orders({ data, s, money, tz }: { data: OrdersData; s: VState; money: boolean; tz: string }) {
   const keep = Object.entries({ tab: 'sales', salesView: 'orders', ...(s.from && s.to ? { from: s.from, to: s.to } : { range: s.range }), status: s.status });
   return (
     <>
@@ -215,7 +241,7 @@ function Orders({ data, s, tz }: { data: OrdersData; s: VState; tz: string }) {
           <input type="search" name="search" defaultValue={s.search} className="hb-btn hb-btn--ghost" placeholder="Order no. or product" aria-label="Search orders" maxLength={100} />
         </form>
         <span className="pb-sub" style={{ fontSize: '.85rem' }}>
-          {int(data.totals.orders)} orders · {usd(data.totals.total)} · {int(data.totals.units)} items
+          {int(data.totals.orders)} orders{money ? ` · ${usd(data.totals.total)}` : ''} · {int(data.totals.units)} items
         </span>
       </div>
 
@@ -228,12 +254,16 @@ function Orders({ data, s, tz }: { data: OrdersData; s: VState; tz: string }) {
               <th scope="col">Machine</th>
               <th scope="col">Items</th>
               <th scope="col">Status</th>
-              <th scope="col" className="hb-num">
-                Total
-              </th>
-              <th scope="col" className="hb-num">
-                Refunded
-              </th>
+              {money && (
+                <>
+                  <th scope="col" className="hb-num">
+                    Total
+                  </th>
+                  <th scope="col" className="hb-num">
+                    Refunded
+                  </th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -251,8 +281,12 @@ function Orders({ data, s, tz }: { data: OrdersData; s: VState; tz: string }) {
                   <td>
                     <span className={`hb-badge ${PAID_STATUSES.includes(o.status) ? 'hb-badge--good' : 'hb-badge--mute'}`}>{o.statusLabel}</span>
                   </td>
-                  <td className="hb-num hb-strong">{usd(o.total)}</td>
-                  <td className="hb-num">{o.refunded > 0 ? usd(o.refunded) : '—'}</td>
+                  {money && (
+                    <>
+                      <td className="hb-num hb-strong">{usd(o.total)}</td>
+                      <td className="hb-num">{o.refunded > 0 ? usd(o.refunded) : '—'}</td>
+                    </>
+                  )}
                 </tr>
               ))
             ) : (

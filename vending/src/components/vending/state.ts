@@ -30,9 +30,9 @@ const one = (p: Params, k: string) => {
   return Array.isArray(v) ? v[0] : v;
 };
 
-/** The tabs this person has: Sales is for those who see sales (admins). */
-export function tabsFor(seesSales: boolean): Tab[] {
-  return (Object.keys(TABS) as Tab[]).filter((t) => t !== 'sales' || seesSales);
+/** The tabs: everyone has all of them (money is removed field by field for everyone but admins). */
+export function tabsFor(): Tab[] {
+  return Object.keys(TABS) as Tab[];
 }
 
 export function parseState(p: Params, tabs: Tab[]): VState {

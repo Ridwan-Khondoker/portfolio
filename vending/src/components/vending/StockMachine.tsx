@@ -28,7 +28,7 @@ export type StockMachineData = {
 
 type Toast = { tone: 'ok' | 'bad' | 'warn'; text: string } | null;
 
-export function StockMachine({ m, tz, canRecount, seesSales, email, machineHref }: { m: StockMachineData; tz: string; canRecount: boolean; seesSales: boolean; email: string; machineHref: string }) {
+export function StockMachine({ m, tz, canRecount, email, machineHref }: { m: StockMachineData; tz: string; canRecount: boolean; email: string; machineHref: string }) {
   const router = useRouter();
   const { setPaused } = useLive();
   const [editing, setEditing] = useState(false);
@@ -155,7 +155,7 @@ export function StockMachine({ m, tz, canRecount, seesSales, email, machineHref 
           <div className="hb-card vd-section">
             <strong>Bring on the next visit</strong>
             <div className="pb-sub" style={{ fontSize: '.8rem' }}>
-              {seesSales ? 'sold' : 'taken'} {m.pickList.sinceRestock ? 'since the last restock' : 'in the last 7 days (no restock recorded)'}
+              sold {m.pickList.sinceRestock ? 'since the last restock' : 'in the last 7 days (no restock recorded)'}
             </div>
             <ul className="vs-list">
               {m.pickList.lines.length ? (
@@ -212,11 +212,9 @@ export function StockMachine({ m, tz, canRecount, seesSales, email, machineHref 
               <th scope="col" className="hb-num">
                 Slots
               </th>
-              {seesSales && (
-                <th scope="col" className="hb-num">
-                  Sold / day
-                </th>
-              )}
+              <th scope="col" className="hb-num">
+                Sold / day
+              </th>
               <th scope="col" className="hb-num">
                 Days left
               </th>
@@ -256,7 +254,7 @@ export function StockMachine({ m, tz, canRecount, seesSales, email, machineHref 
                     )}
                     <td className="hb-num">{i.par}</td>
                     <td className="hb-num">{i.slots}</td>
-                    {seesSales && <td className="hb-num">{(i.daily ?? 0).toFixed(1)}</td>}
+                    <td className="hb-num">{(i.daily ?? 0).toFixed(1)}</td>
                     <td className="hb-num">{i.cover === null ? '—' : Math.round(i.cover)}</td>
                     <td className="hb-num hb-strong">{i.suggest || '—'}</td>
                     <td className="pb-sub" style={{ fontSize: '.8rem' }}>
@@ -266,7 +264,7 @@ export function StockMachine({ m, tz, canRecount, seesSales, email, machineHref 
                 ))
             ) : (
               <tr>
-                <td colSpan={8 + (editing ? 1 : 0) - (seesSales ? 0 : 1)} className="hb-empty">
+                <td colSpan={8 + (editing ? 1 : 0)} className="hb-empty">
                   No products in this machine yet.
                 </td>
               </tr>

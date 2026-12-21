@@ -6,7 +6,7 @@ import { at } from './format';
 import { StockMachine, type StockMachineData } from './StockMachine';
 import { go, href, type VState } from './state';
 
-export function Stock({ data, s, tz, canRecount, seesSales, email }: { data: StockData; s: VState; tz: string; canRecount: boolean; seesSales: boolean; email: string }) {
+export function Stock({ data, s, tz, canRecount, email }: { data: StockData; s: VState; tz: string; canRecount: boolean; email: string }) {
   const selected = data.machines.find((x) => x.id === s.stockMachine) ?? data.machines[0] ?? null;
   const log = data.log.filter((r) => r.machineId === selected?.id).slice(0, 25);
   const rules = data.rules;
@@ -35,7 +35,6 @@ export function Stock({ data, s, tz, canRecount, seesSales, email }: { data: Sto
             m={JSON.parse(JSON.stringify(selected)) as StockMachineData}
             tz={tz}
             canRecount={canRecount}
-            seesSales={seesSales}
             email={email}
             machineHref={go.machine(s, selected.id)}
           />
