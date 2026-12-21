@@ -13,6 +13,7 @@ import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import { Search } from '@/components/shell/Search';
 import { Notifications } from '@/components/shell/Notifications';
 import { PrimaryAction } from '@/components/shell/PrimaryAction';
+import { ToastProvider } from '@/components/ui/Toast';
 
 const NAV: NavItem[] = [
   { href: '/', label: 'Dashboard', keepFilters: true },
@@ -43,6 +44,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <MotionConfig reducedMotion="user">
+      <ToastProvider>
       <meta name="csrf-token" content={user.csrfToken} />
       <a href="#main" className="sr-only z-50 rounded-full bg-ink px-4 py-2 text-on-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
         Skip to content
@@ -80,6 +82,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <PageMeta {...chips} />
         {children}
       </main>
+      </ToastProvider>
     </MotionConfig>
   );
 }

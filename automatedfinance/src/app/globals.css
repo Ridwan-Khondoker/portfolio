@@ -20,6 +20,7 @@
   /* Surfaces */
   --color-canvas: #ededeb; /* page */
   --color-paper: #ffffff; /* card */
+  --color-paper-solid: #ffffff; /* the card as an opaque colour (sticky cells) */
   --color-kraft: #f6f6f4; /* card, second tone / insets */
   --color-pop: #ffffff; /* menus and popovers (always opaque) */
   --color-bar: rgba(237, 237, 235, 0.82); /* sticky top bar */
@@ -41,6 +42,8 @@
   --color-hero-ink: #ffffff;
   --color-hero-muted: rgba(255, 255, 255, 0.64);
   --color-hero-line: rgba(255, 255, 255, 0.12);
+  --color-hero-good: #4ade80;
+  --color-hero-bad: #fca5a5;
 
   /* Accent: HTD yellow for the logo, the "now" marker and highlights. amber-strong is the text-safe step. */
   --color-amber: #facc15;
@@ -85,6 +88,7 @@
   color-scheme: dark;
   --color-canvas: #0b0b0c;
   --color-paper: rgba(255, 255, 255, 0.05);
+  --color-paper-solid: #171718; /* the glass card over the canvas */
   --color-kraft: rgba(255, 255, 255, 0.03);
   --color-pop: #19191b;
   --color-bar: rgba(11, 11, 12, 0.78);
@@ -103,6 +107,8 @@
   --color-hero-ink: #111111;
   --color-hero-muted: rgba(17, 17, 17, 0.62);
   --color-hero-line: rgba(0, 0, 0, 0.1);
+  --color-hero-good: #047857;
+  --color-hero-bad: #c81e1e;
 
   --color-amber-strong: #facc15;
   --color-amber-soft: rgba(250, 204, 21, 0.1);

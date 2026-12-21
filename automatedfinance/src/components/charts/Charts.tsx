@@ -247,7 +247,9 @@ function ChartBox({ height = 300, label, children }: { height?: number; label: s
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   return (
-    <div role="img" aria-label={label} className="relative w-full" style={{ height }}>
+    // Grows to fill a card that a taller neighbour stretched (the height is the minimum); the canvas is taken out
+    // of flow so it never props the row open when the window narrows.
+    <div role="img" aria-label={label} className="relative h-full w-full [&>canvas]:absolute! [&>canvas]:inset-0" style={{ minHeight: height }}>
       {!ready && <div aria-hidden className="skeleton absolute inset-0" />}
       {children}
     </div>
@@ -344,7 +346,7 @@ export function PeriodBars({
   currentIndex,
   label,
   valueLabel,
-  detail,
+  details,
   height = 240,
 }: {
   labels: string[];
@@ -352,7 +354,7 @@ export function PeriodBars({
   currentIndex: number;
   label: string;
   valueLabel: string;
-  detail?: (i: number) => string[];
+  details?: string[][];
   height?: number;
 }) {
   const c = useChartColors();
@@ -373,7 +375,7 @@ export function PeriodBars({
               ...t.tooltip,
               callbacks: {
                 label: (ctx) => ` ${valueLabel}: ${usd(ctx.parsed.y ?? 0, true)}`,
-                afterLabel: (ctx) => (detail ? detail(ctx.dataIndex).map((l) => ` ${l}`) : []),
+                afterLabel: (ctx) => (details?.[ctx.dataIndex] ?? []).map((l) => ` ${l}`),
               },
             },
           },
@@ -406,7 +408,8 @@ export function CategoryDonut({ slices }: { slices: { name: string; amount: numb
   const total = slices.reduce((a, s) => a + s.amount, 0);
   const colors = slices.map((s) => forTheme(s.color, c));
   return (
-    <div className="grid gap-4">
+    <div className="@container">
+    <div className="grid gap-4 @[520px]:grid-cols-[200px_minmax(0,1fr)] @[520px]:items-center @[520px]:gap-7">
       <div className="mx-auto w-full max-w-[200px]">
         <ChartBox height={180} label="Expense breakdown by category">
           <Doughnut
@@ -441,10 +444,14 @@ export function CategoryDonut({ slices }: { slices: { name: string; amount: numb
         </tbody>
       </table>
     </div>
+    </div>
   );
 }
 
 // ------------------------------------------------------------------ horizontal bars (single series, monochrome)
+
+/** Long category names are shortened on the axis; the tooltip keeps the full name. */
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
 export function HBarChart({ labels, values, label, height }: { labels: string[]; values: number[]; label: string; height?: number }) {
   const c = useChartColors();
@@ -462,7 +469,7 @@ export function HBarChart({ labels, values, label, height }: { labels: string[];
           maintainAspectRatio: false,
           animation: animate ? BAR_ANIMATION : false,
           layout: { padding: { right: 56 } },
-          scales: { x: { ...t.moneyAxis, beginAtZero: true }, y: { ...t.catAxis, ticks: { color: c.body, autoSkip: false } } },
+          scales: { x: { ...t.moneyAxis, beginAtZero: true }, y: { ...t.catAxis, ticks: { color: c.body, autoSkip: false, callback: (_v, i) => clip(labels[i] ?? '', 22) } } },
           plugins: { legend: { display: false }, tooltip: { ...t.tooltip, callbacks: { label: (ctx) => ` ${usd(ctx.parsed.x ?? 0, true)}` } } },
         }}
         data={{ labels, datasets: [{ label, data: values, backgroundColor: c.bar, hoverBackgroundColor: c.ink, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 20 }] }}
