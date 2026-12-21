@@ -1,52 +1,50 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import Shot from './Shot.astro';
+import { Image } from 'astro:assets';
 import { shot, host } from '../lib/data';
+import { clientTags } from '../lib/clients';
 
 interface Props { client: CollectionEntry<'clients'> }
 const { client } = Astro.props;
 const { name, url, scope, result, stack } = client.data;
 const domain = host(url);
-const hasShot = !!shot(client.id, 'desktop');
-const hasMobile = !!shot(client.id, 'mobile');
+const tags = clientTags(client);
 
-// Monogram for the placeholder mark: first letter of the first two words, or the first two
-// letters of a one-word name.
-const words = name.split(/\s+/).filter(Boolean);
-const initials = (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
-
-// Label for the corner tab: the entry's own tags, or short service tags read from the scope
-// text (nothing invented).
-const s = scope.toLowerCase();
-const tags = client.data.tags ?? [
-  /website|site\b/.test(s) && 'Web',
-  /social/.test(s) && 'Social',
-  /\bads?\b|campaign/.test(s) && 'Ads',
-  /community|membership/.test(s) && 'Community',
-].filter(Boolean).slice(0, 3);
+// The long page capture when there is one, else the single-screen shot (shown still).
+const page = shot(client.id, 'desktop-long') ?? shot(client.id, 'desktop');
+const phone = shot(client.id, 'mobile-long') ?? shot(client.id, 'mobile');
+// A page taller than its window scrolls through on hover, focus or tap.
+const scrolls = !!page && page.height / page.width > 1.2;
+// One pace for every card: about 2.4s per window-height of page, so long pages take longer.
+const seconds = page ? Math.min(18, Math.max(5, Math.round((page.height / page.width / 0.68 - 1) * 24) / 10)) : 0;
+const widths = (max: number, list: number[]) => [...new Set([...list.filter((w) => w < max), max])];
+const Face = scrolls ? 'button' : 'div';
 ---
 <article class="client" id={client.id}>
   <div class="frame">
-    <button class="face" type="button" aria-label={`${name}: show ${hasMobile ? 'mobile view' : 'scope'}`} aria-pressed="false" data-reveal>
-      <div class="base">
-        <span class="glow" aria-hidden="true"></span>
-        {hasShot ? (
-          <div class="window"><Shot slug={client.id} name={name} domain={domain} sizes="(max-width: 640px) 80vw, (max-width: 1080px) 40vw, 26vw" /></div>
-        ) : (
-          <div class="mark" role="img" aria-label={`${name} logo coming soon`}>
-            <span class="initials">{initials}</span>
-            <span class="soon">Logo coming soon</span>
-          </div>
+    <Face
+      class="face"
+      {...(scrolls ? { type: 'button', 'aria-pressed': 'false', 'aria-label': `${name}: scroll through the site preview`, 'data-reveal': '' } : {})}
+      style={`--pan: ${seconds}s`}
+    >
+      <span class="bar" aria-hidden="true">
+        <i></i><i></i><i></i>
+        <span class="addr">{domain ?? name}</span>
+        {scrolls && <span class="hint"><span class="h-hover">Hover to scroll</span><span class="h-tap">Tap to scroll</span><span class="h-click">Click to scroll</span></span>}
+      </span>
+      <span class="view">
+        {page && (
+          <Image src={page} alt={`${name} website`} class:list={['page', { still: !scrolls }]} widths={widths(page.width, [480, 640, 960])} sizes="(max-width: 860px) 92vw, 44vw" loading="lazy" />
         )}
-      </div>
-      <div class="over" aria-hidden="true">
-        {hasMobile ? (
-          <div class="phone"><Shot slug={client.id} view="mobile" name={name} sizes="200px" /></div>
-        ) : (
-          <p class="scope-big">{scope}</p>
-        )}
-      </div>
-    </button>
+      </span>
+      {phone && (
+        <span class="phone">
+          <span class="view">
+            <Image src={phone} alt={`${name} website on a phone`} class:list={['page', { still: !scrolls }]} widths={widths(phone.width, [160, 240, 360])} sizes="140px" loading="lazy" />
+          </span>
+        </span>
+      )}
+    </Face>
     <!-- the notched corner tab (like a season/year tag): services + name -->
     <div class="tab">
       {tags.length > 0 && <span class="tags">{tags.join(' · ')}</span>}
@@ -55,62 +53,71 @@ const tags = client.data.tags ?? [
   </div>
   <div class="meta">
     {domain ? <a href={url} target="_blank" rel="noopener">{domain} <span aria-hidden="true">↗</span></a> : <span class="pending">Link coming soon</span>}
-    {hasMobile && <p>{scope}</p>}
+    <p>{scope}</p>
     {stack && <p class="stack">{stack.join(' · ')}</p>}
     {result && <p class="result">{result}</p>}
   </div>
 </article>
 
 <style>
-  .client { --r: 18px; display: grid; gap: 14px; }
+  .client { --r: 18px; display: grid; gap: 16px; }
   .frame {
-    position: relative; aspect-ratio: 1 / 1; border: 1px solid var(--edge); border-radius: var(--r);
+    position: relative; aspect-ratio: 4 / 3; border: 1px solid var(--edge); border-radius: var(--r);
     transition: border-color .35s var(--ease);
   }
   .frame:hover, .frame:focus-within { --edge: var(--edge-hot); }
 
+  /* A browser window: an address bar, then the page. */
   .face {
-    position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: calc(var(--r) - 1px);
-    background: none; color: inherit; cursor: pointer; overflow: hidden;
+    position: absolute; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); width: 100%; height: 100%;
+    padding: 0; border: 0; border-radius: calc(var(--r) - 1px); background: var(--surface); color: inherit;
+    overflow: hidden; text-align: left;
   }
+  button.face { cursor: pointer; }
   .face:focus-visible { outline: 2px solid var(--accent); outline-offset: -6px; }
-  .base { position: absolute; inset: 0; display: grid; place-items: center; padding: 12% 10% 22%; }
-
-  /* soft violet glow behind the item: a blurred solid circle, no gradient */
-  .glow {
-    position: absolute; left: 50%; top: 42%; width: 46%; aspect-ratio: 1; border-radius: 50%;
-    background: var(--violet); opacity: .16; filter: blur(48px); transform: translate(-50%, -50%) scale(.9);
-    transition: opacity .5s var(--ease), transform .7s var(--ease);
+  .bar {
+    display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-bottom: 1px solid var(--edge);
+    font: 400 12px/1 var(--font-mono); color: var(--muted); transition: border-color .35s var(--ease);
   }
-  .face:hover .glow, .face:focus-visible .glow { opacity: .3; transform: translate(-50%, -50%) scale(1.1); }
+  .bar i { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--muted); opacity: .7; }
+  .addr { min-width: 0; margin-left: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hint { flex: none; margin-left: auto; padding-left: 12px; white-space: nowrap; color: var(--accent-text); transition: opacity .35s var(--ease); }
+  .h-tap, .h-click { display: none; }
+  .face[aria-pressed='true'] .hint { opacity: 0; }
 
-  .mark { position: relative; display: grid; justify-items: center; gap: 14px; }
-  .initials { font: 800 clamp(64px, 8vw, 128px)/.9 var(--font-name); letter-spacing: .02em; color: var(--fg); transition: transform .7s var(--ease); }
-  .face:hover .initials { transform: scale(1.06); }
-  .soon { font: 400 12px/1 var(--font-mono); color: var(--muted); }
-
-  .window {
-    position: relative; width: 100%; aspect-ratio: 16 / 10; border: 1px solid var(--edge); border-radius: 10px; overflow: hidden;
-    box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .6); transition: transform .7s var(--ease);
+  /* The page is a tall image; the window shows its top, and scrolls down it when asked. */
+  .view { position: relative; display: block; overflow: hidden; container-type: size; background: #fff; }
+  .page { display: block; width: 100%; height: auto; transition: transform 1s var(--ease); }
+  .page.still { height: 100%; object-fit: cover; object-position: top center; }
+  .face[aria-pressed='true'] .page:not(.still) {
+    transform: translateY(calc(100cqh - 100%)); transition: transform var(--pan) cubic-bezier(.4, 0, .6, 1);
   }
-  .face:hover .window { transform: translateY(-4px) scale(1.02); }
-
-  /* hover / tap reveal wipes up from the bottom */
-  .over {
-    position: absolute; inset: 0; display: grid; place-items: center; align-content: start; padding: 28px 26px 30%;
-    background: var(--surface); color: var(--fg);
-    clip-path: inset(100% 0 0 0); transition: clip-path .7s var(--ease-in-out);
+  @media (hover: hover) {
+    .face:hover .page:not(.still), .face:focus-visible .page:not(.still) {
+      transform: translateY(calc(100cqh - 100%)); transition: transform var(--pan) cubic-bezier(.4, 0, .6, 1);
+    }
+    .face:hover .hint, .face:focus-visible .hint { opacity: 0; }
   }
-  .over:has(.phone) { grid-template-rows: minmax(0, 1fr); align-content: stretch; padding: 20px 20px 24%; }
-  .face:hover .over, .face:focus-visible .over, .face[aria-pressed='true'] .over { clip-path: inset(0 0 0 0); }
-  .phone { height: 100%; max-height: 100%; aspect-ratio: 390 / 844; border: 6px solid #1c1526; border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 1px var(--violet), 0 0 28px rgba(176, 38, 255, .35); }
-  .phone :global(.shot) { object-position: top; }
-  .scope-big { margin: 0; font: 600 clamp(18px, 1.6vw, 24px)/1.25 var(--font-display); text-align: left; justify-self: start; }
+  @media (hover: none) {
+    .h-hover { display: none; }
+    .h-tap { display: inline; }
+  }
+
+  /* The same site on a phone. It stands on the right, where a page usually has a picture rather
+     than its headline, with its foot tucked behind the name tab. */
+  .phone {
+    position: absolute; right: 22px; bottom: 58px; height: 60%; aspect-ratio: 390 / 844; display: block;
+    border: 5px solid #1c1526; border-radius: 20px; overflow: hidden; background: #1c1526;
+    box-shadow: 0 0 0 1px var(--violet), 0 18px 34px -14px rgba(0, 0, 0, .7);
+    transition: transform .7s var(--ease);
+  }
+  .phone .view { width: 100%; height: 100%; border-radius: 15px; }
+  @media (hover: hover) { .face:hover .phone { transform: translateY(-4px); } }
 
   /* Corner tab. It sits over the frame's bottom-right corner in the page colour, drawing its own
      top and left edges; the two pseudo-elements are the concave joins back into the frame. */
   .tab {
-    position: absolute; right: -1px; bottom: -1px; z-index: 2; max-width: 78%;
+    position: absolute; right: -1px; bottom: -1px; z-index: 2; max-width: calc(76% - 30px);
     display: grid; gap: 6px; padding: 14px 20px 16px 20px;
     background: var(--bg); border-top: 1px solid var(--edge); border-left: 1px solid var(--edge); border-top-left-radius: var(--r);
     transition: background-color .7s var(--ease), border-color .35s var(--ease);
@@ -125,12 +132,35 @@ const tags = client.data.tags ?? [
   .tab::before { right: 0; bottom: 100%; }
   .tab::after { right: 100%; bottom: 0; }
   .tags { font: 400 12px/1 var(--font-mono); color: var(--muted); white-space: nowrap; }
-  .tab h3 { font: 700 clamp(17px, 1.5vw, 22px)/1.1 var(--font-display); letter-spacing: -.01em; color: var(--gold-text); }
+  .tab h3 { font: 700 clamp(18px, 1.7vw, 26px)/1.1 var(--font-display); letter-spacing: -.01em; color: var(--gold-text); }
 
-  .meta { display: grid; gap: 4px; padding-left: 4px; }
+  .meta { display: grid; gap: 4px; padding-left: 4px; max-width: 60ch; }
   .meta a, .pending { font: 400 13px/1.4 var(--font-mono); color: var(--accent-text); width: fit-content; }
   .pending { color: var(--muted); }
   .meta p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
   .meta .stack { font: 400 12px/1.5 var(--font-mono); }
   .meta .result { margin: 4px 0 0; font-size: 15px; color: var(--gold-text); }
+
+  @media (max-width: 640px) {
+    .frame { aspect-ratio: 1 / 1; }
+    .phone { right: 16px; bottom: 52px; height: 54%; border-width: 4px; border-radius: 16px; }
+    .phone .view { border-radius: 12px; }
+    .tab { max-width: calc(74% - 24px); padding: 12px 16px 14px; }
+    .addr { margin-left: 8px; }
+  }
+
+  /* No motion: hovering does nothing, and a press shows the foot of the page at once instead of
+     scrolling to it. */
+  @media (prefers-reduced-motion: reduce) {
+    .page, .phone, .face .page:not(.still) { transition: none !important; }
+    .face:hover .page:not(.still), .face:focus-visible .page:not(.still) { transform: none; }
+    .face[aria-pressed='true'] .page:not(.still) { transform: translateY(calc(100cqh - 100%)); }
+    .face:hover .hint, .face:focus-visible .hint { opacity: 1; }
+    .face[aria-pressed='true'] .hint { opacity: 0; }
+    .face:hover .phone { transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) and (hover: hover) {
+    .h-hover { display: none; }
+    .h-click { display: inline; }
+  }
 </style>

@@ -1,9 +1,11 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import type { ImageMetadata } from 'astro';
 
-// Screenshots written by scripts/capture.mjs: <slug>-desktop.webp / <slug>-mobile.webp
+// Screenshots written by scripts/capture.mjs: <slug>-desktop.webp / <slug>-mobile.webp, and the
+// long page captures (<slug>-desktop-long.webp / <slug>-mobile-long.webp) the client cards scroll through
 const shots = import.meta.glob<{ default: ImageMetadata }>('/src/assets/shots/*.webp', { eager: true });
-export const shot = (slug: string | undefined, view: 'desktop' | 'mobile' = 'desktop') =>
+export type ShotView = 'desktop' | 'mobile' | 'desktop-long' | 'mobile-long';
+export const shot = (slug: string | undefined, view: ShotView = 'desktop') =>
   slug ? shots[`/src/assets/shots/${slug}-${view}.webp`]?.default : undefined;
 
 export type DevProject = CollectionEntry<'dev'> & { children: CollectionEntry<'dev'>[] };

@@ -1,10 +1,14 @@
 ---
 import ClientCard from './ClientCard.astro';
-import { getClients } from '../lib/data';
+import { getClients, shot, host } from '../lib/data';
+import { clientTags } from '../lib/clients';
 
 interface Props { heading?: boolean; theme?: 'dark' | 'light' | 'gold' }
 const { heading = true, theme = 'dark' } = Astro.props;
 const clients = await getClients();
+// Clients with a captured site get a preview card; the rest are listed underneath.
+const previewed = clients.filter((c) => shot(c.id, 'desktop-long') ?? shot(c.id, 'desktop'));
+const listed = clients.filter((c) => !previewed.includes(c));
 ---
 <section class="section roster" data-section-theme={theme} aria-labelledby={heading ? 'roster-title' : undefined} aria-label={heading ? undefined : 'Clients'}>
   <div class="wrap">
@@ -15,8 +19,24 @@ const clients = await getClients();
       </header>
     )}
     <div class="grid">
-      {clients.map((c) => <ClientCard client={c} />)}
+      {previewed.map((c) => <ClientCard client={c} />)}
     </div>
+    {listed.length > 0 && (
+      <div class="more">
+        <h3 class="label">Also on the roster</h3>
+        <ul>
+          {listed.map((c) => (
+            <li id={c.id}>
+              <span class="name">{c.data.name}</span>
+              <span class="tags">{clientTags(c).join(' · ')}</span>
+              {c.data.url
+                ? <a href={c.data.url} target="_blank" rel="noopener">{host(c.data.url)} <span aria-hidden="true">↗</span></a>
+                : <span class="pending">Link coming soon</span>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
   </div>
 </section>
 
@@ -26,40 +46,44 @@ const clients = await getClients();
   /* card outline: neutral grey like a showcase grid, violet on hover */
   .roster { --edge: #2e2e33; --edge-hot: var(--violet); }
   :global(html[data-theme='light']) .roster { --edge: #cfc8d8; --edge-hot: var(--accent); }
-  /* staggered columns: the middle column (every other one on two columns) sits lower */
+  /* two wide previews a row; the second column sits lower */
   .grid {
-    --stagger: clamp(48px, 7vw, 120px);
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: clamp(28px, 3vw, 48px) clamp(16px, 2vw, 28px);
+    --stagger: clamp(40px, 6vw, 96px);
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: clamp(36px, 4vw, 64px) clamp(20px, 2.6vw, 40px);
     padding-bottom: var(--stagger);
   }
-  .grid > :global(:nth-child(3n + 2)) { transform: translateY(var(--stagger)); }
-  @media (max-width: 1080px) {
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .grid > :global(:nth-child(3n + 2)) { transform: none; }
-    .grid > :global(:nth-child(2n)) { transform: translateY(var(--stagger)); }
-  }
-  @media (max-width: 640px) {
+  .grid > :global(:nth-child(2n)) { transform: translateY(var(--stagger)); }
+
+  /* clients without a site preview: a plain ruled list */
+  .more { margin-top: clamp(48px, 7vh, 88px); }
+  .more .label { margin: 0 0 18px; }
+  .more ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--edge); }
+  .more li { display: grid; gap: 8px; align-content: start; padding: 22px 20px 24px 0; border-bottom: 1px solid var(--edge); scroll-margin-top: calc(var(--header-h) + 24px); }
+  .more li + li { padding-left: 20px; border-left: 1px solid var(--edge); }
+  .more .name { font: 700 clamp(18px, 1.6vw, 24px)/1.1 var(--font-display); letter-spacing: -.01em; color: var(--fg); }
+  .more .tags, .more a, .more .pending { font: 400 12px/1.4 var(--font-mono); color: var(--muted); }
+  .more a { color: var(--accent-text); width: fit-content; }
+
+  @media (max-width: 860px) {
     .grid { grid-template-columns: 1fr; padding-bottom: 0; }
     .grid > :global(:nth-child(2n)) { transform: none; }
     .head { grid-template-columns: 1fr; }
+    .more ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .more li:nth-child(odd) { padding-left: 0; border-left: 0; }
+  }
+  @media (max-width: 480px) {
+    .more ul { grid-template-columns: 1fr; }
+    .more li, .more li + li { grid-template-columns: 1fr auto; align-items: baseline; padding: 18px 0; border-left: 0; }
+    .more .name { grid-column: 1 / -1; }
   }
 </style>
 
 <script>
-  // Touch has no hover: a tap toggles the reveal instead.
-  document.querySelectorAll<HTMLButtonElement>('[data-reveal]').forEach((b) => {
+  // A press scrolls the preview and a second press brings it back: the touch and keyboard path
+  // for what hovering does with a mouse.
+  document.querySelectorAll<HTMLButtonElement>('.roster [data-reveal]').forEach((b) => {
     b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')));
+    // with a mouse the preview follows the pointer, so leaving the card always lets it go back
+    b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') b.setAttribute('aria-pressed', 'false'); });
   });
-
-  // The phone previews sit behind a clipped panel, where lazy loading never sees them. Start
-  // fetching each one as its card nears the screen, so it is there when the panel opens.
-  const cards = document.querySelectorAll<HTMLElement>('.roster [data-reveal]');
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((en) => {
-      if (!en.isIntersecting) return;
-      en.target.querySelectorAll<HTMLImageElement>('.over img[loading="lazy"]').forEach((img) => { img.loading = 'eager'; });
-      io.unobserve(en.target);
-    });
-  }, { rootMargin: '300px 0px' });
-  cards.forEach((c) => io.observe(c));
 </script>
