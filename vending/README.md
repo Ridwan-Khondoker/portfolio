@@ -2,8 +2,14 @@
 
 Private, invite-only dashboard, analytics and alerts for the Lux Life smart vending machines on **Haha Vending**,
 served at **https://vending.ridwankhondoker.dev**. It is a web version of the Haha merchant app (machines, shelves and
-stock, orders, products, restocks) plus what the app doesn't do: cross-machine analytics, restock pick lists, and
-alerts by email or Slack.
+stock, orders, products, restocks) plus what the app doesn't do: cross-machine analytics, restock pick lists, shelf
+recounts, and alerts by email or Slack.
+
+The page is one **Vending** screen with tabs (Today, Machines, Sales, Stock & restocks, Alerts) and a page per
+machine, with the Lux Life cooler drawn from a photo whose door swings open onto the live shelves. It is the same page
+the Happy To Deliver backend shows under Analytics › Vending, ported from its clone kit: same layout, wording, colours
+(the Homebase theme) and rules. The CSS is carried over verbatim in `src/app/vending.css`; the page is
+`src/app/(app)/page.tsx` with its tabs in `src/components/vending/`. Every tab and filter is in the URL.
 
 > **This folder lives in a public repository.** It contains code only. Haha credentials, the webhook secret and all
 > sales data live in Railway variables and the database, never in git. Don't commit `.env` files or CSV exports.
@@ -44,8 +50,12 @@ Stack: Next.js 16, TypeScript, Tailwind 4, Prisma 6 + PostgreSQL, Chart.js.
   Haha app, so most counts are below zero (Snickers at Modera Lofts was −108 when this was built). The app shows those
   as “Count off”, keeps them out of low-stock alerts, and raises a low-priority “recount needed” notice instead.
   **Restock through the Haha app** (or adjust counts there) and the stock views become exact.
-- **Pick lists come from sales.** Tap **Mark restocked** on a machine after each visit: its pick list then shows
-  everything sold since, which is reliable because it comes from payments. Haha “Restock” operations count as visits too.
+- **Shelf recounts fix the counts.** On Stock & restocks, **Recount this machine** opens the door with a number box on
+  each product (and a “New count” column in the stock sheet). Saving records a restock visit by the signed-in person;
+  each count then replaces Haha's until Haha records a newer stock operation for that machine, as the count minus the
+  paid units sold since (`StockCount`, `src/lib/server/recount.ts` and `stock.ts`). A purple dot marks those counts.
+- **Pick lists come from sales.** “Bring on the next visit” lists everything sold since the last restock (a recount here
+  or a Haha restock), which is reliable because it comes from payments.
 - **Slot capacity is not set** in Haha (always 0), so “low” means at or below a par level: a default in Settings
   (2), overridable per product on the Products page.
 - **Some product costs are wrong in Haha** (e.g. a $95 cost on a $2.50 item). Costs above the selling price are left
@@ -57,17 +67,23 @@ Stack: Next.js 16, TypeScript, Tailwind 4, Prisma 6 + PostgreSQL, Chart.js.
 
 | Role | Can |
 |---|---|
-| Viewer | Every page and report, CSV export of orders |
-| Editor | + Mark restocked, par levels, machine display names and notes, acknowledge alerts, Sync now |
-| Admin | + Settings (alert rules, notifications, 2FA policy) and Users |
+| Viewer | Every tab but Sales, every machine page: machines, stock, restocks and alerts, with no money at all |
+| Editor | + shelf recounts (restockers), Sync now |
+| Admin | + Sales (analytics and orders, CSV export), prices and sales figures everywhere, Products (par levels), Settings and Users |
 
-The app never changes anything in Haha (no prices, no device commands): it only reads.
+For everyone but admins, sales are removed on the server, not hidden: the Sales tab doesn't exist, its data is never
+loaded, and every money, order-count and units-sold field is stripped before rendering (`src/lib/server/strip.ts`), so
+no dollar amount reaches their browser. They see “taken” where admins see “sold”.
+
+The app never changes anything in Haha (no prices, no device commands): it only reads. Shelf recounts are stored here.
 
 ## Happy To Deliver backend API
 
 The HTD admin and manager panels show this dashboard read-only through `/api/htd/*` (`src/app/api/htd/`,
 `src/lib/server/htd.ts`). Each call needs `Authorization: Bearer $HTD_API_TOKEN` (same value as `VENDING_API_TOKEN`
-on the HTD backend); a signed-in session doesn't count, only GET is accepted, and without the variable the API is off.
+on the HTD backend); a signed-in session doesn't count, only GET is accepted (and POST for recounts), and without the
+variable the API is off. The page and the API read the same view functions (`src/lib/server/views.ts`), so both
+dashboards always agree; their shapes follow the clone kit's contract.
 HTD decides who sees which machines (machines are linked to HTD buildings there) and passes them as `?machines=ID,ID`;
 an empty list returns nothing. `/api/htd/catalog` lists every machine, for linking them.
 
@@ -80,6 +96,7 @@ an empty list returns nothing. `/api/htd/catalog` lists every machine, for linki
 | `orders` | Orders, 50 a page (`range`, `status`, `q`, `machine`, `page`) |
 | `stock` | Stock per machine, pick lists, restock log |
 | `alerts` | Open and recently resolved alerts (`?global=1` adds the ones not about a machine) |
+| `POST restocks` | A shelf recount: `{ machineId, by, counts: [{ productId, count }] }`, 201 `{ ok, visitId, at, counted }` or 400/404 `{ error }` |
 
 If `IP_ALLOWLIST` is set, add the HTD backend's outbound IP to it.
 

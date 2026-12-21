@@ -67,6 +67,11 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
     viewer = await makeUser('viewer@example.test', 'VIEWER');
     editor = await makeUser('editor@example.test', 'EDITOR');
     admin = await makeUser('admin@example.test', 'ADMIN');
+    // One machine with a sale, so "no dollar amounts for non-admins" is checked against real figures.
+    await prisma.machine.create({ data: { id: 'B1', name: 'Test Cooler', isOnline: true } });
+    await prisma.product.create({ data: { id: 'P1', name: 'Test Soda', price: '2.5', cost: '1' } });
+    await prisma.slot.create({ data: { machineId: 'B1', rack: 'A', row: 1, col: 1, productId: 'P1', productName: 'Test Soda', stock: 4 } });
+    await prisma.sale.create({ data: { id: 'S1', machineId: 'B1', saleAt: new Date(), status: 'PAID', total: '12.5', units: 5, raw: {}, items: { create: { line: 0, machineId: 'B1', saleAt: new Date(), paid: true, productId: 'P1', productName: 'Test Soda', quantity: 5, price: '2.5', subTotal: '12.5' } } } });
     server = spawn('npx', ['next', 'start', '-p', String(PORT)], {
       env: { ...process.env, APP_URL: BASE, NODE_ENV: 'production', DISABLE_SCHEDULER: '1', HTD_API_TOKEN: HTD_TOKEN },
       stdio: 'ignore',
@@ -121,17 +126,19 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
     expect(await prisma.webhookEvent.count()).toBe(0);
   });
 
-  it('the HTD API needs its bearer token (a signed-in session is not enough), is read-only, and needs a machine list', async () => {
+  it('the HTD API needs its bearer token (a signed-in session is not enough), is read-only but for recounts, and needs a machine list', async () => {
     const paths = routes().filter((p) => p.startsWith('/api/htd/'));
-    expect(paths.length).toBeGreaterThanOrEqual(7);
+    expect(paths.length).toBeGreaterThanOrEqual(8);
     const bearer = (t: string) => ({ authorization: `Bearer ${t}` });
     const cookie = await signIn(admin.email, admin.secret);
     for (const p of paths) {
       expect((await req(p)).status, p).toBe(401);
       expect((await req(p, { headers: bearer('wrong-token-0123456789abcdef0123456789') })).status, p).toBe(401);
       expect((await req(p, { cookie })).status, p).toBe(401);
-      expect((await req(p, { method: 'POST', headers: { ...bearer(HTD_TOKEN), ...ORIGIN } })).status, p).toBe(401);
+      // The one write is the shelf recount; it still needs a machine list (400 without one).
+      expect((await req(p, { method: 'POST', headers: { ...bearer(HTD_TOKEN), ...ORIGIN } })).status, p).toBe(p === '/api/htd/restocks' ? 400 : 401);
     }
+    expect((await req('/api/htd/restocks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status).toBe(401);
     expect((await req('/api/htd/catalog', { headers: bearer(HTD_TOKEN) })).status).toBe(200);
     expect((await req('/api/htd/overview', { headers: bearer(HTD_TOKEN) })).status).toBe(400);
     expect((await req('/api/htd/overview?machines=bad%20id', { headers: bearer(HTD_TOKEN) })).status).toBe(400);
@@ -230,7 +237,7 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
     const r = await req('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json', ...ORIGIN }, body: JSON.stringify({ email: u.email, password: PASSWORD }) });
     expect(r.status).toBe(200);
     expect((await r.json()).next).toBe('done');
-    expect((await req('/orders', { cookie: cookieFrom(r) })).status).toBe(200);
+    expect((await req('/', { cookie: cookieFrom(r) })).status).toBe(200);
   });
 
   it('when Settings requires 2FA, a password-only account must set it up before seeing anything', async () => {
@@ -251,37 +258,47 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
       const ok = await req('/api/auth/enroll', { method: 'POST', headers: { 'content-type': 'application/json', ...ORIGIN }, body: JSON.stringify({ code: totpAt(pendingSecret, Date.now()) }), cookie: pending });
       expect(ok.status).toBe(200);
       expect((await ok.json()).recoveryCodes).toHaveLength(8);
-      expect((await req('/machines', { cookie: cookieFrom(ok) })).status).toBe(200);
+      expect((await req('/?tab=stock', { cookie: cookieFrom(ok) })).status).toBe(200);
     } finally {
       await prisma.setting.update({ where: { key: 'twoFactorPolicy' }, data: { value: 'optional' } });
     }
   });
 
-  it('viewers can read every report but cannot reach Admin pages or Editor/Admin APIs', async () => {
+  it('viewers see every tab but Sales, never a dollar amount, and no Admin pages or money APIs', async () => {
     const c = await signIn(viewer.email, viewer.secret);
-    for (const p of ['/', '/machines', '/machines/missing', '/inventory', '/orders', '/analytics', '/products', '/restocks', '/alerts', '/account']) {
-      expect([200, 404], p).toContain((await req(p, { cookie: c })).status);
+    for (const p of ['/', '/?tab=machines', '/?tab=stock', '/?tab=alerts', '/?machine=missing', '/?tab=sales', '/?tab=sales&salesView=orders', '/account']) {
+      const r = await req(p, { cookie: c });
+      expect(r.status, p).toBe(200);
+      const html = await r.text();
+      expect(html, p).not.toMatch(/\$\d[\d,]*\.\d\d/);
+      expect(html, p).not.toMatch(/\\?"(revenue|todayRevenue|price|avgOrder|subTotal)\\?":/);
     }
-    for (const p of ['/settings', '/users']) {
+    for (const p of ['/settings', '/users', '/products']) {
       const r = await req(p, { cookie: c });
       expect([302, 303, 307], p).toContain(r.status);
       expect(r.headers.get('location') ?? '', p).toContain('denied=1');
     }
+    // Old page addresses land on the matching tab.
+    expect((await req('/machines/B1', { cookie: c })).headers.get('location')).toContain('/?machine=B1');
     expect((await req('/api/sync', { method: 'POST', headers: ORIGIN, cookie: c })).status).toBe(403);
-    expect((await req('/api/export/orders', { cookie: c })).status).toBe(200);
+    expect((await req('/api/export/orders', { cookie: c })).status).toBe(403);
   });
 
-  it('editors cannot reach Admin pages', async () => {
+  it('editors see stock (no money) but not Admin pages', async () => {
     const c = await signIn(editor.email, editor.secret);
-    expect((await req('/machines', { cookie: c })).status).toBe(200);
-    for (const p of ['/settings', '/users']) expect((await req(p, { cookie: c })).headers.get('location') ?? '', p).toContain('denied=1');
+    const stock = await req('/?tab=stock', { cookie: c });
+    expect(stock.status).toBe(200);
+    expect(await stock.text()).not.toMatch(/\$\d[\d,]*\.\d\d/);
+    for (const p of ['/settings', '/users', '/products']) expect((await req(p, { cookie: c })).headers.get('location') ?? '', p).toContain('denied=1');
+    expect((await req('/api/export/orders', { cookie: c })).status).toBe(403);
     // Role passes, CSRF token missing: still refused.
     expect((await req('/api/sync', { method: 'POST', headers: ORIGIN, cookie: c })).status).toBe(403);
   });
 
   it('admins reach everything; sessions end on idle timeout, absolute timeout, deactivation and sign-out', async () => {
     const c = await signIn(admin.email, admin.secret);
-    for (const p of ['/settings', '/users']) expect((await req(p, { cookie: c })).status, p).toBe(200);
+    for (const p of ['/settings', '/users', '/products', '/?tab=sales', '/?tab=sales&salesView=orders']) expect((await req(p, { cookie: c })).status, p).toBe(200);
+    expect(await (await req('/', { cookie: c })).text()).toContain('$12.50');
     expect((await req('/api/export/orders', { cookie: c })).status).toBe(200);
     const cookieValue = (c: string) => c.split('=').slice(1).join('=');
 

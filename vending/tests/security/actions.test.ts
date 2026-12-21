@@ -32,9 +32,8 @@ function actionFiles(dir: string): string[] {
 const REQUIRED: Record<string, 'VIEWER' | 'EDITOR' | 'ADMIN'> = {
   'account/actions.ts': 'VIEWER',
   'actions/session.ts': 'VIEWER',
-  'machines/[id]/actions.ts': 'EDITOR',
-  'products/actions.ts': 'EDITOR',
-  'alerts/actions.ts': 'EDITOR',
+  'actions/recount.ts': 'EDITOR',
+  'products/actions.ts': 'ADMIN',
   'settings/actions.ts': 'ADMIN',
   'users/actions.ts': 'ADMIN',
 };
@@ -83,7 +82,7 @@ describe('acceptance 7: server actions enforce roles', () => {
       expect(leaks).toEqual([]);
       // Nothing was written by the refused calls.
       expect(await prisma.restockVisit.count()).toBe(0);
-      expect(await prisma.alert.count({ where: { acknowledgedAt: { not: null } } })).toBe(0);
+      expect(await prisma.stockCount.count()).toBe(0);
       expect(await prisma.setting.count({ where: { key: 'app' } })).toBe(0);
     });
   }
