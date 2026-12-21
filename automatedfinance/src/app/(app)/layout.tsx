@@ -51,10 +51,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </a>
       <header className="sticky top-0 z-30 border-b border-hairline bg-bar backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1480px] items-center gap-3 px-4 sm:px-6">
-          <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2.5 rounded-[10px]">
+          <Link href="/" className="flex min-w-0 items-center gap-2.5 rounded-[10px]">
             <Mark size={30} />
             <span className="truncate text-[15px] font-semibold text-ink">
-              {app.companyName} <span className="font-normal text-muted">Finance</span>
+              {app.companyName} <span className="hidden font-normal text-muted min-[420px]:inline">Finance</span>
             </span>
           </Link>
           <div className="hidden min-w-0 flex-1 justify-center xl:flex">

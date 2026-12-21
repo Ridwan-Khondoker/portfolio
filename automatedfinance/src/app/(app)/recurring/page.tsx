@@ -121,31 +121,33 @@ export default async function RecurringPage() {
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <Card title="Domain renewals" note={`Rows in red renew within ${Number(app.domainAlertDays) || 60} days of the as-of date.`}>
-          <table className="w-full text-[12.5px]">
-            <thead className="text-left text-body">
-              <tr className="border-b border-line">
-                <th className="py-1.5 pr-2 font-semibold">Domain</th>
-                <th className="py-1.5 pr-2 font-semibold">Price</th>
-                <th className="py-1.5 pr-2 font-semibold">Renews</th>
-                <th className="py-1.5 pr-2 text-right font-semibold">Days</th>
-                <th className="py-1.5 font-semibold">Note</th>
-              </tr>
-            </thead>
-            <tbody>
-              {domains.map((d) => (
-                <tr key={d.domain} className={`border-b border-line-soft ${d.alert ? 'bg-danger-soft text-danger' : d.cancelled ? 'text-muted' : ''}`}>
-                  <td className="py-1.5 pr-2 font-medium">{d.domain}</td>
-                  <td className="py-1.5 pr-2">{d.price || '–'}</td>
-                  <td className="tabular py-1.5 pr-2">{d.renewal ?? '–'}</td>
-                  <td className="tabular py-1.5 pr-2 text-right">{d.days ?? '–'}</td>
-                  <td className="py-1.5">
-                    {d.alert && <strong>{d.flag}. </strong>}
-                    {d.note}
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[12.5px]">
+              <thead className="text-left text-body">
+                <tr className="border-b border-line">
+                  <th className="py-1.5 pr-2 font-semibold">Domain</th>
+                  <th className="py-1.5 pr-2 font-semibold">Price</th>
+                  <th className="py-1.5 pr-2 font-semibold">Renews</th>
+                  <th className="py-1.5 pr-2 text-right font-semibold">Days</th>
+                  <th className="py-1.5 font-semibold">Note</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {domains.map((d) => (
+                  <tr key={d.domain} className={`border-b border-line-soft ${d.alert ? 'bg-danger-soft text-danger' : d.cancelled ? 'text-muted' : ''}`}>
+                    <td className="py-1.5 pr-2 font-medium">{d.domain}</td>
+                    <td className="py-1.5 pr-2">{d.price || '–'}</td>
+                    <td className="tabular py-1.5 pr-2">{d.renewal ?? '–'}</td>
+                    <td className="tabular py-1.5 pr-2 text-right">{d.days ?? '–'}</td>
+                    <td className="py-1.5">
+                      {d.alert && <strong>{d.flag}. </strong>}
+                      {d.note}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
         <Card title="In the October snapshot but missing from the current list" note="Review whether these were cancelled or just left off the list.">
           {rec.missingFromCurrent.length === 0 ? (
