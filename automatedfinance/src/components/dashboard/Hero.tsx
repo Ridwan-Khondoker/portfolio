@@ -176,10 +176,10 @@ function HeroFigure({ value, active }: { value: number; active: boolean }) {
   const shown = useCountUp(value, active, countIn);
   return (
     <span className="relative inline-block">
-      <span aria-hidden className="invisible">
+      <span aria-hidden className="invisible print:visible">
         {fmtUsd(value)}
       </span>
-      <span aria-hidden className="absolute inset-0 whitespace-nowrap">
+      <span aria-hidden className="absolute inset-0 whitespace-nowrap print:hidden">
         {fmtUsd(shown === value ? value : Math.round(shown))}
       </span>
       <span className="sr-only">{fmtUsd(value)}</span>

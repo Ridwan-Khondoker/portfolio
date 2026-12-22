@@ -429,6 +429,13 @@ a:focus-visible .mark-bar {
   .hero-fx {
     display: none !important;
   }
+  /* Sparklines and gauge ticks are undrawn while off-screen, to draw again on the way back: printed, they are drawn.
+     (Their figures print the final value: see the print: classes in KpiTile, Gauge and Hero.) */
+  [data-replay] {
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dasharray: none !important;
+  }
   *,
   *::before,
   *::after {

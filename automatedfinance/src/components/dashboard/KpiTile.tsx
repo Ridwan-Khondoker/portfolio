@@ -75,6 +75,7 @@ export function Sparkline({ spark, hero = false }: { spark: Spark; hero?: boolea
               height={Math.max(1.5, base - top)}
               rx={1.5}
               fill={last ? ink : soft}
+              data-replay
               initial={{ scaleY: 0 }}
               animate={{ scaleY: seen ? 1 : 0 }}
               style={{ transformOrigin: `0 ${base}px`, transformBox: 'view-box' }}
@@ -100,6 +101,7 @@ export function Sparkline({ spark, hero = false }: { spark: Spark; hero?: boolea
         strokeLinecap="round"
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
+        data-replay
         initial={{ pathLength: 0 }}
         animate={{ pathLength: seen ? 1 : 0 }}
         transition={play ? { duration: 0.8, delay: 0.3, ease: [0.2, 0.8, 0.2, 1] } : { duration: 0 }}
@@ -109,6 +111,7 @@ export function Sparkline({ spark, hero = false }: { spark: Spark; hero?: boolea
     <span aria-hidden className={`pointer-events-none absolute left-full ${hero ? 'text-hero-ink' : 'text-ink'}`} style={{ top: endTop }}>
       <motion.span
         className="relative -mt-[3px] -ml-[3px] block h-1.5 w-1.5 rounded-full bg-current"
+        data-replay
         initial={{ opacity: 0, scale: 0 }}
         animate={seen ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0 }}
         transition={play ? { duration: 0.3, delay: 1.0, ease: [0.34, 1.56, 0.64, 1] } : { duration: 0 }}
@@ -127,8 +130,10 @@ function Figure({ value, format }: { value: number; format: 'usd' | 'pct' }) {
   const text = shown === value ? final : format === 'usd' ? fmtUsd(Math.round(shown)) : fmtPct(shown);
   return (
     <span ref={ref}>
-      <span aria-hidden>{text}</span>
-      <span className="sr-only">{final}</span>
+      <span aria-hidden className="print:hidden">
+        {text}
+      </span>
+      <span className="sr-only print:not-sr-only">{final}</span>
     </span>
   );
 }

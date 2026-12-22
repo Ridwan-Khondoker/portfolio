@@ -54,6 +54,7 @@ export function Gauge({ value, sentence }: { value: number | null; sentence: str
               stroke="var(--color-neon)"
               strokeWidth={3.2}
               strokeLinecap="round"
+              data-replay
               initial={{ opacity: 0 }}
               animate={{ opacity: seen ? 1 : 0 }}
               transition={!seen ? { duration: 0 } : ok ? { duration: 0.18, delay: 0.25 + i * 0.018 } : { duration: 0.15 }}
@@ -68,8 +69,8 @@ export function Gauge({ value, sentence }: { value: number | null; sentence: str
               'n/a'
             ) : (
               <span aria-hidden className="relative inline-block">
-                <span className="invisible">{fmtPct(value)}</span>
-                <span className="absolute inset-0 text-left whitespace-nowrap">{fmtPct(shown === value ? value : shown)}</span>
+                <span className="invisible print:visible">{fmtPct(value)}</span>
+                <span className="absolute inset-0 text-left whitespace-nowrap print:hidden">{fmtPct(shown === value ? value : shown)}</span>
               </span>
             )}
           </p>
