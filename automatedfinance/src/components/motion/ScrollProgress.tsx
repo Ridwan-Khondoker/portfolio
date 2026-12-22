@@ -13,7 +13,7 @@ export function ScrollProgress() {
   return (
     <motion.div
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 -bottom-px h-[2px] origin-left bg-neon dark:shadow-[0_0_10px_var(--color-neon)]"
+      className="pointer-events-none absolute inset-x-0 -bottom-px h-[2px] origin-left bg-neon print:hidden dark:shadow-[0_0_10px_var(--color-neon)]"
       style={{ scaleX: reduced ? scrollYProgress : eased }}
     />
   );

@@ -434,6 +434,12 @@ a:focus-visible .mark-bar {
   *::after {
     animation: none !important;
   }
+  /* A sticky bar prints where the page was scrolled to, laid over the content: print it in its place instead.
+     Relative rather than static, so anything placed absolutely inside a bar stays anchored to it. */
+  .sticky {
+    position: relative;
+    inset: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
