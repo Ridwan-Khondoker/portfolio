@@ -61,9 +61,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </span>
           </Link>
           <div className="hidden min-w-0 flex-1 justify-center xl:flex">
-            <Suspense>
-              <Nav items={NAV} id="wide" />
-            </Suspense>
+            <Nav items={NAV} id="wide" />
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
             <Search />
@@ -76,9 +74,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
         <div className="mx-auto max-w-[1480px] px-4 pb-2.5 sm:px-6 xl:hidden">
-          <Suspense>
-            <Nav items={NAV} id="narrow" />
-          </Suspense>
+          <Nav items={NAV} id="narrow" />
         </div>
         <ScrollProgress />
       </header>

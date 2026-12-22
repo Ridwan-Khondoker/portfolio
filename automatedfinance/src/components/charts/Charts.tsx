@@ -7,7 +7,7 @@
 // 2+ series, a tooltip on every mark in a small dark card, text always in text tokens.
 // Motion: a chart is drawn once it scrolls into view, so its entrance is seen: lines draw left to right, bars grow
 // from the baseline (30ms stagger). Off for reduced motion, where charts render at once.
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   ArcElement,
   BarElement,
@@ -25,7 +25,7 @@ import {
   type ScriptableContext,
 } from 'chart.js';
 import { Bar, Doughnut, Line } from 'react-chartjs-2';
-import { useInView, useReducedMotion } from 'motion/react';
+import { useReducedMotion } from 'motion/react';
 import { useChartColors } from '@/lib/client/theme';
 import { forTheme, NEUTRAL, type ChartColors } from '@/lib/palette';
 
@@ -44,8 +44,9 @@ export const compact = (v: number) => {
   return usd(v);
 };
 
-/** Charts inside the drag preview render without animation. */
-export const StaticCharts = createContext(false);
+import { StaticCharts, useSeen } from '@/components/dashboard/motion';
+
+export { StaticCharts };
 
 function useAnimate(): boolean {
   const reduced = useReducedMotion();
@@ -84,7 +85,7 @@ const BAR_ANIMATION = {
 
 // ------------------------------------------------------------------ shared pieces
 
-/** Lines (and their area) are revealed left to right once, by clipping the dataset layer. */
+/** Lines (and their area) are revealed left to right, by clipping the dataset layer; again after a reset. */
 function revealPlugin(enabled: boolean, duration = 900) {
   let start = 0;
   let finished = !enabled;
@@ -116,6 +117,11 @@ function revealPlugin(enabled: boolean, duration = 900) {
     afterDatasetsDraw(chart) {
       if (clipped) chart.ctx.restore();
       clipped = false;
+    },
+    // chart.reset() (a replay as the chart comes back into view) draws the line again from the left.
+    reset() {
+      start = 0;
+      finished = !enabled;
     },
   };
   return { plugin, revealed: () => finished };
@@ -315,18 +321,35 @@ function usePrinting(): boolean {
 }
 
 /**
- * Fixed-height chart frame with a pulse placeholder. The chart itself mounts when the frame scrolls into view (at
- * once when movement is off or the page is printed), so its entrance animation plays where it can be seen. The
- * frame keeps its height either way: nothing shifts.
+ * Fixed-height chart frame with a pulse placeholder. The chart itself mounts when the frame first scrolls into view
+ * (at once when movement is off or the page is printed), so its entrance animation plays where it can be seen. After
+ * that it stays, and each time it comes back into view (inside a card: each time its card does) it is reset and
+ * drawn again, so the entrance plays both ways. The frame keeps its height either way: nothing shifts.
  */
 function ChartBox({ height = 300, label, overlay, children }: { height?: number; label: string; overlay?: ReactNode; children: ReactNode }) {
   const animate = useAnimate();
-  const box = useRef<HTMLDivElement>(null);
-  const seen = useInView(box, { once: true, margin: '0px 0px -10% 0px' });
+  const [box, seen] = useSeen<HTMLDivElement>();
   const printing = usePrinting();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const show = mounted && (seen || !animate || printing);
+  const [drawn, setDrawn] = useState(false);
+  const wasSeen = useRef(false);
+  // Declared before the effect that records the first draw, so the first appearance (the chart mounting and
+  // animating on its own) is not also replayed.
+  useEffect(() => {
+    const before = wasSeen.current;
+    wasSeen.current = seen;
+    if (!seen || before || !drawn || !animate) return;
+    const canvas = box.current?.querySelector('canvas');
+    const chart = canvas ? ChartJS.getChart(canvas) : undefined;
+    if (!chart) return;
+    chart.reset();
+    chart.update();
+  }, [seen, drawn, animate, box]);
+  useEffect(() => {
+    if (seen) setDrawn(true);
+  }, [seen]);
+  const show = mounted && (seen || drawn || !animate || printing);
   return (
     // Grows to fill a card that a taller neighbour stretched (the height is the minimum); the canvas is taken out
     // of flow so it never props the row open when the window narrows.

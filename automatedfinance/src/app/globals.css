@@ -303,11 +303,15 @@ button {
   animation-delay: calc(140ms + var(--d, 0ms));
 }
 
-/* Sections on the other pages rise in as they reach the screen (src/components/motion/ScrollReveal.tsx). Only
-   sections that start below the fold are hidden, and only once the script has run. */
+/* Sections on the other pages rise in as they reach the screen, both ways (src/components/motion/ScrollReveal.tsx).
+   Only sections that are off-screen are hidden, and only once the script has run; one that left over the top comes
+   back down from the top. */
 [data-reveal='pending'] {
   opacity: 0;
   transform: translateY(18px);
+}
+[data-reveal='pending'][data-from='top'] {
+  transform: translateY(-18px);
 }
 [data-reveal='in'] {
   transition:
@@ -383,12 +387,47 @@ a:focus-visible .mark-bar {
   }
 }
 
+/* The dashboard hero (src/components/dashboard/Hero.tsx). Its parts rise in on first paint (no script needed) and
+   again each time the hero comes back into view ([data-shown] is taken off while it is off-screen). */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+[data-hero][data-shown] .hero-in {
+  animation: hero-rise 700ms var(--ease-standard) backwards;
+  animation-delay: var(--d, 0ms);
+}
+/* The Neon glows drift slowly, each on its own loop. */
+@keyframes hero-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-48px, 28px, 0) scale(1.1);
+  }
+}
+.hero-drift {
+  animation: hero-drift 16s ease-in-out infinite;
+  will-change: transform;
+}
+.hero-drift-alt {
+  animation-duration: 21s;
+  animation-direction: reverse;
+}
+
 @media print {
   [data-reveal],
   [data-reveal] *,
-  [data-bento] > * {
+  [data-bento] > *,
+  [data-hero] * {
     opacity: 1 !important;
     transform: none !important;
+  }
+  .hero-fx {
+    display: none !important;
   }
   *,
   *::before,

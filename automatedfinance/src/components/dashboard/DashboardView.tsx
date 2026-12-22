@@ -17,7 +17,7 @@ import { CategoryDonut, ClusteredChart, HBarChart, PeriodBars, StackedChart, Tre
 import { Bento, type WidgetNode } from './Bento';
 import { DashboardFilters } from './DashboardFilters';
 import { DashboardState } from './DashboardState';
-import { Greeting } from './Greeting';
+import { DashboardHero, type HeroProfit } from './Hero';
 import { Gauge } from './Gauge';
 import { Heatmap } from './Heatmap';
 import { KpiTile } from './KpiTile';
@@ -73,35 +73,32 @@ export function DashboardView({
 
   const needs: AttentionItem[] = failed(attention) ? [] : attention;
 
+  // The month in a sentence. The range's revenue, net profit and margin are the hero's headline figure beside it.
   function summary(): string {
     const month = monthLabel(d.current, true);
     const first =
       d.mom === null
         ? `${month} so far: ${fmtUsd(d.currentMonth)} in expenses, with nothing recorded for ${monthLabel(d.previous, true)}.`
         : `${month} so far: ${fmtUsd(d.currentMonth)} in expenses, ${fmtPct(Math.abs(d.mom))} ${d.mom >= 0 ? 'more' : 'less'} than ${monthLabel(d.previous, true)}.`;
-    const scope = filters.department === 'All' ? '' : ` for ${filters.department}`;
-    const second = `From ${monthLabel(d.months[0]!, true)} to ${monthLabel(d.months[d.months.length - 1]!, true)}${scope}, revenue is ${fmtUsd(d.revenue)} and net profit ${fmtUsd(d.netProfit)}${
-      d.margin === null ? '' : ` (a ${fmtPct(d.margin)} margin)`
-    }.`;
     const n = needs.length;
     const third = failed(attention) ? '' : n ? ` ${n} ${n === 1 ? 'item needs' : 'items need'} a look.` : ' Nothing needs your attention right now.';
-    return `${first} ${second}${third}`;
+    return `${first}${third}`;
   }
 
-  const header = (
-    <div className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-      <div className="min-w-0 max-w-[760px]">
-        <Greeting firstName={firstName} serverHour={Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/New_York' })) % 24} />
-        {rows.length > 0 && <p className="mt-1.5 text-[14px] leading-relaxed text-body">{summary()}</p>}
-      </div>
-      <div className="flex flex-wrap gap-2">{chips}</div>
-    </div>
+  const hero = (profit: HeroProfit | null) => (
+    <DashboardHero
+      firstName={firstName}
+      serverHour={Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/New_York' })) % 24}
+      summary={rows.length > 0 ? summary() : null}
+      chips={chips}
+      profit={profit}
+    />
   );
 
   if (!rows.length) {
     return (
       <div>
-        {header}
+        {hero(null)}
         <div className="surface p-6">
           <h2 className="text-[16px] font-semibold">No data yet</h2>
           <p className="mt-1 text-[13.5px] text-body">An Editor can import the expense workbook on the Upload &amp; sync page; every widget fills in from it.</p>
@@ -117,6 +114,24 @@ export function DashboardView({
   const firstProjected = d.series.findIndex((s) => s.revenueProjected);
   const pctOf = (v: number) => (d.total ? `${Math.round((v / d.total) * 100)}% of total` : '');
   const vsPrev = `vs the previous ${x.previous.months} ${x.previous.months === 1 ? 'month' : 'months'}`;
+
+  // The hero's headline: net profit for the range (business filter only, like the Net profit tile), with how it
+  // built up month by month.
+  const short = (m: string) => monthLabel(m, true).replace(/^(\w{3})\w*/, '$1');
+  const first = short(d.months[0]!);
+  const last = short(d.months[d.months.length - 1]!);
+  const heroProfit: HeroProfit = {
+    value: d.netProfit,
+    margin: d.margin,
+    revenue: d.revenue,
+    expenses: d.expensesForProfit,
+    projectedRevenue: d.revenueProjected,
+    scope: `${filters.department === 'All' ? '' : `${filters.department} · `}${first === last ? first : `${first} – ${last}`}`,
+    monthly: x.profitSeries.map((p) => p.profit),
+    labels,
+    asOfIndex: nowIndex,
+    firstProjected,
+  };
 
   // Colour follows the category: the seven largest categories over all data keep fixed slots.
   const allCats = new Map<string, number>();
@@ -398,7 +413,7 @@ export function DashboardView({
   return (
     <DashboardState initialOrder={order} defaultOrder={defaultOrder} demo={demo}>
       {notice}
-      {header}
+      {hero(heroProfit)}
       <div className="mb-5">
         <DashboardFilters
           {...filters}
