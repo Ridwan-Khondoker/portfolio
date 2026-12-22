@@ -153,6 +153,19 @@ suite('acceptance 7: access control (production build over HTTP)', () => {
     expect(csp).not.toContain('unsafe-eval');
   });
 
+  it("unknown pages get the app's own 404, with no inline <style> the CSP would block", async () => {
+    const c = await signIn(editor.email, editor.secret);
+    for (const p of ['/does-not-exist', '/demo/nope', '/upload/cmissingbatch0000000000000']) {
+      const r = await req(p, { cookie: c });
+      expect(r.status, p).toBe(404);
+      expect(r.headers.get('content-security-policy') ?? '', p).toMatch(/style-src 'self' 'nonce-/);
+      const html = await r.text();
+      expect(html, p).toContain('Page not found');
+      // Next's built-in 404 page ships a <style> block without the nonce, which the browser refuses.
+      expect(html.match(/<style(?![^>]*\snonce=)[^>]*>/g) ?? [], p).toEqual([]);
+    }
+  });
+
   it('blocks cross-site state changes (CSRF)', async () => {
     const noOrigin = await req('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
     expect(noOrigin.status).toBe(403);
