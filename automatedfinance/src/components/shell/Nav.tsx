@@ -2,23 +2,41 @@
 
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import { useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 
 export type NavItem = { href: string; label: string; keepFilters?: boolean };
 
 export const FILTER_KEYS = ['start', 'end', 'dept', 'cat', 'status'] as const;
 
-/** Pill navigation; the solid ink pill slides to the current page. `id` keeps two instances' pills apart. */
-export function Nav({ items, id = 'main' }: { items: NavItem[]; id?: string }) {
-  const path = usePathname();
+type Props = { items: NavItem[]; id?: string };
+
+/**
+ * Pill navigation; the solid ink pill slides to the current page. `id` keeps two instances' pills apart. The server
+ * renders the pills with plain links (it cannot read the query string of a static shell); the browser then adds the
+ * current filters to the links that keep them. Rendering the row on the server keeps the page from jumping down
+ * when it arrives.
+ */
+export function Nav(props: Props) {
+  return (
+    <Suspense fallback={<NavRow {...props} q="" />}>
+      <NavWithFilters {...props} />
+    </Suspense>
+  );
+}
+
+function NavWithFilters(props: Props) {
   const params = useSearchParams();
   const keep = new URLSearchParams();
   for (const k of FILTER_KEYS) {
     const v = params.get(k);
     if (v) keep.set(k, v);
   }
-  const q = keep.toString();
+  return <NavRow {...props} q={keep.toString()} />;
+}
+
+function NavRow({ items, id = 'main', q }: Props & { q: string }) {
+  const path = usePathname();
   const scroller = useRef<HTMLElement>(null);
 
   // On narrow screens the row scrolls: keep the current page's pill in view.

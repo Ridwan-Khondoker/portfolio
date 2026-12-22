@@ -39,12 +39,14 @@ export function TrendBadge({ trend, hero = false }: { trend: Trend; hero?: boole
 }
 
 /**
- * A tiny line or bar set, drawn once it scrolls into view. The last bar (the as-of month) is solid; the line ends
+ * A tiny line or bar set, drawn each time it scrolls into view. The last bar (the as-of month) is solid; the line ends
  * in a dot for the latest value, with a slowly breathing halo.
  */
 export function Sparkline({ spark, hero = false }: { spark: Spark; hero?: boolean }) {
   const ok = useMotionOK();
-  const [ref, seen] = useSeen<HTMLSpanElement>(0.6);
+  const [ref, seen] = useSeen<HTMLSpanElement>();
+  // Off-screen the marks reset at once, ready to draw again on the way back.
+  const play = ok && seen;
   const vals = spark.values;
   if (vals.length < 2 || vals.every((v) => v === 0)) return null;
   const w = 100;
@@ -76,7 +78,7 @@ export function Sparkline({ spark, hero = false }: { spark: Spark; hero?: boolea
               initial={{ scaleY: 0 }}
               animate={{ scaleY: seen ? 1 : 0 }}
               style={{ transformOrigin: `0 ${base}px`, transformBox: 'view-box' }}
-              transition={ok ? { duration: 0.45, delay: 0.35 + i * 0.03, ease: [0.2, 0.8, 0.2, 1] } : { duration: 0 }}
+              transition={play ? { duration: 0.45, delay: 0.35 + i * 0.03, ease: [0.2, 0.8, 0.2, 1] } : { duration: 0 }}
             />
           );
         })}
@@ -100,7 +102,7 @@ export function Sparkline({ spark, hero = false }: { spark: Spark; hero?: boolea
         vectorEffect="non-scaling-stroke"
         initial={{ pathLength: 0 }}
         animate={{ pathLength: seen ? 1 : 0 }}
-        transition={ok ? { duration: 0.8, delay: 0.3, ease: [0.2, 0.8, 0.2, 1] } : { duration: 0 }}
+        transition={play ? { duration: 0.8, delay: 0.3, ease: [0.2, 0.8, 0.2, 1] } : { duration: 0 }}
       />
     </svg>
     {/* The latest value: a dot (HTML, so it stays round on the stretched SVG) that appears as the line arrives. */}
@@ -109,7 +111,7 @@ export function Sparkline({ spark, hero = false }: { spark: Spark; hero?: boolea
         className="relative -mt-[3px] -ml-[3px] block h-1.5 w-1.5 rounded-full bg-current"
         initial={{ opacity: 0, scale: 0 }}
         animate={seen ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0 }}
-        transition={ok ? { duration: 0.3, delay: 1.0, ease: [0.34, 1.56, 0.64, 1] } : { duration: 0 }}
+        transition={play ? { duration: 0.3, delay: 1.0, ease: [0.34, 1.56, 0.64, 1] } : { duration: 0 }}
       >
         <span className="breathe absolute -inset-[4px] rounded-full bg-current/25" />
       </motion.span>
@@ -119,7 +121,7 @@ export function Sparkline({ spark, hero = false }: { spark: Spark; hero?: boolea
 }
 
 function Figure({ value, format }: { value: number; format: 'usd' | 'pct' }) {
-  const [ref, seen] = useSeen<HTMLSpanElement>(0.6);
+  const [ref, seen] = useSeen<HTMLSpanElement>();
   const shown = useCountUp(value, seen);
   const final = format === 'usd' ? fmtUsd(value) : fmtPct(value);
   const text = shown === value ? final : format === 'usd' ? fmtUsd(Math.round(shown)) : fmtPct(shown);
