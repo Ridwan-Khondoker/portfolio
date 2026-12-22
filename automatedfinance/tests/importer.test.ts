@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
 import { describeWithKit } from './kit-guard';
-import { loadKit, kitProfiles, kitRefData } from '@/lib/seed/kit';
+import { loadKit, kitProfiles, kitRefData, type Kit } from '@/lib/seed/kit';
 import { analyzeBook } from '@/lib/importer/analyze';
 import { deriveExpenses } from '@/lib/finance/derive';
 import type { ExpenseFact } from '@/lib/finance/types';
@@ -10,16 +10,24 @@ function factsFrom(expenses: ReturnType<typeof analyzeBook>['expenses']): Expens
 }
 
 describeWithKit('acceptance 1: importing the original export reproduces master_expenses.csv', () => {
-  const kit = loadKit();
-  const profiles = kitProfiles(kit);
-  const ref = kitRefData(kit);
-  const analysis = analyzeBook(kit.book, 'ORIGINAL_Google_Sheet_export.xlsx', { profiles, departments: ref.departments });
-  const derived = deriveExpenses(factsFrom(analysis.expenses), new Map(), ref, {
-    asOf: kit.expected.as_of_date,
-    fyStartMonth: 1,
-    recurringThreshold: 3,
-    baselineMonths: 6,
-    graceDays: 0,
+  // Loaded in beforeAll, not in the describe body: Vitest still runs a skipped describe's body to collect its tests,
+  // so reading the kit here would fail the whole file when the confidential kit isn't on disk.
+  let kit: Kit;
+  let analysis: ReturnType<typeof analyzeBook>;
+  let derived: ReturnType<typeof deriveExpenses>;
+
+  beforeAll(() => {
+    kit = loadKit();
+    const profiles = kitProfiles(kit);
+    const ref = kitRefData(kit);
+    analysis = analyzeBook(kit.book, 'ORIGINAL_Google_Sheet_export.xlsx', { profiles, departments: ref.departments });
+    derived = deriveExpenses(factsFrom(analysis.expenses), new Map(), ref, {
+      asOf: kit.expected.as_of_date,
+      fyStartMonth: 1,
+      recurringThreshold: 3,
+      baselineMonths: 6,
+      graceDays: 0,
+    });
   });
 
   it('needs no mapping and reports no errors', () => {
