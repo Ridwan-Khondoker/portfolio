@@ -1,8 +1,10 @@
 'use client';
 
-import { useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
-import { useInView, useReducedMotion } from 'motion/react';
-import { StaticCharts } from '@/components/charts/Charts';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useReducedMotion } from 'motion/react';
+
+/** Charts and figures inside the drag preview render without animation. */
+export const StaticCharts = createContext(false);
 
 /** Spring for cards rising in on load (brief: stiffness 260, damping 24) and settling after a move. */
 export const CARD_SPRING = { type: 'spring' as const, stiffness: 260, damping: 24 };
@@ -17,14 +19,14 @@ export function useMotionOK(): boolean {
 }
 
 /**
- * Counts a figure up from 0 (800ms, ease-out) the first time it is shown, and eases between values when filters
- * change (400ms). `active` holds the count at 0 until the figure has scrolled into view. The server renders the
- * final figure; the hold and the count start before the first paint, so nothing flickers.
+ * Counts a figure up from 0 (800ms, ease-out) each time it comes into view, and eases between values when filters
+ * change (400ms). `active` holds the count at 0 while the figure is out of view, so it counts again on the way back.
+ * `countIn: false` shows the figure as it is on first appearance and counts only on later ones.
  */
-export function useCountUp(target: number, active = true): number {
+export function useCountUp(target: number, active = true, countIn = true): number {
   const ok = useMotionOK();
   const [value, setValue] = useState(target);
-  const first = useRef(true);
+  const first = useRef(countIn);
   const prev = useRef(target);
 
   useLayoutEffect(() => {
@@ -35,7 +37,8 @@ export function useCountUp(target: number, active = true): number {
       return;
     }
     if (!active) {
-      if (first.current) setValue(0);
+      first.current = true;
+      setValue(0);
       return;
     }
     const from = first.current ? 0 : prev.current;
@@ -71,11 +74,52 @@ export function useHydrated(): boolean {
   return useSyncExternalStore(noSubscribe, () => true, () => false);
 }
 
-/** True once the element has scrolled into view (true straight after hydration when movement is off). */
-export function useSeen<T extends Element>(amount = 0.4): [RefObject<T | null>, boolean] {
+export type Side = 'top' | 'bottom';
+
+/**
+ * Two-way "in view", with a gap between showing and hiding so nothing ever vanishes where it can be seen. It turns
+ * true when part of the element is inside the screen, less a band at the top (under the sticky header) and at the
+ * bottom; it turns false only once the element is entirely off-screen. `from` is the edge it will come back
+ * through: something that left over the top re-enters from the top when the page is scrolled back up.
+ */
+export function useTwoWayInView(ref: RefObject<Element | null>, { initial = false, enabled = true } = {}): { inView: boolean; from: Side } {
+  const [state, setState] = useState<{ inView: boolean; from: Side }>({ inView: initial, from: 'bottom' });
+  useEffect(() => {
+    const el = ref.current;
+    if (!enabled || !el || typeof IntersectionObserver === 'undefined') return;
+    const show = new IntersectionObserver(
+      ([e]) => {
+        if (e?.isIntersecting) setState((s) => (s.inView ? s : { ...s, inView: true }));
+      },
+      { rootMargin: '-12% 0px -6% 0px' },
+    );
+    const hide = new IntersectionObserver(([e]) => {
+      if (!e || e.isIntersecting) return;
+      const from: Side = e.boundingClientRect.bottom <= (e.rootBounds?.top ?? 0) ? 'top' : 'bottom';
+      setState((s) => (!s.inView && s.from === from ? s : { inView: false, from }));
+    });
+    show.observe(el);
+    hide.observe(el);
+    return () => {
+      show.disconnect();
+      hide.disconnect();
+    };
+  }, [ref, enabled]);
+  return state;
+}
+
+/** Whether the dashboard card around a widget is showing (null outside a card). Widgets follow their card. */
+export const CardShown = createContext<boolean | null>(null);
+
+/**
+ * True while the element is in view, both ways: inside a dashboard card it follows the card; elsewhere it watches
+ * the element itself. True straight after hydration when movement is off.
+ */
+export function useSeen<T extends Element>(): [RefObject<T | null>, boolean] {
   const ok = useMotionOK();
   const hydrated = useHydrated();
+  const card = useContext(CardShown);
   const ref = useRef<T>(null);
-  const seen = useInView(ref, { once: true, amount });
-  return [ref, seen || (!ok && hydrated)];
+  const { inView } = useTwoWayInView(ref, { enabled: card === null });
+  return [ref, (card ?? inView) || (!ok && hydrated)];
 }

@@ -303,11 +303,15 @@ button {
   animation-delay: calc(140ms + var(--d, 0ms));
 }
 
-/* Sections on the other pages rise in as they reach the screen (src/components/motion/ScrollReveal.tsx). Only
-   sections that start below the fold are hidden, and only once the script has run. */
+/* Sections on the other pages rise in as they reach the screen, both ways (src/components/motion/ScrollReveal.tsx).
+   Only sections that are off-screen are hidden, and only once the script has run; one that left over the top comes
+   back down from the top. */
 [data-reveal='pending'] {
   opacity: 0;
   transform: translateY(18px);
+}
+[data-reveal='pending'][data-from='top'] {
+  transform: translateY(-18px);
 }
 [data-reveal='in'] {
   transition:

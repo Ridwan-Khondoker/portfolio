@@ -18,7 +18,7 @@ import { Component, useEffect, useLayoutEffect, useRef, useState, type KeyboardE
 import { createPortal } from 'react-dom';
 import { PACKED_SPAN, WIDGETS, packedSpans, spanVars, type WidgetDef } from '@/lib/dashboard/widgets';
 import { StaticCharts } from '@/components/charts/Charts';
-import { CARD_SPRING, MOVE_TRANSITION, useHydrated } from './motion';
+import { CARD_SPRING, CardShown, MOVE_TRANSITION, useHydrated, useTwoWayInView } from './motion';
 import { useDashboard } from './DashboardState';
 
 export type WidgetNode = {
@@ -105,21 +105,34 @@ function SortableCard({
 }) {
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, isDragging } = useSortable({ id: def.id, disabled: !editing });
   // Cards on the first screen rise in on load, 50ms apart. Cards further down wait until they scroll into view and
-  // then rise left to right across their row. [data-shown] then starts the card's own row and cell animations.
+  // then rise left to right across their row. It works both ways: a card that has gone fully off-screen resets, and
+  // plays its entrance again when it comes back, from the edge it comes back through (down from the top when the
+  // page is scrolled back up). [data-shown] and CardShown start the card's own rows, cells, charts and figures.
   const reduced = useReducedMotion();
   const hydrated = useHydrated();
   const self = useRef<HTMLDivElement | null>(null);
+  const { inView, from } = useTwoWayInView(self, { enabled: !editing });
+  // While customizing, every card stays visible.
+  const shown = inView || editing;
   const [delay, setDelay] = useState(Math.min(index, 14) * 0.05);
-  const [shown, setShown] = useState(false);
-  useLayoutEffect(() => {
+  const columnDelay = () => {
     const el = self.current;
     const grid = el?.parentElement;
-    if (!el || !grid) return;
+    if (!el || !grid) return 0;
     const r = el.getBoundingClientRect();
-    if (r.top < window.innerHeight) return;
     const g = grid.getBoundingClientRect();
-    setDelay(((r.left - g.left) / Math.max(1, g.width)) * 0.2);
+    return ((r.left - g.left) / Math.max(1, g.width)) * 0.2;
+  };
+  useLayoutEffect(() => {
+    const el = self.current;
+    if (el && el.getBoundingClientRect().top >= window.innerHeight) setDelay(columnDelay());
   }, []);
+  // After the first pass every entrance is staggered by column (the card's place may have changed since).
+  const wasIn = useRef(false);
+  useEffect(() => {
+    if (inView) wasIn.current = true;
+    else if (wasIn.current) setDelay(columnDelay());
+  }, [inView]);
   const handle = editing ? (
     <button
       type="button"
@@ -150,13 +163,14 @@ function SortableCard({
       style={spanVars(span)}
       data-shown={shown || (reduced && hydrated) || undefined}
       initial={{ opacity: 0, y: 16 }}
-      // With reduced motion nothing waits for the scroll: every card simply fades in on load.
-      {...(reduced
-        ? { animate: { opacity: 1, y: 0 } }
-        : { whileInView: { opacity: 1, y: 0 }, viewport: { once: true, amount: 0.12 }, onViewportEnter: () => setShown(true) })}
-      transition={{ ...CARD_SPRING, delay, layout: MOVE_TRANSITION }}
+      // With reduced motion nothing waits for the scroll: every card simply fades in on load. Off-screen, a card
+      // resets at once (it cannot be seen) to the side it will come back from.
+      animate={reduced || shown ? { opacity: 1, y: 0 } : { opacity: 0, y: from === 'top' ? -16 : 16 }}
+      transition={reduced || shown ? { ...CARD_SPRING, delay, layout: MOVE_TRANSITION } : { duration: 0, layout: MOVE_TRANSITION }}
     >
-      <WidgetCard def={def} node={node} handle={handle} editing={editing} placeholder={isDragging} />
+      <CardShown.Provider value={shown}>
+        <WidgetCard def={def} node={node} handle={handle} editing={editing} placeholder={isDragging} />
+      </CardShown.Provider>
     </motion.div>
   );
 }
@@ -165,7 +179,7 @@ const noStrategy = () => null;
 const MOVE_COOLDOWN = 240;
 
 /**
- * The bento grid: 12 columns on desktop, 6 on tablet, 1 on phones. Cards rise in once as they reach the screen. In customize mode
+ * The bento grid: 12 columns on desktop, 6 on tablet, 1 on phones. Cards rise in as they reach the screen, both ways. In customize mode
  * each card has a handle: drag it (mouse, pen or touch), or focus it and use the arrow keys. Cards around it glide
  * to their new places (FLIP); the layout is saved by the Done button.
  */

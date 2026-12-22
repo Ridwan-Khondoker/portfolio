@@ -7,12 +7,12 @@ import { useCountUp, useMotionOK, useSeen } from './motion';
 const TICKS = 41;
 
 /**
- * Half-circle gauge of tick marks, 0% to 100%, with the figure in the centre. Sweeps to its value once it scrolls
- * into view. In Neon the lit ticks sit on a soft glow that slowly breathes.
+ * Half-circle gauge of tick marks, 0% to 100%, with the figure in the centre. Sweeps to its value each time it
+ * scrolls into view. In Neon the lit ticks sit on a soft glow that slowly breathes.
  */
 export function Gauge({ value, sentence }: { value: number | null; sentence: string }) {
   const ok = useMotionOK();
-  const [ref, seen] = useSeen<HTMLDivElement>(0.5);
+  const [ref, seen] = useSeen<HTMLDivElement>();
   const shown = useCountUp(value ?? 0, seen);
   const lit = value === null ? 0 : Math.round(Math.max(0, Math.min(1, value)) * (TICKS - 1)) + (value > 0 ? 1 : 0);
   const cx = 100;
@@ -56,13 +56,22 @@ export function Gauge({ value, sentence }: { value: number | null; sentence: str
               strokeLinecap="round"
               initial={{ opacity: 0 }}
               animate={{ opacity: seen ? 1 : 0 }}
-              transition={ok ? { duration: 0.18, delay: 0.25 + i * 0.018 } : { duration: 0.15 }}
+              transition={!seen ? { duration: 0 } : ok ? { duration: 0.18, delay: 0.25 + i * 0.018 } : { duration: 0.15 }}
             />
           ))}
         </svg>
         <div className="absolute inset-x-0 bottom-0 text-center">
           <p className="tabular text-[30px] leading-none font-medium tracking-[-0.03em] text-ink">
-            {value === null ? 'n/a' : <span aria-hidden>{fmtPct(shown === value ? value : shown)}</span>}
+            {/* The final figure, invisible, holds the centered box; the count runs left-aligned inside it, so the
+                text never moves as its width changes. */}
+            {value === null ? (
+              'n/a'
+            ) : (
+              <span aria-hidden className="relative inline-block">
+                <span className="invisible">{fmtPct(value)}</span>
+                <span className="absolute inset-0 text-left whitespace-nowrap">{fmtPct(shown === value ? value : shown)}</span>
+              </span>
+            )}
           </p>
         </div>
       </div>
