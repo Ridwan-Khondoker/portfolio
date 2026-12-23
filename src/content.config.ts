@@ -40,7 +40,7 @@ const clients = defineCollection({
   }),
 });
 
-// Projects still in development: preview cards under "In development", not case studies.
+// Projects still in development: preview cards in the client roster, marked "In development".
 const building = defineCollection({
   loader: glob({ pattern: '**/*.json', base: './src/content/building' }),
   schema: z.object({

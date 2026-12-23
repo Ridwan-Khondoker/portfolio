@@ -1,7 +1,7 @@
 ---
 import SiteCards from './SiteCards.astro';
 import SiteCard from './SiteCard.astro';
-import { getClients, shot, host } from '../lib/data';
+import { getClients, getBuilding, shot, host } from '../lib/data';
 import { clientTags } from '../lib/clients';
 
 interface Props { heading?: boolean; theme?: 'dark' | 'light' | 'gold' }
@@ -10,6 +10,8 @@ const clients = await getClients();
 // Clients with a captured site get a preview card; the rest are listed underneath.
 const previewed = clients.filter((c) => shot(c.id, 'desktop-long') ?? shot(c.id, 'desktop'));
 const listed = clients.filter((c) => !previewed.includes(c));
+// Projects still in development sit in the same grid, after the live sites, marked as such.
+const building = await getBuilding();
 ---
 <section class="section roster" data-section-theme={theme} aria-labelledby={heading ? 'roster-title' : undefined} aria-label={heading ? undefined : 'Clients'}>
   <div class="wrap">
@@ -21,6 +23,7 @@ const listed = clients.filter((c) => !previewed.includes(c));
     )}
     <SiteCards>
       {previewed.map((c) => <SiteCard id={c.id} name={c.data.name} url={c.data.url} scope={c.data.scope} tags={clientTags(c)} stack={c.data.stack} result={c.data.result} />)}
+      {building.map((p) => <SiteCard id={p.id} name={p.data.name} url={p.data.url} scope={p.data.scope} tags={p.data.tags} stack={p.data.stack} status="In development" />)}
     </SiteCards>
     {listed.length > 0 && (
       <div class="more">
