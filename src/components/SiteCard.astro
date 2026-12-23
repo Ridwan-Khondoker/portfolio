@@ -4,7 +4,7 @@ import type { ImageMetadata } from 'astro';
 import { shot, host } from '../lib/data';
 
 // A site preview: a browser window showing the top of the page, with the phone view beside it.
-// Used for every card in the client roster, projects in development included.
+// Used for the client roster and for the projects in development.
 // The window does not scroll through the page: a stitched capture cannot show a site's pinned or
 // scroll-driven animation, so the card shows the first screen and the link opens the real thing.
 interface Props {
@@ -69,7 +69,8 @@ const widths = (max: number, list: number[]) => [...new Set([...list.filter((w) 
 </article>
 
 <style>
-  .client { --r: 18px; display: grid; gap: 16px; }
+  /* a link to a card (#its-id) lands it clear of the fixed header */
+  .client { --r: 18px; display: grid; gap: 16px; scroll-margin-top: calc(var(--header-h) + 24px); }
   .frame {
     position: relative; aspect-ratio: 4 / 3; border: 1px solid var(--edge); border-radius: var(--r);
     transition: border-color .35s var(--ease);
