@@ -296,10 +296,10 @@ function CountFigure({ value, active, format = 'usd' }: { value: number; active:
   const text = shown === value ? fmt(value) : fmt(format === 'usd' ? Math.round(shown) : shown);
   return (
     <span className="relative inline-block">
-      <span aria-hidden className="invisible">
+      <span aria-hidden className="invisible print:visible">
         {fmt(value)}
       </span>
-      <span aria-hidden className="absolute inset-0 whitespace-nowrap">
+      <span aria-hidden className="absolute inset-0 whitespace-nowrap print:hidden">
         {text}
       </span>
       <span className="sr-only">{fmt(value)}</span>
@@ -344,7 +344,9 @@ function StatTile({
       </p>
       <div aria-hidden className="mt-2.5 h-1 overflow-hidden rounded-full bg-line-soft">
         <motion.div
+          data-share
           className={`h-full origin-left rounded-full ${fill}`}
+          style={{ ['--share' as string]: Math.max(0, Math.min(1, share)) }}
           initial={{ scaleX: 0 }}
           animate={{ scaleX: active || !ok ? Math.max(0, Math.min(1, share)) : 0 }}
           transition={play ? { duration: 0.9, delay: delay / 1000 + 0.2, ease: EASE } : { duration: 0 }}

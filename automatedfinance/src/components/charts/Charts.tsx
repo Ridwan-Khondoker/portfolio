@@ -5,9 +5,9 @@
 // Neon adds a glow around bars and slices; Monotone is greys and a hatch only.
 // Marks: thin bars (<= 24px) with 4px rounded data-ends, 2px lines, a hairline grid on one y-axis, a legend for
 // 2+ series, a tooltip on every mark in a small dark card, text always in text tokens.
-// Motion: a chart is drawn once it scrolls into view, so its entrance is seen: lines draw left to right, bars grow
-// from the baseline (30ms stagger). Off for reduced motion, where charts render at once.
-import { useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+// Motion: a chart's entrance plays as it scrolls into view: lines draw left to right, bars grow from the baseline
+// (30ms stagger). Off for reduced motion, where charts render at once.
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   ArcElement,
   BarElement,
@@ -309,47 +309,64 @@ function hatch(ctx: CanvasRenderingContext2D, c: ChartColors): CanvasPattern | s
   return pattern;
 }
 
-/** True while the page is being printed (charts below the fold are drawn for the printout). */
-function usePrinting(): boolean {
-  const [printing, setPrinting] = useState(false);
-  useEffect(() => {
-    const on = () => setPrinting(true);
-    addEventListener('beforeprint', on);
-    return () => removeEventListener('beforeprint', on);
-  }, []);
-  return printing;
-}
-
 /**
- * Fixed-height chart frame with a pulse placeholder. The chart itself mounts when the frame first scrolls into view
- * (at once when movement is off or the page is printed), so its entrance animation plays where it can be seen. After
- * that it stays, and each time it comes back into view (inside a card: each time its card does) it is reset and
- * drawn again, so the entrance plays both ways. The frame keeps its height either way: nothing shifts.
+ * Fixed-height chart frame with a pulse placeholder, until the chart mounts: as the frame first scrolls into view, or
+ * at once when movement is off. A chart further down mounts anyway when the page is next idle, out of sight and
+ * finished, so a printout made from anywhere on the page has every chart. (Drawing a chart while the page is being
+ * printed doesn't work: Chrome prints a canvas drawn during `beforeprint` on a white box.) Its entrance plays when it
+ * comes into view, and again each time it comes back (inside a card: each time its card does). Out of view a chart
+ * is always at rest. The frame keeps its height either way: nothing shifts.
  */
 function ChartBox({ height = 300, label, overlay, children }: { height?: number; label: string; overlay?: ReactNode; children: ReactNode }) {
   const animate = useAnimate();
   const [box, seen] = useSeen<HTMLDivElement>();
-  const printing = usePrinting();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const [drawn, setDrawn] = useState(false);
-  const wasSeen = useRef(false);
-  // Declared before the effect that records the first draw, so the first appearance (the chart mounting and
-  // animating on its own) is not also replayed.
+  // One idle callback per chart, so the charts below the fold mount one at a time.
+  const [idle, setIdle] = useState(false);
   useEffect(() => {
-    const before = wasSeen.current;
-    wasSeen.current = seen;
-    if (!seen || before || !drawn || !animate) return;
-    const canvas = box.current?.querySelector('canvas');
-    const chart = canvas ? ChartJS.getChart(canvas) : undefined;
-    if (!chart) return;
-    chart.reset();
-    chart.update();
-  }, [seen, drawn, animate, box]);
+    if (typeof requestIdleCallback === 'undefined') {
+      const t = setTimeout(() => setIdle(true), 1500);
+      return () => clearTimeout(t);
+    }
+    const id = requestIdleCallback(() => setIdle(true), { timeout: 4000 });
+    return () => cancelIdleCallback(id);
+  }, []);
+  const [drawn, setDrawn] = useState(false);
   useEffect(() => {
     if (seen) setDrawn(true);
   }, [seen]);
-  const show = mounted && (seen || drawn || !animate || printing);
+  const show = mounted && (seen || drawn || !animate || idle);
+  const chart = () => {
+    const canvas = box.current?.querySelector('canvas');
+    return canvas ? ChartJS.getChart(canvas) : undefined;
+  };
+  // Coming into view already drawn (mounted out of sight, or seen before): the entrance plays from the start. It
+  // runs before paint and draws the start at once, so the finished chart never shows first. A chart that mounts as
+  // it comes into view plays its entrance on its own.
+  const wasSeen = useRef(false);
+  const wasShown = useRef(false);
+  useLayoutEffect(() => {
+    const seenBefore = wasSeen.current;
+    const shownBefore = wasShown.current;
+    wasSeen.current = seen;
+    wasShown.current = show;
+    if (!seen || seenBefore || !shownBefore || !animate) return;
+    const c = chart();
+    if (!c) return;
+    c.reset();
+    c.draw();
+    c.update();
+  }, [seen, show, animate, box]);
+  // Out of view a chart rests finished: one mounted out of sight skips its entrance (it plays on arrival), and one
+  // scrolled away mid-entrance completes it, so a printout never catches a chart half drawn.
+  useEffect(() => {
+    if (!show || seen || !animate) return;
+    const c = chart();
+    if (!c) return;
+    c.stop();
+    c.update('none');
+  }, [show, seen, animate, box]);
   return (
     // Grows to fill a card that a taller neighbour stretched (the height is the minimum); the canvas is taken out
     // of flow so it never props the row open when the window narrows.

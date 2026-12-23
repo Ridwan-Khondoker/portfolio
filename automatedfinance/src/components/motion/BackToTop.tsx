@@ -24,7 +24,7 @@ export function BackToTop() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 16, scale: 0.8 }}
           transition={{ type: 'spring', stiffness: 380, damping: 26 }}
-          className="press fixed right-4 bottom-5 z-30 grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-line bg-pop text-ink shadow-[var(--shadow-pop)] hover:border-line-strong sm:right-6 sm:bottom-6"
+          className="press fixed right-4 bottom-5 z-30 print:hidden grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-line bg-pop text-ink shadow-[var(--shadow-pop)] hover:border-line-strong sm:right-6 sm:bottom-6"
         >
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M12 19V5M5 12l7-7 7 7" />

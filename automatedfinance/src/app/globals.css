@@ -466,10 +466,27 @@ a:focus-visible > .hero-arrow {
   .hero-fx {
     display: none !important;
   }
+  /* The hero's figure bars print at their share (the rule above would print them full). */
+  [data-hero] [data-share] {
+    transform: scaleX(var(--share)) !important;
+  }
+  /* Sparklines and gauge ticks are undrawn while off-screen, to draw again on the way back: printed, they are drawn.
+     (Their figures print the final value: see the print: classes in KpiTile, Gauge and Hero.) */
+  [data-replay] {
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dasharray: none !important;
+  }
   *,
   *::before,
   *::after {
     animation: none !important;
+  }
+  /* A sticky bar prints where the page was scrolled to, laid over the content: print it in its place instead.
+     Relative rather than static, so anything placed absolutely inside a bar stays anchored to it. */
+  .sticky {
+    position: relative;
+    inset: auto;
   }
 }
 
