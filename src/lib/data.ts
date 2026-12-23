@@ -2,7 +2,7 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import type { ImageMetadata } from 'astro';
 
 // Screenshots written by scripts/capture.mjs: <slug>-desktop.webp / <slug>-mobile.webp, and the
-// long page captures (<slug>-desktop-long.webp / <slug>-mobile-long.webp) the client cards scroll through
+// long page captures (<slug>-desktop-long.webp / <slug>-mobile-long.webp) whose top the roster cards show
 const shots = import.meta.glob<{ default: ImageMetadata }>('/src/assets/shots/*.webp', { eager: true });
 export type ShotView = 'desktop' | 'mobile' | 'desktop-long' | 'mobile-long';
 export const shot = (slug: string | undefined, view: ShotView = 'desktop') =>

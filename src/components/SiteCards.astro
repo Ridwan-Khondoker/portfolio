@@ -15,13 +15,3 @@
     .site-cards > :global(:nth-child(2n)) { transform: none; }
   }
 </style>
-
-<script>
-  // A press scrolls the preview and a second press brings it back: the touch and keyboard path
-  // for what hovering does with a mouse.
-  document.querySelectorAll<HTMLButtonElement>('.site-cards [data-reveal]').forEach((b) => {
-    b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')));
-    // with a mouse the preview follows the pointer, so leaving the card always lets it go back
-    b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') b.setAttribute('aria-pressed', 'false'); });
-  });
-</script>

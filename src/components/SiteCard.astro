@@ -1,9 +1,12 @@
 ---
 import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import { shot, host } from '../lib/data';
 
-// A site preview: a browser window whose page scrolls through on hover, focus or tap, with the
-// phone view beside it. Used for clients and for projects in development.
+// A site preview: a browser window showing the top of the page, with the phone view beside it.
+// Used for every card in the client roster, projects in development included.
+// The window does not scroll through the page: a stitched capture cannot show a site's pinned or
+// scroll-driven animation, so the card shows the first screen and the link opens the real thing.
 interface Props {
   /** content id: the article's anchor and the screenshot slug */
   id: string;
@@ -20,41 +23,34 @@ interface Props {
 const { id, name, url, scope, tags = [], stack, result, status } = Astro.props;
 const domain = host(url);
 
-// The long page capture when there is one, else the single-screen shot (shown still).
+// The long page capture when there is one, else the single-screen shot.
 const page = shot(id, 'desktop-long') ?? shot(id, 'desktop');
 const phone = shot(id, 'mobile-long') ?? shot(id, 'mobile');
-// A page taller than its window scrolls through on hover, focus or tap.
-const scrolls = !!page && page.height / page.width > 1.2;
-// One pace for every card: about 2.4s per window-height of page, so long pages take longer.
-const seconds = page ? Math.min(18, Math.max(5, Math.round((page.height / page.width / 0.68 - 1) * 24) / 10)) : 0;
+// Only the top of a capture is ever seen, so that is all that gets built: as tall as the window's
+// tallest shape needs (the square card on phones; the phone's own screen).
+const top = (img: ImageMetadata, ratio: number) => ({ width: img.width, height: Math.min(img.height, Math.round(img.width * ratio)) });
 const widths = (max: number, list: number[]) => [...new Set([...list.filter((w) => w < max), max])];
-const Face = scrolls ? 'button' : 'div';
 ---
 <article class="client" id={id}>
   <div class="frame">
-    <Face
-      class="face"
-      {...(scrolls ? { type: 'button', 'aria-pressed': 'false', 'aria-label': `${name}: scroll through the site preview`, 'data-reveal': '' } : {})}
-      style={`--pan: ${seconds}s`}
-    >
+    <div class="face">
       <span class="bar" aria-hidden="true">
         <i></i><i></i><i></i>
         <span class="addr">{domain ?? name}</span>
-        {scrolls && <span class="hint"><span class="h-hover">Hover to scroll</span><span class="h-tap">Tap to scroll</span><span class="h-click">Click to scroll</span></span>}
       </span>
       <span class="view">
         {page && (
-          <Image src={page} alt={`${name} website`} class:list={['page', { still: !scrolls }]} widths={widths(page.width, [480, 640, 960])} sizes="(max-width: 860px) 92vw, 44vw" loading="lazy" />
+          <Image src={page} {...top(page, 0.95)} fit="cover" position="top" alt={`${name} website`} class="page" widths={widths(page.width, [480, 640, 960])} sizes="(max-width: 860px) 92vw, 44vw" loading="lazy" />
         )}
       </span>
       {phone && (
         <span class="phone">
           <span class="view">
-            <Image src={phone} alt={`${name} website on a phone`} class:list={['page', { still: !scrolls }]} widths={widths(phone.width, [160, 240, 360])} sizes="140px" loading="lazy" />
+            <Image src={phone} {...top(phone, 2.3)} fit="cover" position="top" alt={`${name} website on a phone`} class="page" widths={widths(phone.width, [160, 240, 360])} sizes="140px" loading="lazy" />
           </span>
         </span>
       )}
-    </Face>
+    </div>
     <!-- the notched corner tab (like a season/year tag): services + name -->
     <div class="tab">
       {tags.length > 0 && <span class="tags">{tags.join(' · ')}</span>}
@@ -78,43 +74,23 @@ const Face = scrolls ? 'button' : 'div';
     position: relative; aspect-ratio: 4 / 3; border: 1px solid var(--edge); border-radius: var(--r);
     transition: border-color .35s var(--ease);
   }
-  .frame:hover, .frame:focus-within { --edge: var(--edge-hot); }
+  .frame:hover { --edge: var(--edge-hot); }
 
   /* A browser window: an address bar, then the page. */
   .face {
-    position: absolute; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); width: 100%; height: 100%;
-    padding: 0; border: 0; border-radius: calc(var(--r) - 1px); background: var(--surface); color: inherit;
-    overflow: hidden; text-align: left;
+    position: absolute; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    border-radius: calc(var(--r) - 1px); background: var(--surface); overflow: hidden;
   }
-  button.face { cursor: pointer; }
-  .face:focus-visible { outline: 2px solid var(--accent); outline-offset: -6px; }
   .bar {
     display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-bottom: 1px solid var(--edge);
     font: 400 12px/1 var(--font-mono); color: var(--muted); transition: border-color .35s var(--ease);
   }
   .bar i { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--muted); opacity: .7; }
   .addr { min-width: 0; margin-left: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .hint { flex: none; margin-left: auto; padding-left: 12px; white-space: nowrap; color: var(--accent-text); transition: opacity .35s var(--ease); }
-  .h-tap, .h-click { display: none; }
-  .face[aria-pressed='true'] .hint { opacity: 0; }
 
-  /* The page is a tall image; the window shows its top, and scrolls down it when asked. */
-  .view { position: relative; display: block; overflow: hidden; container-type: size; background: #fff; }
-  .page { display: block; width: 100%; height: auto; transition: transform 1s var(--ease); }
-  .page.still { height: 100%; object-fit: cover; object-position: top center; }
-  .face[aria-pressed='true'] .page:not(.still) {
-    transform: translateY(calc(100cqh - 100%)); transition: transform var(--pan) cubic-bezier(.4, 0, .6, 1);
-  }
-  @media (hover: hover) {
-    .face:hover .page:not(.still), .face:focus-visible .page:not(.still) {
-      transform: translateY(calc(100cqh - 100%)); transition: transform var(--pan) cubic-bezier(.4, 0, .6, 1);
-    }
-    .face:hover .hint, .face:focus-visible .hint { opacity: 0; }
-  }
-  @media (hover: none) {
-    .h-hover { display: none; }
-    .h-tap { display: inline; }
-  }
+  /* The window shows the top of the page. */
+  .view { position: relative; display: block; overflow: hidden; background: #fff; }
+  .page { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
 
   /* The same site on a phone. It stands on the right, where a page usually has a picture rather
      than its headline, with its foot tucked behind the name tab. */
@@ -165,18 +141,8 @@ const Face = scrolls ? 'button' : 'div';
     .addr { margin-left: 8px; }
   }
 
-  /* No motion: hovering does nothing, and a press shows the foot of the page at once instead of
-     scrolling to it. */
   @media (prefers-reduced-motion: reduce) {
-    .page, .phone, .face .page:not(.still) { transition: none !important; }
-    .face:hover .page:not(.still), .face:focus-visible .page:not(.still) { transform: none; }
-    .face[aria-pressed='true'] .page:not(.still) { transform: translateY(calc(100cqh - 100%)); }
-    .face:hover .hint, .face:focus-visible .hint { opacity: 1; }
-    .face[aria-pressed='true'] .hint { opacity: 0; }
+    .phone { transition: none; }
     .face:hover .phone { transform: none; }
-  }
-  @media (prefers-reduced-motion: reduce) and (hover: hover) {
-    .h-hover { display: none; }
-    .h-click { display: inline; }
   }
 </style>

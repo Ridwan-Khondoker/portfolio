@@ -1,7 +1,7 @@
 // Screenshots every project with a URL (desktop + mobile) into src/assets/shots as WebP.
 // Usage: npm run capture              -> all projects
 //        npm run capture -- stax-army -> only the named slugs
-//        npm run capture -- --long    -> the long page captures the preview cards scroll through
+//        npm run capture -- --long    -> the long page captures the roster cards show the top of
 //                                        (<slug>-desktop-long.webp, <slug>-mobile-long.webp): clients
 //                                        that already have a shot, and the projects in development
 //        npm run capture -- --long pouchhe-dao -> long captures of the named slugs only
