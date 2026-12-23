@@ -36,7 +36,7 @@ export default async function BatchPage({ params }: { params: Promise<{ batchId:
 
   return (
     <div>
-      <Link href="/upload" className="text-[13px] text-amber-strong hover:underline">
+      <Link href="/upload" className="text-[13px] text-accent-strong hover:underline">
         ← Upload &amp; sync
       </Link>
       <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -53,7 +53,7 @@ export default async function BatchPage({ params }: { params: Promise<{ batchId:
             {isAdmin && (
               <>
                 {' · '}
-                <a className="text-amber-strong hover:underline" href={`/api/files/${batch.sourceFile.id}`}>
+                <a className="text-accent-strong hover:underline" href={`/api/files/${batch.sourceFile.id}`}>
                   Download original
                 </a>
               </>
@@ -97,7 +97,7 @@ export default async function BatchPage({ params }: { params: Promise<{ batchId:
                       <td className="py-1.5 pr-2">{t.year ?? '–'}</td>
                       <td className="tabular py-1.5 pr-2">{t.expenses || t.facts ? `${t.expenses} expense, ${t.facts} other` : '–'}</td>
                       <td className="py-1.5 pr-2">
-                        <Badge tone={t.status === 'imported' ? 'green' : t.status === 'needs-mapping' ? 'amber' : t.status === 'error' ? 'red' : 'neutral'}>{t.status === 'needs-mapping' ? 'needs mapping' : t.status}</Badge>
+                        <Badge tone={t.status === 'imported' ? 'green' : t.status === 'needs-mapping' ? 'warn' : t.status === 'error' ? 'red' : 'neutral'}>{t.status === 'needs-mapping' ? 'needs mapping' : t.status}</Badge>
                         {t.reason && <span className="block text-[11.5px] text-muted">{t.reason}</span>}
                       </td>
                     </tr>
@@ -229,7 +229,7 @@ export default async function BatchPage({ params }: { params: Promise<{ batchId:
                   ))}
                   {warnings.slice(0, 200).map((i, k) => (
                     <li key={`w${k}`}>
-                      <Badge tone="amber">Warning</Badge> {i.message}
+                      <Badge tone="warn">Warning</Badge> {i.message}
                     </li>
                   ))}
                 </ul>
@@ -310,7 +310,7 @@ export default async function BatchPage({ params }: { params: Promise<{ batchId:
                     {d.rows.map((r) => (
                       <tr key={r.key + r.change} className="border-b border-line-soft">
                         <td className="py-1 pr-2">
-                          <Badge tone={r.change === 'added' ? 'green' : r.change === 'removed' ? 'red' : 'amber'}>{r.change}</Badge>
+                          <Badge tone={r.change === 'added' ? 'green' : r.change === 'removed' ? 'red' : 'warn'}>{r.change}</Badge>
                         </td>
                         <td className="py-1 pr-2 font-mono text-[11px]">{r.cell ?? '–'}</td>
                         <td className="py-1 pr-2">{r.department}</td>

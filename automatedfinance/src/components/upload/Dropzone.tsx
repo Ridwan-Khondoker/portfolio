@@ -29,7 +29,7 @@ export function Dropzone({ thisYear }: { thisYear: number }) {
           }
         }}
         className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed px-4 py-10 text-center transition-colors ${
-          over ? 'border-amber-strong bg-amber-soft' : 'border-line-strong bg-kraft/50 hover:bg-kraft'
+          over ? 'border-accent-strong bg-accent-soft' : 'border-line-strong bg-kraft/50 hover:bg-kraft'
         }`}
       >
         <span className="font-display text-lg font-semibold text-ink">{name ?? 'Drop an .xlsx or .csv file here'}</span>

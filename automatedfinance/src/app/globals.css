@@ -11,7 +11,7 @@
 /*
  * Every colour below is a role token. The values in @theme are Monotone: white, black and neutral greys only, so the
  * accent, status and chart tokens are greys here and states are told apart by their icon and label. `.dark`
- * redefines the same names for Neon (Happy To Deliver yellow, the status colours and the neon chart accents), so
+ * redefines the same names for Neon (the neon cyan accent, the status colours and the neon chart accents), so
  * components never branch on the look. Text tokens are checked at >= 4.5:1 on the card surfaces of both looks.
  */
 @theme {
@@ -48,15 +48,18 @@
   --color-hero-good: #ffffff;
   --color-hero-bad: #ffffff;
 
-  /* Accent: the logo tile, the brand button, the "now" marker and highlights. amber-strong is the text-safe step and
-     amber-ink the text on an amber fill. In Monotone the accent is ink. */
-  --color-amber: #111111;
-  --color-amber-hover: #3a3a3a;
-  --color-amber-strong: #111111;
-  --color-amber-soft: #f2f2f2;
-  --color-amber-ring: #d4d4d4;
-  --color-amber-ink: #ffffff;
-  --color-brand: #111111;
+  /* Accent: the logo tile, the primary button, links, the as-of dots and highlights. accent-strong is the text-safe
+     step and accent-ink the text on an accent fill. In Monotone the accent is ink. */
+  --color-accent: #111111;
+  --color-accent-hover: #3a3a3a;
+  --color-accent-strong: #111111;
+  --color-accent-soft: #f2f2f2;
+  --color-accent-ring: #d4d4d4;
+  --color-accent-ink: #ffffff;
+  /* Warning states (badges, rows waiting for review, fields to check). Grey in Monotone, told apart by their label. */
+  --color-warn: #111111;
+  --color-warn-soft: #f2f2f2;
+  --color-warn-ring: #d4d4d4;
   --color-mark: #111111; /* logo tile */
   --color-mark-ink: #ffffff; /* logo glyph */
 
@@ -75,8 +78,6 @@
   --color-provider-soft: #f0f0f0;
   --color-danger: #111111;
   --color-danger-soft: #e9e9e9;
-  --color-gold: #333333;
-  --color-gold-soft: #f2f2f2;
   --color-sky: #333333;
   --color-sky-soft: #f0f0f0;
 
@@ -124,15 +125,17 @@
   --color-neon: #02b0c6;
   --color-heat: #a782fe;
 
-  --color-amber: #facc15;
-  --color-amber-hover: #eab308;
-  --color-amber-strong: #facc15;
-  --color-amber-soft: rgba(250, 204, 21, 0.1);
-  --color-amber-ring: rgba(250, 204, 21, 0.35);
-  --color-amber-ink: #1c1400;
-  --color-brand: #f5a300;
-  --color-mark: #facc15;
-  --color-mark-ink: #161513;
+  --color-accent: #02b0c6;
+  --color-accent-hover: #19c4d9;
+  --color-accent-strong: #3dd6ea;
+  --color-accent-soft: rgba(2, 176, 198, 0.12);
+  --color-accent-ring: rgba(2, 176, 198, 0.4);
+  --color-accent-ink: #04181c;
+  --color-warn: #fb923c;
+  --color-warn-soft: rgba(251, 146, 60, 0.12);
+  --color-warn-ring: rgba(251, 146, 60, 0.35);
+  --color-mark: #02b0c6;
+  --color-mark-ink: #04181c;
 
   --color-signal: #34d399;
   --color-signal-soft: rgba(52, 211, 153, 0.12);
@@ -144,8 +147,6 @@
   --color-provider-soft: rgba(251, 154, 92, 0.12);
   --color-danger: #f87171;
   --color-danger-soft: rgba(248, 113, 113, 0.12);
-  --color-gold: #f5b841;
-  --color-gold-soft: rgba(245, 184, 65, 0.12);
   --color-sky: #5ec2f2;
   --color-sky-soft: rgba(94, 194, 242, 0.12);
 

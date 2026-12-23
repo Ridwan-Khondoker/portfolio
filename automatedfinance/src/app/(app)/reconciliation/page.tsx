@@ -60,7 +60,7 @@ export default async function ReconciliationPage() {
                     {r.explanation && <span className="mt-1 block">{r.explanation}</span>}
                     {isAdmin && r.status === 'CHECK' && r.difference !== null && (
                       <details className="mt-1">
-                        <summary className="cursor-pointer text-[12px] text-amber-strong">Explain this difference</summary>
+                        <summary className="cursor-pointer text-[12px] text-accent-strong">Explain this difference</summary>
                         <ActionForm action={explainCheck} className="mt-1 flex flex-wrap gap-1.5">
                           <input type="hidden" name="id" value={r.id} />
                           <input type="hidden" name="difference" value={String(r.difference)} />

@@ -60,7 +60,7 @@ export default async function AccountPage() {
             </ActionForm>
             {!required && (
               <details>
-                <summary className="cursor-pointer text-[13px] text-amber-strong">Turn off two-step verification</summary>
+                <summary className="cursor-pointer text-[13px] text-accent-strong">Turn off two-step verification</summary>
                 <ActionForm action={disableTwoFactorAction} className="mt-2 flex flex-wrap items-center gap-2">
                   <input name="code" inputMode="numeric" autoComplete="one-time-code" placeholder="Current 6-digit code" aria-label="Current authenticator code" maxLength={7} className={`${inputClass} w-48`} required />
                   <Submit variant="danger" confirm="Turn off two-step verification? Sign-in will only need your password.">
@@ -73,7 +73,7 @@ export default async function AccountPage() {
         ) : (
           <details open={required}>
             <summary className="cursor-pointer text-sm">
-              <Badge tone="neutral">Off</Badge> <span className="ml-1 text-amber-strong">Turn on two-step verification</span>
+              <Badge tone="neutral">Off</Badge> <span className="ml-1 text-accent-strong">Turn on two-step verification</span>
             </summary>
             <div className="mt-3 max-w-sm">
               <TotpEnroll qrSvg={await totpQrSvg(secret!, me.email)} secret={secret!} action={enableTwoFactorAction} doneHref="/account" intro="Adds a 6-digit code from your phone at sign-in, so a stolen password alone can't open the finance data." />

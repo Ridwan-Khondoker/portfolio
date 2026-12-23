@@ -72,7 +72,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   <p className="mt-0.5 flex flex-wrap gap-1.5 text-[12px]">
                     <Badge tone={u.role === 'ADMIN' ? 'purple' : u.role === 'EDITOR' ? 'blue' : 'neutral'}>{ROLE_LABEL[u.role]}</Badge>
                     {u.active ? <Badge tone="green">Active</Badge> : <Badge tone="red">Deactivated</Badge>}
-                    {u.totpEnabled ? <Badge tone="green">2FA on</Badge> : u.passwordHash ? <Badge tone="neutral">2FA off</Badge> : <Badge tone="amber">Invite not accepted</Badge>}
+                    {u.totpEnabled ? <Badge tone="green">2FA on</Badge> : u.passwordHash ? <Badge tone="neutral">2FA off</Badge> : <Badge tone="warn">Invite not accepted</Badge>}
                     <span className="text-muted">Last sign-in {when(u.lastLoginAt)}</span>
                   </p>
                 </div>
@@ -102,7 +102,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               {u.active && u.passwordHash && (
                 <div className="mt-2 flex flex-wrap items-start gap-x-5 gap-y-2">
                   <details>
-                    <summary className="cursor-pointer text-[12.5px] text-amber-strong">Send password reset link</summary>
+                    <summary className="cursor-pointer text-[12.5px] text-accent-strong">Send password reset link</summary>
                     <LinkResultForm action={resetPasswordAction} className="mt-2 flex flex-wrap items-center gap-2">
                       <input type="hidden" name="userId" value={u.id} />
                       {mail && (

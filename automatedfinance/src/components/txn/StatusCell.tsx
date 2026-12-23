@@ -15,7 +15,7 @@ export function StatusCell({ rowKey, status, stored, dueDate, canEdit }: { rowKe
   if (!canEdit) return badge;
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="cursor-pointer rounded hover:ring-2 hover:ring-amber-ring" aria-label={`Payment status ${status}. Change`}>
+      <button type="button" onClick={() => setOpen(true)} className="cursor-pointer rounded hover:ring-2 hover:ring-accent-ring" aria-label={`Payment status ${status}. Change`}>
         {badge}
       </button>
     );

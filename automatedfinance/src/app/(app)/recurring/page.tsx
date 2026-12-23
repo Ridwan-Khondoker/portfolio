@@ -11,7 +11,7 @@ import { saveRecurringMeta } from './actions';
 
 export const metadata = { title: 'Recurring expenses' };
 
-const STATUS_TONE = { Active: 'green', 'Amount unknown': 'amber', 'No amount listed': 'neutral', '$0 / inactive': 'orange' } as const;
+const STATUS_TONE = { Active: 'green', 'Amount unknown': 'warn', 'No amount listed': 'neutral', '$0 / inactive': 'orange' } as const;
 
 export default async function RecurringPage() {
   const user = await requirePageUser();
@@ -46,7 +46,7 @@ export default async function RecurringPage() {
             </thead>
             <tbody>
               {rec.rows.map((r) => (
-                <tr key={r.itemKey} className={`border-b border-line-soft align-top ${r.status !== 'Active' ? 'bg-amber-soft/40' : ''}`}>
+                <tr key={r.itemKey} className={`border-b border-line-soft align-top ${r.status !== 'Active' ? 'bg-warn-soft/40' : ''}`}>
                   <td className="py-1.5 pr-3">
                     <span className="text-ink">{r.name}</span>
                     {r.detail && <span className="text-muted"> · {r.detail}</span>}
@@ -77,7 +77,7 @@ export default async function RecurringPage() {
                   {canEdit && (
                     <td className="py-1.5">
                       <details>
-                        <summary className="cursor-pointer text-[12px] text-amber-strong">Edit</summary>
+                        <summary className="cursor-pointer text-[12px] text-accent-strong">Edit</summary>
                         <ActionForm action={saveRecurringMeta} className="mt-2 grid w-64 gap-1.5">
                           <input type="hidden" name="itemKey" value={r.itemKey} />
                           <select name="department" defaultValue={r.department} aria-label="Business" className="rounded-md border border-line px-1.5 py-1">

@@ -413,7 +413,7 @@ export function TrendChart({
       overlay={
         // The as-of point of the expenses line: an accent dot with a live ping (it sits over the as-of line).
         <span ref={dot} aria-hidden className="pointer-events-none absolute top-0 left-0 opacity-0 transition-opacity duration-300">
-          <span className="ping ping-slow absolute -top-[5px] -left-[5px] block h-2.5 w-2.5 rounded-full bg-amber ring-2 ring-paper-solid" />
+          <span className="ping ping-slow absolute -top-[5px] -left-[5px] block h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-paper-solid" />
         </span>
       }
     >

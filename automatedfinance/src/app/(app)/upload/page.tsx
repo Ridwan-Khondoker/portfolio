@@ -81,7 +81,7 @@ export default async function UploadPage() {
           <SectionTitle sub="Not saved yet: review, then import or discard">Waiting for review</SectionTitle>
           <div className="space-y-2">
             {pending.map((b) => (
-              <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-ring bg-amber-soft/50 px-4 py-3 text-[13px]">
+              <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warn-ring bg-warn-soft/50 px-4 py-3 text-[13px]">
                 <span>
                   <Badge tone={STATUS_TONE[b.status]}>{b.status === 'HELD' ? 'Held' : 'Preview'}</Badge> <strong className="text-ink">{b.label}</strong> · {b.origin === 'GOOGLE_SYNC' ? 'Google sync' : 'upload'} · {when(b.createdAt)}
                   {b.heldReason && <span className="block text-muted">{b.heldReason}</span>}

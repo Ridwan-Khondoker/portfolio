@@ -130,7 +130,7 @@ function ProfitLine({ p, shown, play }: { p: HeroProfit; shown: boolean; play: b
       {dot >= 0 && (
         <span aria-hidden className="pointer-events-none absolute" style={{ left: `${(x(dot) / W) * 100}%`, top: `${(pts[dot]![1] / H) * 100}%` }}>
           <motion.span
-            className={`relative -mt-[5px] -ml-[5px] block h-2.5 w-2.5 rounded-full ring-2 ring-paper-solid ${p.asOfIndex >= 0 ? 'ping ping-slow bg-amber' : 'bg-ink'}`}
+            className={`relative -mt-[5px] -ml-[5px] block h-2.5 w-2.5 rounded-full ring-2 ring-paper-solid ${p.asOfIndex >= 0 ? 'ping ping-slow bg-accent' : 'bg-ink'}`}
             initial={{ opacity: 0, scale: 0 }}
             animate={shown ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0 }}
             transition={play ? { duration: 0.35, delay: 0.35 + reveal * Math.min(1, (dot / (n - 1)) * 0.75 + 0.1), ease: [0.34, 1.56, 0.64, 1] } : { duration: 0 }}

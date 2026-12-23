@@ -1,5 +1,5 @@
 /**
- * Small square mark: a ledger glyph on a tile. Happy To Deliver yellow in Neon; black and white in Monotone.
+ * Small square mark: a ledger glyph on a tile. Neon cyan in Neon; black and white in Monotone.
  * Its four bars rise once on load and bounce when a link around the mark is hovered or focused (globals.css).
  */
 const BARS = ['M10.5 19V14', 'M15 19V10', 'M19.5 19v-6.5', 'M24 19v-3'];

@@ -57,7 +57,7 @@ export function CodeSignIn({ next }: { next: string }) {
         {busy ? 'Verifying…' : 'Verify'}
       </Button>
       <div className="flex flex-wrap justify-between gap-2 text-xs">
-        <button type="button" className="text-amber-strong hover:underline" onClick={() => setRecovery((r) => !r)}>
+        <button type="button" className="text-accent-strong hover:underline" onClick={() => setRecovery((r) => !r)}>
           {recovery ? 'Use authenticator code' : 'Use a recovery code'}
         </button>
         <button type="button" className="text-muted hover:underline" onClick={startOver}>

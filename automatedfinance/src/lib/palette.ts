@@ -93,7 +93,7 @@ export const CHART_NEON: ChartColors = {
   glow: { blur: 14, alpha: 0.85 },
   hatch: SERIES_DARK[0],
   hatchBg: '#15292D',
-  now: '#FACC15',
+  now: '#7FE6F4', // a light step of the neon cyan, so it stands apart from cyan bars and lines
   tooltipBg: '#232325',
   tooltipInk: '#F2F2F0',
   tooltipBorder: 'rgba(255,255,255,0.14)',

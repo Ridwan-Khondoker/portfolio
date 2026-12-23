@@ -6,13 +6,13 @@ export type SyncChip = { text: string; tone: 'ok' | 'warn' | 'bad' | 'off' };
 
 /** As-of date, last import and Google sync status as small chips. */
 export function StatusChips({ asOf, asOfFixed, imported, sync }: { asOf: string; asOfFixed: boolean; imported: string; sync: SyncChip }) {
-  const dot = { ok: 'bg-signal', warn: 'bg-amber', bad: 'bg-danger', off: 'bg-line-strong' }[sync.tone];
+  const dot = { ok: 'bg-signal', warn: 'bg-warn', bad: 'bg-danger', off: 'bg-line-strong' }[sync.tone];
   const chip = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline bg-paper px-2.5 py-1 text-[12px] text-body';
   return (
     <>
       <span className={chip} title={asOfFixed ? 'As-of date fixed in Settings' : 'As-of date follows today'}>
         {/* A live ping while the as-of date follows today; still when it is fixed in Settings. */}
-        <span aria-hidden className={`relative h-2 w-2 rounded-full bg-brand ${asOfFixed ? '' : 'ping ping-slow'}`} />
+        <span aria-hidden className={`relative h-2 w-2 rounded-full bg-accent ${asOfFixed ? '' : 'ping ping-slow'}`} />
         As of <strong className="font-semibold text-ink">{asOf}</strong>
       </span>
       <span className={chip}>

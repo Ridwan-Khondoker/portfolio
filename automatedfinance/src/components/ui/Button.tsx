@@ -3,11 +3,11 @@ import type { ButtonHTMLAttributes } from 'react';
 type Variant = 'brand' | 'primary' | 'ghost' | 'danger' | 'link';
 
 const STYLES: Record<Variant, string> = {
-  brand: 'bg-amber text-amber-ink hover:bg-amber-hover border border-transparent',
+  brand: 'bg-accent text-accent-ink hover:bg-accent-hover border border-transparent',
   primary: 'bg-ink text-on-ink hover:bg-ink/85 border border-transparent',
   ghost: 'bg-paper text-ink border border-line hover:border-line-strong hover:bg-kraft',
   danger: 'bg-paper text-danger border border-line hover:border-danger',
-  link: 'bg-transparent text-amber-strong hover:underline border border-transparent px-1!',
+  link: 'bg-transparent text-accent-strong hover:underline border border-transparent px-1!',
 };
 
 export function buttonClass(variant: Variant = 'primary', size: 'sm' | 'md' = 'md'): string {

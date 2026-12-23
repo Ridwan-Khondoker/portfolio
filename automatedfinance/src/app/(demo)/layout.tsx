@@ -23,7 +23,7 @@ export default function DemoLayout({ children }: { children: React.ReactNode }) 
               <span className="truncate text-[15px] font-semibold text-ink">
                 {DEMO_COMPANY} <span className="hidden font-normal text-muted min-[420px]:inline">Finance</span>
               </span>
-              <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-hairline bg-gold-soft px-2.5 py-0.5 text-[12px] font-semibold text-gold sm:inline-flex">
+              <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-hairline bg-paper px-2.5 py-0.5 text-[12px] font-semibold text-body sm:inline-flex">
                 Sample data
               </span>
             </div>
@@ -37,7 +37,7 @@ export default function DemoLayout({ children }: { children: React.ReactNode }) 
           <ScrollProgress />
         </header>
         <main id="main" tabIndex={-1} className="mx-auto max-w-[1480px] px-4 pt-6 pb-24 outline-none sm:px-6">
-          <div role="note" className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[16px] border border-hairline bg-gold-soft px-4 py-3">
+          <div role="note" className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[16px] border border-hairline bg-kraft px-4 py-3">
             <p className="min-w-[16rem] flex-1 text-[13.5px] leading-relaxed text-ink">
               <strong className="font-semibold">This is a demo with made-up numbers.</strong>{' '}
               <span className="text-body">

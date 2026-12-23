@@ -140,7 +140,7 @@ export default async function QualityPage() {
                         <span className="mt-1 block text-[11px]">{i.resolutionNote}</span>
                       </>
                     ) : (
-                      <Badge tone={/action|confirm/i.test(i.status) ? 'amber' : /fixed/i.test(i.status) ? 'green' : 'neutral'}>{i.status}</Badge>
+                      <Badge tone={/action|confirm/i.test(i.status) ? 'warn' : /fixed/i.test(i.status) ? 'green' : 'neutral'}>{i.status}</Badge>
                     )}
                   </td>
                   {isAdmin && (

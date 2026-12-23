@@ -46,7 +46,7 @@ export function Alert({ tone = 'danger', children }: { tone?: 'danger' | 'info' 
     danger: 'border-danger/30 bg-danger-soft text-danger',
     info: 'border-info/25 bg-info-soft text-info',
     success: 'border-signal/25 bg-signal-soft text-signal',
-    warn: 'border-amber-ring bg-amber-soft text-ink',
+    warn: 'border-warn-ring bg-warn-soft text-ink',
   } as const;
   return (
     <div role={tone === 'danger' ? 'alert' : 'status'} className={`rounded-[12px] border px-3 py-2 text-sm ${map[tone]}`}>
