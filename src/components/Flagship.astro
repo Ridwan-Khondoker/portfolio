@@ -1,8 +1,10 @@
 ---
 import Shot from './Shot.astro';
+import InDevelopment from './InDevelopment.astro';
 import { getDevProjects, host } from '../lib/data';
 
-// Home, "proof" chapter: the flagship platform as one large feature. The client roster follows it.
+// Home, "proof" chapter: the development work as one section. The flagship platform is the large
+// feature and the projects still in development sit under it. The client roster follows.
 const [flagship] = await getDevProjects();
 const d = flagship.data;
 const href = `/work/${flagship.id}`;
@@ -38,6 +40,8 @@ const href = `/work/${flagship.id}`;
         </div>
       </div>
     </article>
+
+    <InDevelopment />
   </div>
 </section>
 

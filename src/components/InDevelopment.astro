@@ -1,0 +1,32 @@
+---
+import SiteCards from './SiteCards.astro';
+import SiteCard from './SiteCard.astro';
+import { getBuilding } from '../lib/data';
+
+// The projects still in development. They are part of the development work, never a section of
+// their own: this block sits under the flagship on the home page and on the Software engineering
+// tab of /work, inside the section it is placed in.
+const projects = await getBuilding();
+---
+{projects.length > 0 && (
+  <div class="building" id="in-development">
+    <header class="sub-head">
+      <h2>In development</h2>
+      <p>The projects I'm developing right now, each running at its own address.</p>
+    </header>
+    <SiteCards>
+      {projects.map((p) => <SiteCard id={p.id} name={p.data.name} url={p.data.url} scope={p.data.scope} tags={p.data.tags} stack={p.data.stack} status="In development" />)}
+    </SiteCards>
+  </div>
+)}
+
+<style>
+  .building {
+    margin-top: clamp(72px, 11vh, 132px); padding-top: clamp(40px, 6vh, 64px); border-top: 1px solid var(--line);
+    scroll-margin-top: calc(var(--header-h) + 16px);
+  }
+  .sub-head { display: grid; grid-template-columns: 1fr minmax(0, 420px); gap: 16px 32px; align-items: end; margin-bottom: clamp(32px, 5vh, 56px); }
+  .sub-head h2 { font-size: clamp(26px, 3vw, 44px); line-height: 1.02; letter-spacing: -.02em; }
+  .sub-head p { margin: 0; color: var(--muted); font-size: clamp(15px, 1.2vw, 17px); }
+  @media (max-width: 960px) { .sub-head { grid-template-columns: 1fr; } }
+</style>
