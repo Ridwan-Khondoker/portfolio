@@ -400,6 +400,42 @@ a:focus-visible .mark-bar {
   animation: hero-rise 700ms var(--ease-standard) backwards;
   animation-delay: var(--d, 0ms);
 }
+/* The headline's words rise one after another (--w is the word's place, --d the heading's start). */
+.hero-word {
+  display: inline-block;
+}
+[data-hero][data-shown] .hero-word {
+  animation: hero-word 800ms var(--ease-standard) backwards;
+  animation-delay: calc(var(--d, 0ms) + var(--w, 0) * 55ms);
+}
+@keyframes hero-word {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em) rotate(1.5deg);
+  }
+}
+/* "Explore the sample": the arrow nudges down on a slow loop; "Get in touch": the arrow steps right on hover. */
+.hero-nudge {
+  animation: hero-nudge 1.8s var(--ease-standard) infinite;
+}
+@keyframes hero-nudge {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+.hero-arrow {
+  display: inline-block;
+  transition: transform var(--duration-base) var(--ease-standard);
+}
+a:hover > .hero-arrow,
+a:focus-visible > .hero-arrow {
+  transform: translateX(3px);
+}
+
 /* The Neon glows drift slowly, each on its own loop. */
 @keyframes hero-drift {
   0%,
