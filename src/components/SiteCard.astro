@@ -1,103 +1,32 @@
 ---
-import { Image } from 'astro:assets';
-import type { ImageMetadata } from 'astro';
-import { shot, host } from '../lib/data';
+import SiteFrame from './SiteFrame.astro';
+import { host, type LibraryProject } from '../lib/data';
 
-// A site preview: a browser window showing the top of the page, with the phone view beside it.
-// Used for the clients and the other projects alike.
-// The window does not scroll through the page: a stitched capture cannot show a site's pinned or
-// scroll-driven animation, so the card shows the first screen and the link opens the real thing.
-interface Props {
-  /** content id: the article's anchor and the screenshot slug */
-  id: string;
-  name: string;
-  url?: string;
-  scope: string;
-  /** corner-tab label */
-  tags?: string[];
-  stack?: string[];
-  result?: string;
-}
-const { id, name, url, scope, tags = [], stack, result } = Astro.props;
+// One of the best projects on the home page: its site in a browser window with the name in a notched
+// corner tab, and the link, description and tech line underneath.
+interface Props { project: LibraryProject }
+const { id, name, url, scope, tags, stack, result, shot } = Astro.props.project;
 const domain = host(url);
-
-// The long page capture when there is one, else the single-screen shot.
-const page = shot(id, 'desktop-long') ?? shot(id, 'desktop');
-const phone = shot(id, 'mobile-long') ?? shot(id, 'mobile');
-// Only the top of a capture is ever seen, so that is all that gets built: as tall as the window's
-// tallest shape needs (the square card on phones; the phone's own screen).
-const top = (img: ImageMetadata, ratio: number) => ({ width: img.width, height: Math.min(img.height, Math.round(img.width * ratio)) });
-const widths = (max: number, list: number[]) => [...new Set([...list.filter((w) => w < max), max])];
 ---
 <article class="client" id={id}>
-  <div class="frame">
-    <div class="face">
-      <span class="bar" aria-hidden="true">
-        <i></i><i></i><i></i>
-        <span class="addr">{domain ?? name}</span>
-      </span>
-      <span class="view">
-        {page && (
-          <Image src={page} {...top(page, 0.95)} fit="cover" position="top" alt={`${name} website`} class="page" widths={widths(page.width, [480, 640, 960])} sizes="(max-width: 860px) 92vw, 44vw" loading="lazy" />
-        )}
-      </span>
-      {phone && (
-        <span class="phone">
-          <span class="view">
-            <Image src={phone} {...top(phone, 2.3)} fit="cover" position="top" alt={`${name} website on a phone`} class="page" widths={widths(phone.width, [160, 240, 360])} sizes="140px" loading="lazy" />
-          </span>
-        </span>
-      )}
-    </div>
+  <SiteFrame slug={shot} name={name} address={domain ?? name}>
     <!-- the notched corner tab (like a season/year tag): services + name -->
     <div class="tab">
       {tags.length > 0 && <span class="tags">{tags.join(' · ')}</span>}
       <h3>{name}</h3>
     </div>
-  </div>
+  </SiteFrame>
   <div class="meta">
     {domain ? <a href={url} target="_blank" rel="noopener">{domain} <span aria-hidden="true">↗</span></a> : <span class="pending">Link coming soon</span>}
     <p>{scope}</p>
-    {stack && <p class="stack">{stack.join(' · ')}</p>}
+    {stack.length > 0 && <p class="stack">{stack.join(' · ')}</p>}
     {result && <p class="result">{result}</p>}
   </div>
 </article>
 
 <style>
-  /* a link to a card (#its-id) lands it clear of the fixed header */
-  .client { --r: 18px; display: grid; gap: 16px; scroll-margin-top: calc(var(--header-h) + 24px); }
-  .frame {
-    position: relative; aspect-ratio: 4 / 3; border: 1px solid var(--edge); border-radius: var(--r);
-    transition: border-color .35s var(--ease);
-  }
-  .frame:hover { --edge: var(--edge-hot); }
-
-  /* A browser window: an address bar, then the page. */
-  .face {
-    position: absolute; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
-    border-radius: calc(var(--r) - 1px); background: var(--surface); overflow: hidden;
-  }
-  .bar {
-    display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-bottom: 1px solid var(--edge);
-    font: 400 12px/1 var(--font-mono); color: var(--muted); transition: border-color .35s var(--ease);
-  }
-  .bar i { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--muted); opacity: .7; }
-  .addr { min-width: 0; margin-left: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-  /* The window shows the top of the page. */
-  .view { position: relative; display: block; overflow: hidden; background: #fff; }
-  .page { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
-
-  /* The same site on a phone. It stands on the right, where a page usually has a picture rather
-     than its headline, with its foot tucked behind the name tab. */
-  .phone {
-    position: absolute; right: 22px; bottom: 58px; height: 60%; aspect-ratio: 390 / 844; display: block;
-    border: 5px solid #1c1526; border-radius: 20px; overflow: hidden; background: #1c1526;
-    box-shadow: 0 0 0 1px var(--edge-hot), 0 18px 34px -14px rgba(0, 0, 0, .7);
-    transition: transform .7s var(--ease);
-  }
-  .phone .view { width: 100%; height: 100%; border-radius: 15px; }
-  @media (hover: hover) { .face:hover .phone { transform: translateY(-4px); } }
+  /* A link to a card (#its-id) lands it clear of the fixed header. The phone view's foot tucks behind the tab. */
+  .client { --phone-foot: 58px; display: grid; gap: 16px; scroll-margin-top: calc(var(--header-h) + 24px); }
 
   /* Corner tab. It sits over the frame's bottom-right corner in the page colour, drawing its own
      top and left edges; the two pseudo-elements are the concave joins back into the frame. */
@@ -127,15 +56,7 @@ const widths = (max: number, list: number[]) => [...new Set([...list.filter((w) 
   .meta .result { margin: 4px 0 0; font-size: 15px; color: var(--gold-text); }
 
   @media (max-width: 640px) {
-    .frame { aspect-ratio: 1 / 1; }
-    .phone { right: 16px; bottom: 52px; height: 54%; border-width: 4px; border-radius: 16px; }
-    .phone .view { border-radius: 12px; }
+    .client { --phone-foot: 52px; }
     .tab { max-width: calc(74% - 24px); padding: 12px 16px 14px; }
-    .addr { margin-left: 8px; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .phone { transition: none; }
-    .face:hover .phone { transform: none; }
   }
 </style>

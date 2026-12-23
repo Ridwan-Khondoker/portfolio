@@ -1,0 +1,54 @@
+---
+import { Image } from 'astro:assets';
+import type { HTMLAttributes } from 'astro/types';
+import Shot from './Shot.astro';
+import { pageShot, type LibraryProject } from '../lib/data';
+
+// A project as a small card: the top of its page, its name and what it is. Fills the library's grid
+// and the thumbnail strip on the home page. Inside [data-view='list'] it becomes a ruled row.
+interface Props extends HTMLAttributes<'a'> { project: LibraryProject }
+const { project, ...attrs } = Astro.props;
+const { name, tags, shot } = project;
+const page = pageShot(shot);
+---
+<a class="tile" {...attrs}>
+  <div class="thumb" aria-hidden="true" data-thumb>
+    {page
+      ? <Image src={page} width={page.width} height={Math.min(page.height, Math.round(page.width * 0.6875))} fit="cover" position="top" alt="" widths={[320, 480, 640]} sizes="(max-width: 640px) 45vw, (max-width: 1000px) 30vw, 285px" loading="lazy" />
+      : <Shot name={name} />}
+  </div>
+  <strong>{name}</strong>
+  <span class="tags">{tags.join(' · ')}</span>
+</a>
+
+<style>
+  .tile { display: block; text-decoration: none; color: var(--fg); }
+  .tile:focus-visible { outline-offset: 6px; }
+  .thumb {
+    aspect-ratio: 16 / 11; border: 1px solid var(--edge); border-radius: 10px; overflow: hidden; background: var(--surface);
+    transition: border-color .3s, transform .4s var(--ease);
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+  .thumb :global(.ph) { padding: 12px; }
+  .thumb :global(.ph-name) { font-size: clamp(18px, 1.9vw, 26px); }
+  .tile:hover .thumb, .tile:focus-visible .thumb { border-color: var(--edge-hot); transform: translateY(-3px); }
+  strong { display: block; margin: 12px 0 4px; font: 600 17px/1.2 var(--font-display); transition: color .25s; }
+  .tile:hover strong { color: var(--accent-text); }
+  .tags { display: block; font: 400 13px/1.45 var(--font-mono); color: var(--muted); }
+
+  :global([data-view='list']) .tile {
+    display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 20px; gap: 16px; align-items: baseline;
+    min-height: 54px; padding: 14px 4px; transition: padding .3s var(--ease), background-color .2s;
+  }
+  :global([data-view='list']) .tile::after { content: '→' / ''; }
+  :global([data-view='list']) .tile:hover, :global([data-view='list']) .tile:focus-visible { background: var(--surface); padding-left: 14px; }
+  :global([data-view='list']) .tile:focus-visible { outline-offset: -2px; }
+  :global([data-view='list']) .thumb { display: none; }
+  :global([data-view='list']) strong { margin: 0; font-size: 19px; }
+
+  @media (max-width: 640px) {
+    strong { font-size: 16px; }
+    :global([data-view='list']) .tile { grid-template-columns: minmax(0, 1fr) 20px; gap: 2px 12px; }
+    :global([data-view='list']) .tags { grid-row: 2; }
+  }
+</style>

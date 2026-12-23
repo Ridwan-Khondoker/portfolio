@@ -1,0 +1,215 @@
+---
+import ProjectTile from './ProjectTile.astro';
+import SiteFrame from './SiteFrame.astro';
+import { host, type LibraryProject } from '../lib/data';
+import { kinds, kindLabel } from '../data/kinds';
+
+// Every project as a small card, with search, filters, a grid and a list view, and a side panel that
+// opens a project without losing your place. scripts/library.ts runs it. Each card carries its own
+// details in the page, hidden; the panel shows a copy of them, so there is no second set of data.
+interface Props { projects: LibraryProject[] }
+const { projects } = Astro.props;
+const PAGE = 24; // how many show at a time
+
+const techs = [...new Set(projects.flatMap((p) => p.stack))].sort((a, b) => a.localeCompare(b));
+// A case study is pinned above the library, so its card only joins in once the visitor filters.
+const open = projects.filter((p) => !p.caseStudy).slice(0, PAGE);
+const pinned = projects.filter((p) => p.caseStudy).length;
+---
+<div class="library" data-library data-page={PAGE} data-view="grid">
+  <div data-library-top></div>
+  <div class="tools" role="search" aria-label="Projects" data-library-tools>
+    <div class="row">
+      <label class="search">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" /><path d="m13 13 5 5" /></svg>
+        <span class="visually-hidden">Search projects</span>
+        <input id="library-search" type="search" placeholder="Search projects" autocomplete="off" data-library-search />
+      </label>
+      <div class="chips" role="group" aria-label="Project type" data-library-chips>
+        <button type="button" data-kind="" aria-pressed="true">All <span class="n">{projects.length}</span></button>
+        {kinds.map((k) => (
+          <button type="button" data-kind={k.id} aria-pressed="false">{k.label} <span class="n">{projects.filter((p) => p.kinds.includes(k.id)).length}</span></button>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <div class="sub">
+    <p class="mono" role="status" data-library-count>Showing {open.length + pinned} of {projects.length}</p>
+    <label class="tech">
+      <span class="mono">Built with</span>
+      <select id="library-tech" data-library-tech>
+        <option value="">Any technology</option>
+        {techs.map((t) => <option>{t}</option>)}
+      </select>
+    </label>
+    <div class="views" role="group" aria-label="Layout">
+      <button type="button" data-set-view="grid" aria-pressed="true">Grid</button>
+      <button type="button" data-set-view="list" aria-pressed="false">List</button>
+    </div>
+  </div>
+
+  <div class="results">
+    <ul class="items" data-library-items>
+      {projects.map((p) => (
+        <li
+          data-id={p.id}
+          data-kinds={p.kinds.join(' ')}
+          data-stack={p.stack.join('|')}
+          data-case-study={p.caseStudy}
+          hidden={!open.includes(p)}
+        >
+          <ProjectTile project={p} href={p.caseStudy ?? `/work#${p.id}`} />
+          {!p.caseStudy && (
+            <div class="detail" hidden data-detail>
+              <SiteFrame slug={p.shot} name={p.name} address={host(p.url) ?? p.name} sizes="(max-width: 720px) 92vw, 656px" />
+              <h2>{p.name}</h2>
+              <p class="mono">{p.tags.join(' · ')}</p>
+              <p class="scope" data-find>{p.scope}</p>
+              {p.result && <p class="result">{p.result}</p>}
+              <dl>
+                <div><dt>Type</dt><dd>{p.kinds.map(kindLabel).join(', ')}</dd></div>
+                {p.stack.length > 0 && <div><dt>Built with</dt><dd>{p.stack.join(', ')}</dd></div>}
+              </dl>
+              {p.url
+                ? <a class="btn solid" href={p.url} target="_blank" rel="noopener">Visit the site <span class="visually-hidden">of {p.name}, {host(p.url)}</span> <span class="arrow" aria-hidden="true">↗</span></a>
+                : <p class="mono">Link coming soon</p>}
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+    <!-- list view, wide screens: what the row under the pointer looks like -->
+    <div class="peek" aria-hidden="true" data-library-peek></div>
+  </div>
+
+  <div class="none" hidden data-library-none>
+    <p>No projects match that</p>
+    <button class="btn" type="button" data-library-clear>Clear search and filters</button>
+  </div>
+  <div class="more" hidden={projects.length - pinned <= PAGE} data-library-more>
+    <div class="meter" aria-hidden="true"><i style={`width: ${(open.length / Math.max(projects.length - pinned, 1)) * 100}%`}></i></div>
+    <button class="btn" type="button" data-library-load>Show more</button>
+  </div>
+
+  <dialog class="panel" data-library-panel data-lenis-prevent>
+    <div class="panel-bar">
+      <p class="mono" aria-live="polite" data-panel-position></p>
+      <button type="button" data-step="-1" aria-label="Previous project">←</button>
+      <button type="button" data-step="1" aria-label="Next project">→</button>
+      <button type="button" data-close autofocus>Close</button>
+    </div>
+    <div class="panel-body" data-panel-body></div>
+  </dialog>
+</div>
+<!-- without scripts there is nothing to filter with, so everything shows -->
+<noscript><style is:inline>[data-library] .tools, [data-library] .sub, [data-library] .more { display: none !important } [data-library-items] li, [data-library-items] .detail { display: block !important } [data-library-items] .detail .frame { display: none } [data-library-items] .detail h2 { display: none }</style></noscript>
+
+<script>
+  import { initLibrary } from '../scripts/library';
+  initLibrary();
+</script>
+
+<style>
+  .library { --control: #4a4356; --stick: var(--header-h); }
+  [hidden] { display: none !important; }
+  .mono { margin: 0; font: 400 13px/1.45 var(--font-mono); color: var(--muted); }
+  .n { font: 400 13px/1 var(--font-mono); color: var(--muted); }
+
+  /* The toolbar stays on screen under the header. While it does, it blacks out the band behind the
+     header too, so cards don't slide past the logo. */
+  .tools {
+    position: sticky; top: var(--stick); z-index: 10; margin-inline: calc((100% - 100vw) / 2); padding: 13px var(--gutter);
+    background: var(--bg); border-bottom: 1px solid var(--edge);
+  }
+  .tools[data-stuck]::before { content: ''; position: absolute; inset: auto 0 100%; height: var(--header-h); background: var(--bg); }
+  .row { max-width: var(--content); margin-inline: auto; display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); gap: 13px 20px; align-items: center; }
+  .search {
+    display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; border: 1px solid var(--control); background: var(--surface);
+    transition: border-color .3s, margin .3s var(--ease);
+  }
+  .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .search svg { flex: none; width: 18px; color: var(--muted); }
+  .search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: inherit; font: 400 16px/1 var(--font-body); outline: 0; }
+  .search input::placeholder { color: var(--muted); opacity: 1; }
+  .chips { display: flex; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 5px; margin: -5px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips button, .views button, .panel-bar button { border: 1px solid var(--control); background: none; font: 500 15px/1 var(--font-display); cursor: pointer; }
+  .chips button { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; white-space: nowrap; }
+  .chips button:hover, .panel-bar button:hover { border-color: var(--accent); }
+  .chips [aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chips [aria-pressed='true'] .n { color: #fff; }
+
+  .sub { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 18px 0 22px; }
+  .sub > .mono { margin-right: auto; }
+  .tech { display: flex; align-items: center; gap: 10px; }
+  select { height: 44px; padding: 0 12px; border: 1px solid var(--control); border-radius: 0; background: var(--surface); color: inherit; font: 400 16px/1 var(--font-body); }
+  .views { display: flex; }
+  .views button { min-height: 44px; padding: 0 16px; }
+  .views button + button { border-left: 0; }
+  .views [aria-pressed='true'] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  .items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px 20px; align-items: start; }
+  .items li { scroll-margin-block: calc(var(--header-h) + 100px) 24px; }
+
+  [data-view='list'] .results { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; align-items: start; }
+  [data-view='list'] .items { display: block; border-top: 1px solid var(--edge); }
+  [data-view='list'] .items li { border-bottom: 1px solid var(--edge); }
+  .peek { display: none; }
+  [data-view='list'] .peek { display: block; position: sticky; top: calc(var(--header-h) + 100px); }
+  [data-view='list'] .peek :global(.thumb) { display: block; margin-bottom: 14px; }
+  [data-view='list'] .peek :global(strong) { display: block; margin: 0 0 6px; font: 600 22px/1.1 var(--font-display); color: var(--gold-text); }
+
+  .none { display: grid; gap: 18px; justify-items: center; padding: 72px 0; text-align: center; }
+  .none p { margin: 0; font: 600 26px/1.1 var(--font-display); }
+  .more { display: grid; gap: 18px; justify-items: center; margin-top: 56px; }
+  .meter { width: 220px; height: 3px; background: var(--edge); }
+  .meter i { display: block; height: 100%; background: var(--accent); }
+
+  /* The side panel: the full screen on a phone. */
+  .panel {
+    position: fixed; inset: 0 0 0 auto; width: min(720px, 100vw); height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0;
+    border: 0; border-left: 1px solid var(--accent); background: #050308; color: var(--fg); overflow-y: auto; overscroll-behavior: contain;
+  }
+  .panel::backdrop { background: rgba(0, 0, 0, .72); }
+  .panel[open] { animation: slide-in .45s var(--ease); }
+  @keyframes slide-in { from { transform: translateX(60px); opacity: 0; } }
+  .panel-bar {
+    position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 14px clamp(16px, 4vw, 32px);
+    background: #050308; border-bottom: 1px solid var(--edge);
+  }
+  .panel-bar .mono { margin-right: auto; }
+  .panel-bar button { min-width: 44px; height: 44px; padding: 0 14px; }
+  .panel-body { padding: clamp(20px, 4vw, 32px); }
+  .detail h2 { margin: 26px 0 8px; font-size: clamp(28px, 4vw, 42px); color: var(--gold-text); }
+  .detail .scope { margin: 16px 0; max-width: 62ch; }
+  .detail .result { color: var(--gold-text); }
+  .detail dl { margin: 22px 0 28px; }
+  .detail dl div { display: grid; grid-template-columns: 96px 1fr; padding: 10px 0; border-top: 1px solid var(--edge); }
+  .detail dt { font: 400 13px/1.9 var(--font-mono); color: var(--muted); }
+  .detail dd { margin: 0; }
+
+  /* Two rows: the search box and the types. Stuck, the search box moves up into the header, between
+     the logo and the buttons, so the bar costs no more height than it has to. */
+  @media (max-width: 1000px) {
+    .library { --stick: 0px; }
+    .row { grid-template-columns: minmax(0, 1fr); }
+    .tools[data-stuck] .search { margin-inline: 56px 272px; }
+    .tools[data-stuck]::before { content: none; }
+    .chips { margin-right: calc(var(--gutter) * -1); padding-right: var(--gutter); }
+    .items { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    [data-view='list'] .results { grid-template-columns: minmax(0, 1fr); }
+    [data-view='list'] .peek { display: none; }
+  }
+  @media (max-width: 720px) { .tools[data-stuck] .search { margin-inline: 48px 112px; padding-inline: 10px; gap: 8px; } }
+  @media (max-width: 640px) {
+    .items { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
+    .sub > .mono { flex-basis: 100%; }
+    .tech { flex: 1; }
+    .tech .mono { display: none; }
+    .tech select { width: 100%; }
+  }
+  /* a phone on its side has no height to spare */
+  @media (max-height: 480px) { .tools { position: static; } }
+</style>

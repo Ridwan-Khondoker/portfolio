@@ -11,5 +11,6 @@
     "Tailwind CSS",
     "TypeScript"
   ],
+  "kinds": ["websites"],
   "order": 8
 }

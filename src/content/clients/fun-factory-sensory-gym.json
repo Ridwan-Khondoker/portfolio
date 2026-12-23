@@ -9,5 +9,7 @@
     "Next.js"
   ],
   "note": "Their before/after slider is a favourite detail.",
+  "kinds": ["websites"],
+  "featured": 1,
   "order": 1
 }

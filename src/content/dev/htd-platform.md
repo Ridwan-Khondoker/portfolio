@@ -8,6 +8,7 @@ stack: [Laravel 12, Vue 3, MySQL, Filament, S3]
 status: Live
 scale: 49 tables · field couriers · residents across managed buildings
 shot: htd
+kinds: [apps]
 order: 1
 draft: true
 ---

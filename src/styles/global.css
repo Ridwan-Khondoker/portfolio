@@ -42,7 +42,7 @@ html[data-theme='dark'] {
   --edge-hot: var(--violet);
   color-scheme: dark;
 }
-/* gold: black page with gold accents (engineering track on /work) */
+/* gold: black page with gold accents (the flagship) */
 html[data-theme='gold'] {
   --bg: #000;
   --fg: #f3ecfc;

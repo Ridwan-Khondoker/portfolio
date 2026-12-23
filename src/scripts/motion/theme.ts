@@ -10,7 +10,7 @@ export function initThemeSwitch() {
     trigger: el,
     start: 'top 50%',
     end: 'bottom 50%',
-    // read at toggle time so a page can re-theme its sections on the fly (e.g. the /work tabs)
+    // read at toggle time so a page can re-theme its sections on the fly
     onToggle: (self) => { const t = el.dataset[attr]; if (self.isActive && t) root.dataset.theme = t; },
   });
   document.querySelectorAll<HTMLElement>('[data-section-theme]').forEach((section) => {

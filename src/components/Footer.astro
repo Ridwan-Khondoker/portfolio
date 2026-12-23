@@ -1,5 +1,6 @@
 ---
 import { site } from '../data/site';
+import { kinds } from '../data/kinds';
 const year = new Date().getFullYear();
 ---
 <footer class="site-footer" data-section-theme="dark">
@@ -14,9 +15,8 @@ const year = new Date().getFullYear();
         <a href="/">Home</a><a href="/work">Work</a><a href="/technologies">Technologies</a><a href="/about">About</a><a href="/contact">Contact</a>
       </div>
       <div>
-        <p class="label">Work tracks</p>
-        <a href="/work#development">Software engineering</a>
-        <a href="/work#management">Project management</a>
+        <p class="label">Project library</p>
+        {kinds.map((k) => <a href={`/work?type=${k.id}`}>{k.label}</a>)}
       </div>
       <div>
         <p class="label">Direct line</p>

@@ -4,5 +4,6 @@
   "scope": "The website of Pouchhe Dao, a Dhaka moving company offering same-day moves with movers, a truck and a driver in one booking. An animated depot scene runs behind the home page, with pages for the truck, pricing and booking.",
   "tags": ["Company website"],
   "stack": ["HTML", "CSS", "JavaScript", "Canvas"],
+  "kinds": ["websites"],
   "order": 3
 }

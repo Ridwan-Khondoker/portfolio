@@ -1,71 +1,84 @@
 ---
 import SiteCards from './SiteCards.astro';
 import SiteCard from './SiteCard.astro';
-import { getClients, getBuilding, shot, host } from '../lib/data';
-import { clientTags } from '../lib/clients';
+import ProjectTile from './ProjectTile.astro';
+import { getLibrary } from '../lib/data';
+import { kinds } from '../data/kinds';
 
-// Every client and every other project in one section, after the flagship.
-interface Props { heading?: boolean; theme?: 'dark' | 'light' | 'gold' }
-const { heading = true, theme = 'dark' } = Astro.props;
-const clients = await getClients();
-// Clients with a captured site get a preview card; the rest are listed underneath.
-const previewed = clients.filter((c) => shot(c.id, 'desktop-long') ?? shot(c.id, 'desktop'));
-const listed = clients.filter((c) => !previewed.includes(c));
-// The projects Ridwan is developing sit in the same grid, after the clients, with nothing to set them apart.
-const building = await getBuilding();
+// Home: the best clients and projects as large cards (`featured` in their content files), then the way
+// into the library, which holds everything. The section stays this long however many projects there are.
+interface Props { theme?: 'dark' | 'light' | 'gold' }
+const { theme = 'dark' } = Astro.props;
+const all = await getLibrary();
+const best = all.filter((p) => p.featured);
+const types = kinds.map((k) => ({ ...k, count: all.filter((p) => p.kinds.includes(k.id)).length }));
+// A taste of the rest. The case study is left out: it has the section above to itself.
+const next = all.filter((p) => !p.featured && !p.caseStudy).slice(0, 12);
 ---
-<section class="section roster" data-section-theme={theme} aria-labelledby={heading ? 'roster-title' : undefined} aria-label={heading ? undefined : 'Clients and projects'}>
+<section class="section roster" data-section-theme={theme} aria-labelledby="roster-title">
   <div class="wrap">
-    {heading && (
-      <header class="head">
-        <h2 id="roster-title" class="h-l">Other clients &amp;&nbsp;projects</h2>
-        <p class="lede">Websites, dashboards, social media and ad campaigns, built, launched and run.</p>
-      </header>
-    )}
+    <header class="head">
+      <h2 id="roster-title" class="h-l">Other clients &amp;&nbsp;projects</h2>
+      <p class="lede">Websites, dashboards, social media and ad campaigns, built, launched and run.</p>
+    </header>
     <SiteCards>
-      {previewed.map((c) => <SiteCard id={c.id} name={c.data.name} url={c.data.url} scope={c.data.scope} tags={clientTags(c)} stack={c.data.stack} result={c.data.result} />)}
-      {building.map((p) => <SiteCard id={p.id} name={p.data.name} url={p.data.url} scope={p.data.scope} tags={p.data.tags} stack={p.data.stack} />)}
+      {best.map((p) => <SiteCard project={p} />)}
     </SiteCards>
-    {listed.length > 0 && (
-      <div class="more">
-        <h3 class="label">Also on the list</h3>
-        <ul>
-          {listed.map((c) => (
-            <li id={c.id}>
-              <span class="name">{c.data.name}</span>
-              <span class="tags">{clientTags(c).join(' · ')}</span>
-              {c.data.url
-                ? <a href={c.data.url} target="_blank" rel="noopener">{host(c.data.url)} <span aria-hidden="true">↗</span></a>
-                : <span class="pending">Link coming soon</span>}
-            </li>
-          ))}
-        </ul>
+
+    <div class="door">
+      <div>
+        <h3>The project library</h3>
+        <p>Every client and project in one place. Search it, or start from a type.</p>
+        <a class="btn solid" href="/work">Browse all {all.length} projects <span class="arrow" aria-hidden="true">→</span></a>
       </div>
-    )}
+      <ul class="kinds">
+        {types.map((k) => (
+          <li>
+            <a href={`/work?type=${k.id}`}>
+              {k.label}
+              <span class="n">{k.count}<span class="visually-hidden"> {k.count === 1 ? 'project' : 'projects'}</span></span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <ul class="strip" aria-label="More from the library">
+        {next.map((p) => <li><ProjectTile project={p} href={`/work#${p.id}`} /></li>)}
+      </ul>
+    </div>
   </div>
 </section>
 
 <style>
   .head { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: end; margin-bottom: clamp(40px, 6vh, 72px); }
   .head .lede { margin: 0; }
-  /* clients without a site preview: a plain ruled list */
-  .more { margin-top: clamp(48px, 7vh, 88px); }
-  .more .label { margin: 0 0 18px; }
-  .more ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--edge); }
-  .more li { display: grid; gap: 8px; align-content: start; padding: 22px 20px 24px 0; border-bottom: 1px solid var(--edge); scroll-margin-top: calc(var(--header-h) + 24px); }
-  .more li + li { padding-left: 20px; border-left: 1px solid var(--edge); }
-  .more .name { font: 700 clamp(18px, 1.6vw, 24px)/1.1 var(--font-display); letter-spacing: -.01em; color: var(--fg); }
-  .more .tags, .more a, .more .pending { font: 400 12px/1.4 var(--font-mono); color: var(--muted); }
-  .more a { color: var(--accent-text); width: fit-content; }
+
+  .door {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 36px 40px;
+    margin-top: clamp(56px, 8vh, 96px); padding-top: clamp(32px, 5vh, 52px); border-top: 1px solid var(--edge);
+  }
+  .door h3 { font-size: clamp(26px, 3vw, 44px); }
+  .door p { margin: 14px 0 26px; color: var(--muted); max-width: 42ch; }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  .kinds li { border-bottom: 1px solid var(--edge); }
+  .kinds li:first-child { border-top: 1px solid var(--edge); }
+  .kinds a {
+    display: grid; grid-template-columns: 1fr auto 24px; gap: 16px; align-items: baseline; padding: 16px 4px; text-decoration: none;
+    font: 600 clamp(18px, 1.7vw, 24px)/1.1 var(--font-display); transition: color .25s, padding .35s var(--ease);
+  }
+  .kinds a:hover, .kinds a:focus-visible { color: var(--accent-text); padding-left: 14px; }
+  .kinds .n { font: 400 14px/1 var(--font-mono); color: var(--muted); }
+
+  /* the thumbnails run on past the content to the edge of the screen */
+  .strip {
+    grid-column: 1 / -1; display: flex; gap: 14px; align-items: flex-start; overflow-x: auto; scroll-snap-type: x proximity;
+    margin-inline: -8px calc((100% - 100vw) / 2); padding: 8px 8px 14px;
+    scroll-padding-inline: 8px; scrollbar-width: thin; scrollbar-color: var(--edge) transparent;
+  }
+  .strip li { flex: 0 0 clamp(150px, 15vw, 200px); scroll-snap-align: start; }
 
   @media (max-width: 860px) {
-    .head { grid-template-columns: 1fr; }
-    .more ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .more li:nth-child(odd) { padding-left: 0; border-left: 0; }
-  }
-  @media (max-width: 480px) {
-    .more ul { grid-template-columns: 1fr; }
-    .more li, .more li + li { grid-template-columns: 1fr auto; align-items: baseline; padding: 18px 0; border-left: 0; }
-    .more .name { grid-column: 1 / -1; }
+    .head, .door { grid-template-columns: 1fr; }
   }
 </style>

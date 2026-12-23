@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import Logo from './Logo.astro';
 import { site } from '../data/site';
+import { kinds } from '../data/kinds';
 
 // Backdrop of the open menu: src/assets/portrait/menu.* if there is one, otherwise the feature photo.
 const pick = (m: Record<string, { default: ImageMetadata }>) => Object.values(m)[0]?.default;
@@ -51,9 +52,8 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     ))}
   </ul>
   <div class="menu-side">
-    <p class="label">Work tracks</p>
-    <a href="/work#development">Software engineering</a>
-    <a href="/work#management">Project management</a>
+    <p class="label">Project library</p>
+    {kinds.map((k) => <a href={`/work?type=${k.id}`}>{k.label}</a>)}
     <p class="label">Direct line</p>
     <a href={`mailto:${site.email}`}>{site.email}</a>
     {site.socials.map((s) => <a href={s.href} rel="me noopener" target="_blank">{s.label}</a>)}

@@ -4,5 +4,7 @@
   "scope": "A landing page and a private dashboard for the Lux Life smart vending machines. The dashboard covers machines, shelves and stock, orders and restocks, and adds cross-machine analytics, restock pick lists and alerts by email or Slack.",
   "tags": ["Dashboard & landing page"],
   "stack": ["Next.js", "TypeScript", "Tailwind CSS", "Prisma", "PostgreSQL", "Chart.js"],
+  "kinds": ["apps", "websites"],
+  "featured": 3,
   "order": 1
 }

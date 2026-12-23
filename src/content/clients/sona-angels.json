@@ -10,5 +10,6 @@
     "Tailwind CSS",
     "JavaScript"
   ],
+  "kinds": ["websites"],
   "order": 3
 }

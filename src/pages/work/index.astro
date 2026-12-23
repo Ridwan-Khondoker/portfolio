@@ -1,138 +1,56 @@
 ---
+import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
-import MissionCard from '../../components/MissionCard.astro';
-import ClientGrid from '../../components/ClientGrid.astro';
-import { getDevProjects, getClients, getBuilding } from '../../lib/data';
+import ProjectLibrary from '../../components/ProjectLibrary.astro';
+import { getLibrary, pageShot } from '../../lib/data';
 
-const projects = await getDevProjects();
-const clients = await getClients();
-// The roster tab: every client, then the projects in development (ClientGrid shows them together).
-const rosterIds = [...clients, ...(await getBuilding())].map((e) => e.id);
+const projects = await getLibrary();
+const studies = projects.filter((p) => p.caseStudy);
 ---
-<Base theme="gold" title="Work — Ridwan Khondoker" description="Software engineering and project management work by Ridwan Khondoker.">
-  <section class="section head" data-section-theme="gold" data-track-theme aria-labelledby="work-title">
+<Base title="Project library — Ridwan Khondoker" description="Every client and project by Ridwan Khondoker in one place: websites, online stores, dashboards and apps, social media and ad campaigns.">
+  <section class="section" data-section-theme="dark" aria-labelledby="work-title">
     <div class="wrap">
-      <p class="label">Mission log</p>
-      <h1 id="work-title" class="h-xl"><span>Work</span> <span class="accent">in the field</span></h1>
-      <p class="lede">Two tracks. The platforms I architect and code, and the brands whose sites, social media and campaigns I run.</p>
-      <div class="tabs" role="tablist" aria-label="Work track" data-tabs data-roster-ids={rosterIds.join(',')}>
-        <button role="tab" id="tab-development" aria-controls="development" aria-selected="true" type="button">
-          <span class="n">Software engineering</span><span class="c">{projects.reduce((n, p) => n + 1 + p.children.length, 0)} entries</span>
-        </button>
-        <button role="tab" id="tab-management" aria-controls="management" aria-selected="false" type="button" tabindex="-1">
-          <span class="n">Project management</span><span class="c">{rosterIds.length} projects</span>
-        </button>
-      </div>
+      <header class="head">
+        <h1 id="work-title" class="h-l">Project library</h1>
+        <p class="lede">Every client and project in one place. Open one for the preview, the details and the link.</p>
+      </header>
+      {studies.map((p) => {
+        const img = pageShot(p.shot);
+        return (
+          <a class="study" href={p.caseStudy}>
+            {img && <Image src={img} width={img.width} height={Math.min(img.height, Math.round(img.width * 0.625))} fit="cover" position="top" alt="" widths={[160, 320, 480]} sizes="148px" loading="eager" />}
+            <span class="what">
+              <strong>{p.name}</strong>
+              <span class="tech">Case study · {p.stack.join(' · ')}</span>
+            </span>
+            <span class="go">Open case study <span aria-hidden="true">→</span></span>
+          </a>
+        );
+      })}
+      <ProjectLibrary projects={projects} />
     </div>
   </section>
-
-  <div id="development" role="tabpanel" aria-labelledby="tab-development" class="panel">
-    <section class="section dev" data-section-theme="gold" data-track-theme aria-label="Software engineering">
-      <div class="wrap">
-        {projects.map((p) => (
-          <>
-            <MissionCard entry={p} href={`/work/${p.id}`} size="flagship" />
-            {p.children.length > 0 && (
-              <>
-                <h2 class="sub-title">Inside {p.data.title}: {p.children.length} modules & integrations</h2>
-                <div class="subs">
-                  {p.children.map((c) => <MissionCard entry={c} href={`/work/${p.id}#${c.id}`} />)}
-                </div>
-              </>
-            )}
-          </>
-        ))}
-      </div>
-    </section>
-  </div>
-
-  <div id="management" role="tabpanel" aria-labelledby="tab-management" class="panel" hidden>
-    <ClientGrid heading={false} theme="light" />
-  </div>
 </Base>
 
 <style>
-  .head { padding-top: calc(var(--header-h) + clamp(64px, 12vh, 120px)); padding-bottom: 56px; }
-  .head .label { margin-bottom: 24px; }
-  .head .h-xl { display: grid; }
-  .head .accent { color: var(--accent-text); padding-left: .4em; }
-  .head .lede { margin: 32px 0 48px; }
-  .tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); }
-  .tabs button {
-    display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 22px 24px; cursor: pointer;
-    background: none; border: 0; text-align: left; position: relative; overflow: hidden; isolation: isolate; color: var(--muted);
-    transition: color .4s var(--ease);
+  .section { padding-top: calc(var(--header-h) + clamp(40px, 7vh, 80px)); }
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 14px 40px; margin-bottom: 32px; }
+  .head .lede { margin: 0; max-width: 44ch; font-size: 17px; }
+  /* the flagship keeps its gold */
+  .study {
+    display: grid; grid-template-columns: 148px 1fr auto; gap: 8px 24px; align-items: center; margin-bottom: 20px; padding: 14px;
+    border: 1px solid var(--edge); background: var(--surface); text-decoration: none; transition: border-color .3s;
   }
-  .tabs button + button { border-left: 1px solid var(--line); }
-  .tabs button::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--accent); clip-path: inset(0 100% 0 0); transition: clip-path .6s var(--ease-in-out); }
-  .tabs button[aria-selected='true'] { color: var(--on-accent, #fff); }
-  .tabs button[aria-selected='true']::before { clip-path: inset(0 0 0 0); }
-  .tabs button:not([aria-selected='true']):hover { color: var(--fg); }
-  .tabs .n { font: 600 clamp(20px, 2.2vw, 32px)/1.1 var(--font-display); }
-  .tabs .c { font: 400 13px/1 var(--font-mono); }
-  .sub-title { margin: clamp(56px, 8vh, 96px) 0 28px; font-size: clamp(22px, 2.2vw, 32px); }
-  .subs { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(16px, 2vw, 28px); }
-  @media (max-width: 1080px) { .subs { grid-template-columns: repeat(2, 1fr); } }
+  .study:hover, .study:focus-visible { border-color: var(--gold-text); }
+  .study img { width: 148px; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: top center; }
+  .study strong { display: block; margin-bottom: 6px; font: 600 clamp(19px, 2vw, 26px)/1.1 var(--font-display); }
+  .study .tech { display: block; font: 400 13px/1.45 var(--font-mono); color: var(--muted); }
+  .study .go { padding-right: 12px; font: 500 15px/1 var(--font-display); color: var(--gold-text); white-space: nowrap; }
+  .study .go span { display: inline-block; transition: transform .45s var(--ease); }
+  .study:hover .go span { transform: translateX(4px); }
   @media (max-width: 640px) {
-    .subs, .tabs { grid-template-columns: 1fr; }
-    .tabs button + button { border-left: 0; border-top: 1px solid var(--line); }
+    .study { grid-template-columns: 92px 1fr; gap: 10px 16px; }
+    .study img { width: 92px; }
+    .study .go { grid-column: 2; }
   }
 </style>
-
-<script>
-  import { ScrollTrigger, getLenis } from '../../scripts/motion/core';
-
-  const list = document.querySelector<HTMLElement>('[data-tabs]')!;
-  const tabs = Array.from(list.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
-  const rosterIds = (list.dataset.rosterIds ?? '').split(',');
-
-  // Engineering = black & gold, management = white & purple; the whole page (footer included)
-  // follows the selected tab.
-  const TRACK_THEME: Record<string, string> = { development: 'gold', management: 'light' };
-  const themed = () => [
-    ...document.querySelectorAll<HTMLElement>('[data-track-theme], #management [data-section-theme], .site-footer'),
-  ];
-  function applyTheme(id: string) {
-    const t = TRACK_THEME[id];
-    themed().forEach((el) => { el.dataset.sectionTheme = t; });
-    document.documentElement.dataset.theme = t;
-  }
-
-  function select(id: string, focus = false) {
-    applyTheme(id);
-    tabs.forEach((t) => {
-      const on = t.getAttribute('aria-controls') === id;
-      t.setAttribute('aria-selected', String(on));
-      t.tabIndex = on ? 0 : -1;
-      document.getElementById(t.getAttribute('aria-controls')!)!.hidden = !on;
-      if (on && focus) t.focus();
-    });
-    history.replaceState(null, '', `#${id}`);
-    ScrollTrigger.refresh();
-  }
-
-  tabs.forEach((t, i) => {
-    t.addEventListener('click', () => select(t.getAttribute('aria-controls')!));
-    t.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-      select(next.getAttribute('aria-controls')!, true);
-    });
-  });
-
-  // Deep links: #management, or the id of anything on the roster, opens the management tab (and scrolls to that card).
-  const hash = location.hash.slice(1);
-  if (hash === 'management' || rosterIds.includes(hash)) {
-    select('management');
-    if (rosterIds.includes(hash)) {
-      history.replaceState(null, '', `#${hash}`);
-      requestAnimationFrame(() => {
-        const el = document.getElementById(hash);
-        const lenis = getLenis();
-        if (el) lenis ? lenis.scrollTo(el, { offset: -100, immediate: true }) : el.scrollIntoView();
-      });
-    }
-  } else {
-    applyTheme('development');
-  }
-</script>
