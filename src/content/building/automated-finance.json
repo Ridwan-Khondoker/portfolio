@@ -4,5 +4,6 @@
   "scope": "A private, invite-only finance dashboard that replaces a spreadsheet dashboard: people keep working in Google Sheets or Excel, and uploads or the Google sync update every dashboard, projection and check. The public sample runs on made-up numbers.",
   "tags": ["Finance dashboard"],
   "stack": ["Next.js", "TypeScript", "Tailwind CSS", "Prisma", "PostgreSQL", "Chart.js"],
-  "order": 4
+  "order": 4,
+  "stillCapture": true
 }

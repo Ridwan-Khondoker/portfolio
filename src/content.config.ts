@@ -51,6 +51,9 @@ const building = defineCollection({
     tags: z.array(z.string()).optional(),
     stack: z.array(z.string()).optional(),
     order: z.number().default(99),
+    // scripts/capture.mjs: take the long capture with reduced motion, for a page whose scroll effects would
+    // leave a seam where the stitched screens meet (it must show everything at rest under reduced motion)
+    stillCapture: z.boolean().optional(),
   }),
 });
 

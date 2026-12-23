@@ -35,7 +35,7 @@ async function targets() {
     const buildingDir = path.join(root, 'src/content/building');
     for (const f of await readdir(buildingDir)) {
       const d = JSON.parse(await readFile(path.join(buildingDir, f), 'utf8'));
-      if (d.url) building.push({ slug: f.replace(/\.json$/, ''), url: d.url });
+      if (d.url) building.push({ slug: f.replace(/\.json$/, ''), url: d.url, still: d.stillCapture === true });
     }
     return only.length
       ? [...list, ...building].filter((t) => only.includes(t.slug))
@@ -125,8 +125,9 @@ for (const t of await targets()) {
   for (const v of views) {
     const ctx = await browser.newContext({
       viewport: { width: v.width, height: v.height }, deviceScaleFactor: 2, isMobile: v.mobile, hasTouch: v.mobile,
-      // long captures keep motion on: some sites only show scroll-revealed content when it is
-      reducedMotion: v.screens ? 'no-preference' : 'reduce',
+      // long captures keep motion on: some sites only show scroll-revealed content when it is. A project
+      // with `stillCapture` is taken still: its scroll effects would leave a seam where the screens meet.
+      reducedMotion: v.screens && !t.still ? 'no-preference' : 'reduce',
     });
     const page = await ctx.newPage();
     const failedFrames = new Set();
