@@ -1,8 +1,0 @@
-{
-  "name": "The Back Room",
-  "url": "https://gambling.ridwankhondoker.dev/",
-  "scope": "A private multiplayer casino for friends: a 3D casino floor with roulette, baccarat and blackjack tables and slot machines, one shared bank of chips and a chat for the room. Play chips only, with no real money and no cash-out.",
-  "tags": ["Multiplayer game"],
-  "stack": ["Node.js", "Express", "Socket.IO", "Three.js"],
-  "order": 5
-}
