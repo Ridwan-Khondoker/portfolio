@@ -51,6 +51,7 @@ export function DashboardView({
   defaultOrder,
   notice,
   demo = false,
+  demoCompany,
 }: {
   data: DashboardData;
   params: SearchParams;
@@ -62,6 +63,8 @@ export function DashboardView({
   notice?: ReactNode;
   /** Sample data: no links into the private pages, no export, and changes stay on screen. */
   demo?: boolean;
+  /** The public sample's fictional company, named in the hero's note on what the sample is. */
+  demoCompany?: string;
 }) {
   const { rows, revenue, ref, settings, attention, activity } = data;
   const current = settings.asOf.slice(0, 7);
@@ -89,9 +92,10 @@ export function DashboardView({
     <DashboardHero
       firstName={firstName}
       serverHour={Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/New_York' })) % 24}
-      summary={rows.length > 0 ? summary() : null}
+      summary={!demo && rows.length > 0 ? summary() : null}
       chips={chips}
       profit={profit}
+      demoCompany={demo ? (demoCompany ?? 'Demo Company') : null}
     />
   );
 
@@ -414,7 +418,7 @@ export function DashboardView({
     <DashboardState initialOrder={order} defaultOrder={defaultOrder} demo={demo}>
       {notice}
       {hero(heroProfit)}
-      <div className="mb-5">
+      <div id="explore" className="mb-5 scroll-mt-24">
         <DashboardFilters
           {...filters}
           departments={ref.departments}

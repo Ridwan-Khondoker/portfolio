@@ -1,7 +1,7 @@
 import type { Role } from '@prisma/client';
 import type { SearchParams } from '@/lib/server/filters';
 import { resolveOrder } from '@/lib/dashboard/widgets';
-import { demoDashboardData } from '@/lib/demo/data';
+import { DEMO_COMPANY, demoDashboardData } from '@/lib/demo/data';
 import { DashboardView } from '@/components/dashboard/DashboardView';
 
 export const metadata = { title: 'Sample dashboard' };
@@ -21,6 +21,7 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
   return (
     <DashboardView
       demo
+      demoCompany={DEMO_COMPANY}
       data={data}
       params={params}
       firstName={null}
