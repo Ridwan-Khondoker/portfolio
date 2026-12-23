@@ -1,30 +1,34 @@
 ---
 import SiteCards from './SiteCards.astro';
 import SiteCard from './SiteCard.astro';
-import { getClients, shot, host } from '../lib/data';
+import { getClients, getBuilding, shot, host } from '../lib/data';
 import { clientTags } from '../lib/clients';
 
+// Every client and every other project in one section, after the flagship.
 interface Props { heading?: boolean; theme?: 'dark' | 'light' | 'gold' }
 const { heading = true, theme = 'dark' } = Astro.props;
 const clients = await getClients();
 // Clients with a captured site get a preview card; the rest are listed underneath.
 const previewed = clients.filter((c) => shot(c.id, 'desktop-long') ?? shot(c.id, 'desktop'));
 const listed = clients.filter((c) => !previewed.includes(c));
+// The projects Ridwan is developing sit in the same grid, after the clients, with nothing to set them apart.
+const building = await getBuilding();
 ---
-<section class="section roster" data-section-theme={theme} aria-labelledby={heading ? 'roster-title' : undefined} aria-label={heading ? undefined : 'Clients'}>
+<section class="section roster" data-section-theme={theme} aria-labelledby={heading ? 'roster-title' : undefined} aria-label={heading ? undefined : 'Clients and projects'}>
   <div class="wrap">
     {heading && (
       <header class="head">
-        <h2 id="roster-title" class="h-l">Client roster</h2>
-        <p class="lede">Websites, social media and ad campaigns — built, launched and run for reach and revenue.</p>
+        <h2 id="roster-title" class="h-l">Other clients &amp;&nbsp;projects</h2>
+        <p class="lede">Websites, dashboards, social media and ad campaigns, built, launched and run.</p>
       </header>
     )}
     <SiteCards>
       {previewed.map((c) => <SiteCard id={c.id} name={c.data.name} url={c.data.url} scope={c.data.scope} tags={clientTags(c)} stack={c.data.stack} result={c.data.result} />)}
+      {building.map((p) => <SiteCard id={p.id} name={p.data.name} url={p.data.url} scope={p.data.scope} tags={p.data.tags} stack={p.data.stack} />)}
     </SiteCards>
     {listed.length > 0 && (
       <div class="more">
-        <h3 class="label">Also on the roster</h3>
+        <h3 class="label">Also on the list</h3>
         <ul>
           {listed.map((c) => (
             <li id={c.id}>

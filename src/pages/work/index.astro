@@ -2,12 +2,12 @@
 import Base from '../../layouts/Base.astro';
 import MissionCard from '../../components/MissionCard.astro';
 import ClientGrid from '../../components/ClientGrid.astro';
-import InDevelopment from '../../components/InDevelopment.astro';
 import { getDevProjects, getClients, getBuilding } from '../../lib/data';
 
 const projects = await getDevProjects();
-const building = await getBuilding();
-const clientIds = (await getClients()).map((c) => c.id);
+const clients = await getClients();
+// The roster tab: every client, then the projects in development (ClientGrid shows them together).
+const rosterIds = [...clients, ...(await getBuilding())].map((e) => e.id);
 ---
 <Base theme="gold" title="Work — Ridwan Khondoker" description="Software engineering and project management work by Ridwan Khondoker.">
   <section class="section head" data-section-theme="gold" data-track-theme aria-labelledby="work-title">
@@ -15,12 +15,12 @@ const clientIds = (await getClients()).map((c) => c.id);
       <p class="label">Mission log</p>
       <h1 id="work-title" class="h-xl"><span>Work</span> <span class="accent">in the field</span></h1>
       <p class="lede">Two tracks. The platforms I architect and code, and the brands whose sites, social media and campaigns I run.</p>
-      <div class="tabs" role="tablist" aria-label="Work track" data-tabs data-client-ids={clientIds.join(',')}>
+      <div class="tabs" role="tablist" aria-label="Work track" data-tabs data-roster-ids={rosterIds.join(',')}>
         <button role="tab" id="tab-development" aria-controls="development" aria-selected="true" type="button">
-          <span class="n">Software engineering</span><span class="c">{projects.reduce((n, p) => n + 1 + p.children.length, 0) + building.length} entries</span>
+          <span class="n">Software engineering</span><span class="c">{projects.reduce((n, p) => n + 1 + p.children.length, 0)} entries</span>
         </button>
         <button role="tab" id="tab-management" aria-controls="management" aria-selected="false" type="button" tabindex="-1">
-          <span class="n">Project management</span><span class="c">{clientIds.length} clients</span>
+          <span class="n">Project management</span><span class="c">{rosterIds.length} projects</span>
         </button>
       </div>
     </div>
@@ -42,7 +42,6 @@ const clientIds = (await getClients()).map((c) => c.id);
             )}
           </>
         ))}
-        <InDevelopment />
       </div>
     </section>
   </div>
@@ -85,7 +84,7 @@ const clientIds = (await getClients()).map((c) => c.id);
 
   const list = document.querySelector<HTMLElement>('[data-tabs]')!;
   const tabs = Array.from(list.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
-  const clientIds = (list.dataset.clientIds ?? '').split(',');
+  const rosterIds = (list.dataset.rosterIds ?? '').split(',');
 
   // Engineering = black & gold, management = white & purple; the whole page (footer included)
   // follows the selected tab.
@@ -121,11 +120,11 @@ const clientIds = (await getClients()).map((c) => c.id);
     });
   });
 
-  // Deep links: #management, or a client's id, opens the management tab (and scrolls to that client).
+  // Deep links: #management, or the id of anything on the roster, opens the management tab (and scrolls to that card).
   const hash = location.hash.slice(1);
-  if (hash === 'management' || clientIds.includes(hash)) {
+  if (hash === 'management' || rosterIds.includes(hash)) {
     select('management');
-    if (clientIds.includes(hash)) {
+    if (rosterIds.includes(hash)) {
       history.replaceState(null, '', `#${hash}`);
       requestAnimationFrame(() => {
         const el = document.getElementById(hash);

@@ -40,7 +40,7 @@ const clients = defineCollection({
   }),
 });
 
-// Projects still in development: preview cards under the flagship, part of the development work.
+// Projects Ridwan is developing: preview cards in the same grid as the clients.
 const building = defineCollection({
   loader: glob({ pattern: '**/*.json', base: './src/content/building' }),
   schema: z.object({

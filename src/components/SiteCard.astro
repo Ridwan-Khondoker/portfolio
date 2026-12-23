@@ -4,7 +4,7 @@ import type { ImageMetadata } from 'astro';
 import { shot, host } from '../lib/data';
 
 // A site preview: a browser window showing the top of the page, with the phone view beside it.
-// Used for the client roster and for the projects in development.
+// Used for the clients and the other projects alike.
 // The window does not scroll through the page: a stitched capture cannot show a site's pinned or
 // scroll-driven animation, so the card shows the first screen and the link opens the real thing.
 interface Props {
@@ -17,10 +17,8 @@ interface Props {
   tags?: string[];
   stack?: string[];
   result?: string;
-  /** shown beside the link, e.g. "In development" */
-  status?: string;
 }
-const { id, name, url, scope, tags = [], stack, result, status } = Astro.props;
+const { id, name, url, scope, tags = [], stack, result } = Astro.props;
 const domain = host(url);
 
 // The long page capture when there is one, else the single-screen shot.
@@ -58,10 +56,7 @@ const widths = (max: number, list: number[]) => [...new Set([...list.filter((w) 
     </div>
   </div>
   <div class="meta">
-    <div class="row">
-      {domain ? <a href={url} target="_blank" rel="noopener">{domain} <span aria-hidden="true">↗</span></a> : <span class="pending">Link coming soon</span>}
-      {status && <span class="status"><i aria-hidden="true"></i>{status}</span>}
-    </div>
+    {domain ? <a href={url} target="_blank" rel="noopener">{domain} <span aria-hidden="true">↗</span></a> : <span class="pending">Link coming soon</span>}
     <p>{scope}</p>
     {stack && <p class="stack">{stack.join(' · ')}</p>}
     {result && <p class="result">{result}</p>}
@@ -125,11 +120,8 @@ const widths = (max: number, list: number[]) => [...new Set([...list.filter((w) 
   .tab h3 { font: 700 clamp(18px, 1.7vw, 26px)/1.1 var(--font-display); letter-spacing: -.01em; color: var(--gold-text); }
 
   .meta { display: grid; gap: 4px; padding-left: 4px; max-width: 60ch; }
-  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
   .meta a, .pending { font: 400 13px/1.4 var(--font-mono); color: var(--accent-text); width: fit-content; }
   .pending { color: var(--muted); }
-  .status { display: inline-flex; align-items: center; gap: 8px; font: 400 12px/1.4 var(--font-mono); color: var(--muted); }
-  .status i { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
   .meta p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
   .meta .stack { font: 400 12px/1.5 var(--font-mono); }
   .meta .result { margin: 4px 0 0; font-size: 15px; color: var(--gold-text); }
