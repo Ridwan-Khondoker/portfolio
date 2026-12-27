@@ -45,8 +45,8 @@ const right = [
     <p class="greet hero-ui">Welcome to {site.studio}. Hello, I'm</p>
     <h1 id="hero-name" class="name hero-ui">{site.name}</h1>
     <div class="loop" aria-hidden="true" data-loop data-words={JSON.stringify([site.studio, site.name])} data-logo={JSON.stringify(logoPaths)}>
-      <p class="greet" data-greeting>Welcome to</p>
-      <p class="greet" data-greeting>Hello, I'm</p>
+      <p class="greet"><span data-greeting>Welcome to</span></p>
+      <p class="greet"><span data-greeting>Hello, I'm</span></p>
       <canvas></canvas>
     </div>
   </div>
@@ -170,12 +170,16 @@ const right = [
     background: var(--bg); filter: blur(18px); z-index: 3; pointer-events: none;
   }
   .greet { margin: 0 0 14px; font: 600 18px/1.2 var(--font-mono); color: var(--accent-text); white-space: nowrap; }
-  .name { margin: 0; font: 400 clamp(44px, 7vw, 128px)/.8 var(--font-name); word-spacing: -.19em; color: var(--fg); }
+  .name { margin: 0; font: 800 clamp(30px, 6.2vw, 96px)/1 var(--font-name); word-spacing: -.2em; color: var(--fg); }
   .greet, .name { position: relative; z-index: 4; }
   /* the canvas reaches past the lettering on all sides, so the swirl is never cut off */
   .loop { position: absolute; z-index: 4; left: 50%; top: 0; width: 100vw; height: 100%; transform: translateX(-50%); pointer-events: none; }
   .loop canvas { position: absolute; left: 0; top: -60px; width: 100%; height: calc(100% + 120px); }
-  .loop .greet { position: absolute; left: 0; right: 0; top: 30px; opacity: 0; }
+  .loop .greet { position: absolute; left: 0; right: 0; top: 30px; }
+  /* the small line changes behind a block; --in and --out are where the block starts and ends */
+  .loop .greet span { position: relative; display: inline-block; padding: 0 .3em; color: transparent; }
+  .loop .greet span[data-on] { color: inherit; }
+  .loop .greet span::after { content: ''; position: absolute; inset: 0; background: var(--violet); clip-path: inset(0 calc(100% - var(--out, 0%)) 0 var(--in, 0%)); }
   /* the loop takes over from the text (which stays for screen readers) */
   .hello[data-live] > :is(.greet, .name) { opacity: 0; }
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) { .hello > :is(.greet, .name) { opacity: 0; } }
@@ -183,16 +187,15 @@ const right = [
   /* intro: the robot comes up first; the line under the lettering follows once it has settled */
   :global(html.intro-pending) .intro { transform: translateY(40px); }
 
-  .intro { position: relative; z-index: 4; margin-top: 18px; transition: opacity 1s var(--ease) .35s, transform 1s var(--ease) .35s, visibility 0s; }
+  .intro { position: relative; z-index: 4; margin-top: 22px; transition: opacity 1s var(--ease) .35s, transform 1s var(--ease) .35s, visibility 0s; }
   .role { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: .5em; margin: 0; font: 500 clamp(18px, 1.8vw, 26px)/1.2 var(--font-display); }
   .role i { font-style: normal; color: var(--accent-text); }
   .offer { margin: 14px auto 0; font-size: 17px; line-height: 1.7; color: var(--muted); }
-  /* what gets delivered: a block closes over the word and opens on the next one */
+  /* what gets delivered: the word rolls up and the next one follows */
   .slot { position: relative; display: inline-block; vertical-align: bottom; overflow: hidden; white-space: nowrap; transition: width .5s var(--ease-in-out); }
-  .slot b { display: inline-block; padding: 0 .12em; font-weight: 500; color: var(--accent-text); }
-  .slot::after { content: ''; position: absolute; inset: .18em 0; background: var(--violet); transform: scaleX(0); transform-origin: 0 50%; }
-  .slot[data-cut='in']::after { transform: scaleX(1); transition: transform .32s var(--ease-in-out); }
-  .slot[data-cut='out']::after { transform: scaleX(0); transform-origin: 100% 50%; transition: transform .42s var(--ease-in-out); }
+  .slot b { display: inline-block; padding: 0 .12em; font-weight: 500; color: var(--accent-text); transition: transform .42s var(--ease-in-out); }
+  .slot[data-roll='out'] b { transform: translateY(-105%); }
+  .slot[data-roll='in'] b { transform: translateY(105%); transition: none; }
   .still { display: none; }
   @media (scripting: none) { .live { display: none; } .still { display: inline; } }
   @media (prefers-reduced-motion: reduce) {
@@ -221,13 +224,13 @@ const right = [
     .tree-r { transform: perspective(700px) rotateY(12deg); }
     .tree a { font-size: 13px; gap: 8px; padding: 0 10px 0 14px; }
     .tree a i { width: 20px; height: 20px; font-size: 11px; }
-    .name { font-size: 9.6vw; }
+    .name { font-size: 9.2vw; }
   }
   @media (max-width: 599px) {
     /* the name takes two lines, so it stays big */
     .greet { font-size: min(16px, 4.4vw); }
-    .name { width: min-content; margin: 0 auto; font-size: 18vw; line-height: .93; }
-    .intro { margin-top: 10px; }
+    .name { width: min-content; margin: 0 auto; font-size: min(16.4vw, 96px); line-height: 1; }
+    .intro { margin-top: 14px; }
     .live .slot { display: block; width: fit-content !important; margin: 0 auto; transition: none; }
   }
 </style>
@@ -272,16 +275,15 @@ const right = [
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
     const offer = async (text: string) => {
       slot.style.width = `${slot.offsetWidth}px`;
-      slot.dataset.cut = 'in';
-      await wait(330);
+      slot.dataset.roll = 'out';
+      await wait(420);
       said.textContent = text;
-      slot.style.width = `${said.offsetWidth}px`;
-      slot.dataset.cut = 'out';
-      await wait(520);
-      delete slot.dataset.cut;
+      slot.dataset.roll = 'in';
+      slot.style.width = `${said.offsetWidth}px`;   // reading the width also puts the new word in place below
+      delete slot.dataset.roll;
     };
     // the dots are read off the font, so it has to be there first
-    document.fonts.load("400 100px 'Geist Pixel Circle'").then(() => {
+    document.fonts.load("800 100px 'Doto'").then(() => {
       const lettering = initLettering(loop, {
         words: JSON.parse(loop.dataset.words!),
         logo: JSON.parse(loop.dataset.logo!),
