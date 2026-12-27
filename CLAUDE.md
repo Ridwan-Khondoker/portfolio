@@ -1,6 +1,6 @@
 # Ridwan Khondoker — Portfolio
 
-The personal site of Ridwan Khondoker (Khondoker Ridwan Mahin), CTO of Happy To Deliver, and lead developer and project manager at Tribe Marketing. It is live at ridwankhondoker.dev. Goals, in order: show the work, wow with motion, bring in leads, tell the story.
+The personal site of Ridwan Khondoker, CTO of Happy To Deliver, and lead developer and project manager at Tribe Marketing. It is live at ridwankhondoker.dev. Goals, in order: show the work, wow with motion, bring in leads, tell the story.
 
 ## Stack
 - Astro 5 (static output), TypeScript strict
@@ -60,6 +60,7 @@ npm run og           # re-render the link-preview card (public/og.jpg) after bra
 - Always write the company name as "Happy To Deliver" (capital T in To).
 - Only state facts Ridwan has given. Don't invent results, dates or client details. Unknown URLs show "Link coming soon".
 - Stats (`stats` in `src/data/site.ts`): 7 years in project management & marketing, 5 years in development, 50+ projects (Ridwan's own figure; the library holds fewer). The fourth is a slot for one big number, `stats.big`, which must come from Ridwan; until then it shows 24/7. The digits roll like a counter each time the row comes into view (`Stats.astro`). The About intro and About page give one figure instead, "7 years of experience across software and project management": Ridwan finds the split confusing there, so don't split it in running text.
+- His name is always "Ridwan Khondoker". Never put his legal name anywhere: not on the site, in image descriptions, in link previews or in this repo.
 - Titles: CTO of Happy To Deliver; lead developer and project manager at Tribe Marketing. In the profile facts the two titles sit on separate lines, written with "at" ("CTO at Happy To Deliver"), never a comma. The Happy To Deliver case study's role is just "CTO". "Software engineer" and "project manager" stay as his own two roles (hero, link preview). Don't lead a heading with the CTO title: it reads as if he only works for Happy To Deliver.
 
 ## How to work

@@ -15,7 +15,6 @@ export const site = {
 
 // Profile facts shown on the home page (About section) and the About page.
 export const profile = {
-  fullName: 'Khondoker Ridwan Mahin',
   facts: [
     ['Roles', 'Software engineer · Project manager'],
     // one line per company (a list renders stacked)

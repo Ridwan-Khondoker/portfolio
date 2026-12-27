@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
-import { profile, stats } from '../data/site';
+import { site, profile, stats } from '../data/site';
 
 // Drop a photo at src/assets/portrait/portrait.(jpg|png|webp) and it replaces the placeholder.
 const found = Object.values(import.meta.glob<{ default: ImageMetadata }>('/src/assets/portrait/portrait.{jpg,jpeg,png,webp,avif}', { eager: true }))[0];
@@ -11,7 +11,7 @@ const portrait = found?.default;
   <div class="wrap grid">
     <figure class="portrait">
       {portrait ? (
-        <Image src={portrait} alt={`Portrait of ${profile.fullName}`} widths={[400, 700, 1000]} sizes="(max-width: 860px) 90vw, 36vw" />
+        <Image src={portrait} alt={`Portrait of ${site.name}`} widths={[400, 700, 1000]} sizes="(max-width: 860px) 90vw, 36vw" />
       ) : (
         <div class="ph" role="img" aria-label="Portrait coming soon">
           <span class="ph-mark">RK</span>

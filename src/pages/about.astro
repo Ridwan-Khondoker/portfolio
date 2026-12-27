@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Globe from '../components/Globe.astro';
 import CTA from '../components/CTA.astro';
-import { profile, stats } from '../data/site';
+import { site, profile, stats } from '../data/site';
 ---
 <Base title="About — Ridwan Khondoker" description="Ridwan Khondoker: CTO of Happy To Deliver, and lead developer and project manager at Tribe Marketing.">
   <section class="section head" data-section-theme="dark" aria-labelledby="about-title">
@@ -22,7 +22,7 @@ import { profile, stats } from '../data/site';
       </div>
       <aside class="plate" aria-label="Profile">
         <p class="label">Profile</p>
-        <h2>{profile.fullName}</h2>
+        <h2>{site.name}</h2>
         <dl>
           {profile.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{Array.isArray(v) ? v.map((line) => <span>{line}</span>) : v}</dd></div>)}
         </dl>
