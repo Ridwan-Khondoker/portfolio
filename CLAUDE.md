@@ -6,7 +6,7 @@ The personal site of Ridwan Khondoker, CTO of Happy To Deliver, and lead develop
 - Astro 5 (static output), TypeScript strict
 - GSAP + ScrollTrigger for scroll-driven motion, Lenis for smooth scrolling (`src/scripts/motion/core.ts`)
 - Spline `<spline-viewer>` (pinned 2.0.57) for the hero robot, which is the only 3D on the site. No Three.js.
-- Fonts self-hosted via @fontsource: Chakra Petch (display), Inter (body), JetBrains Mono (HUD labels), Doto (the name)
+- Fonts self-hosted via @fontsource: Chakra Petch (display), Inter (body), JetBrains Mono (HUD labels). The dot lettering (`RK Dots`, `--font-name`) is our own: Chakra Petch redrawn in round dots by `scripts/dot-font.py` into `src/assets/fonts/`
 - Deploy: Railway (Railpack) from `main` using `railway.json` (`npm run build`, then `npm start` → `serve dist`)
 
 Do not add another framework, CSS library or animation library without asking.
@@ -41,7 +41,9 @@ npm run og           # re-render the link-preview card (public/og.jpg) after bra
 - `src/assets/portrait/portrait.*` (About section) and `src/assets/portrait/face.*` (split BUILD/PROJECTS section): drop the photo in and it replaces the placeholder.
 - `src/assets/portrait/face-build.*` and `face-projects.*`: transparent half-busts (robot left, Ridwan right) that meet at the BUILD/PROJECTS seam. When both exist they take over from `face.*`; they share one height, so keep the eye lines level in the source files.
 - `src/assets/portrait/feature.*` (16:9, ~2560×1440) and optional `feature-mobile.*` (9:16): the full-screen photo band after BUILD/PROJECTS, which slides up over that section. The open menu uses the same photo as its dimmed backdrop unless `src/assets/portrait/menu.*` exists (Ridwan plans to supply one).
-- `src/components/Logo.astro`: the RK monogram as an inline SVG (takes `currentColor`). `public/favicon.svg` is the violet mark on a black tile; `favicon-32.png` and `apple-touch-icon.png` are rendered from it.
+- The lettering under the hero robot (`src/scripts/lettering.ts`, one canvas) loops: "Welcome to / RK Studio" written in blocks and cut in strips, "Hello, I'm / Ridwan Khondoker" cut in columns, then the monogram drawn in dots, set solid and broken into tiles. The same words are real text underneath, for screen readers and reduced motion. The line below it changes once per round (`offers` in `HeroRobot.astro`): keep it to what the library's types already say. The six buttons around the robot light up one after the other so people see they can be clicked.
+- The robot dissolves into the page along one full-width soft edge (`.hello::before`) that is there from the first frame: nothing of it may show below that line, during the zoom included.
+- `src/components/Logo.astro`: the RK monogram as an inline SVG (takes `currentColor`); its paths are in `src/data/logo.ts`. `public/favicon.svg` is the violet mark on a black tile; `favicon-32.png` and `apple-touch-icon.png` are rendered from it.
 - `public/assets/nexbot.splinecode`: the robot scene. The preloader downloads it once and hands the viewer a blob URL.
 - `src/assets/robot/poster.webp`: a still of the settled robot, captured from the live scene at a 1440×900 viewport (full stage height, sides cropped, transparent). It stands in when the 3D scene is off (reduced motion, data-saver, no WebGL), late or failing; `html[data-robot]` holds that state. Re-capture it if the scene changes.
 - `public/serve.json`: caching rules for `serve`. Browsers check for a newer copy of every page before showing it, so an update reaches everyone at once; the files in `_astro/` have versioned names and are kept.
@@ -61,7 +63,7 @@ npm run og           # re-render the link-preview card (public/og.jpg) after bra
 - Always write the company name as "Happy To Deliver" (capital T in To).
 - Only state facts Ridwan has given. Don't invent results, dates or client details. Unknown URLs show "Link coming soon".
 - Stats (`stats` in `src/data/site.ts`): 7 years in project management & marketing, 5 years in development, 50+ projects (Ridwan's own figure; the library holds fewer). The fourth is a slot for one big number, `stats.big`, which must come from Ridwan; until then it shows 24/7. The digits roll like a counter each time the row comes into view (`Stats.astro`). The About intro and About page give one figure instead, "7 years of experience across software and project management": Ridwan finds the split confusing there, so don't split it in running text.
-- His name is always "Ridwan Khondoker". Never put his legal name anywhere: not on the site, in image descriptions, in link previews or in this repo.
+- His studio is "RK Studio" (`site.studio`). His name is always "Ridwan Khondoker". Never put his legal name anywhere: not on the site, in image descriptions, in link previews or in this repo.
 - Titles: CTO of Happy To Deliver; lead developer and project manager at Tribe Marketing. In the profile facts the two titles sit on separate lines, written with "at" ("CTO at Happy To Deliver"), never a comma. The Happy To Deliver case study's role is just "CTO". "Software engineer" and "project manager" stay as his own two roles (hero, link preview). Don't lead a heading with the CTO title: it reads as if he only works for Happy To Deliver.
 
 ## How to work

@@ -2,6 +2,7 @@ import { countryCount } from './team';
 
 export const site = {
   name: 'Ridwan Khondoker',
+  studio: 'RK Studio',
   role: 'Software engineer & project manager',
   email: 'founder@ridwankhondoker.dev',
   base: 'Dhaka, Bangladesh',

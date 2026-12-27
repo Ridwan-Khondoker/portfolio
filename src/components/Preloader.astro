@@ -21,7 +21,7 @@
   }
   :global(html:not(.intro-pending)) .preloader { display: none; }
   .boot { width: min(560px, 100%); }
-  .big { margin: 0 0 22px; font: 800 clamp(44px, 8vw, 96px)/1 var(--font-name); letter-spacing: .02em; }
+  .big { margin: 0 0 22px; font: 700 clamp(44px, 8vw, 96px)/1 var(--font-name); }
   .big .who { color: #8a00e6; }
   .bar { height: 2px; background: #d6cce4; margin-bottom: 18px; }
   .bar i { display: block; height: 100%; width: 0; background: var(--violet); }
@@ -53,7 +53,8 @@
   };
   const progress = (p: number) => { bar.style.width = `${Math.round(p * 100)}%`; };
 
-  // Once the wipe starts, the robot zooms out on its own; the text and nav follow after it settles.
+  // Once the wipe starts, the robot zooms out on its own. The lettering under it starts as the wipe
+  // ends, so that part of the screen isn't left empty; the rest follows after the robot settles.
   const revealUI = () => root.classList.remove('intro-pending');
   let exited = false;
   // `still`: the robot isn't coming, so there is no zoom-out to wait for before the UI appears
@@ -66,7 +67,8 @@
       .set(scan, { opacity: 1 })
       .to(scan, { top: '100%', duration: d, ease: 'power2.inOut' }, 0)
       .to(el, { clipPath: 'inset(100% 0 0 0)', duration: d, ease: 'power2.inOut' }, 0);
-    setTimeout(revealUI, still ? 250 : 2000);
+    setTimeout(() => dispatchEvent(new Event('hero:letters')), still ? 250 : 1000);
+    setTimeout(revealUI, still ? 250 : 1900);
   }
 
   // Downloads the scene, reporting real progress; returns a blob URL so the viewer doesn't fetch it again.

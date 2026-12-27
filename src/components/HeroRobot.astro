@@ -1,7 +1,11 @@
 ---
 import { Image } from 'astro:assets';
 import { site } from '../data/site';
+import { logoPaths } from '../data/logo';
 import poster from '../assets/robot/poster.webp';
+
+// What the line under the lettering runs through; the words come from the library's types and the motto.
+const offers = ['websites', 'online stores', 'dashboards & apps', 'social & ad campaigns'];
 
 const left = [
   { href: '/technologies', label: 'Technologies' },
@@ -19,7 +23,7 @@ const right = [
   <canvas class="field hero-ui" aria-hidden="true" data-field></canvas>
   <div class="stage">
     <nav class="tree tree-l hero-ui" aria-label="About me">
-      {left.map((l) => <a href={l.href}><span>{l.label}</span><i aria-hidden="true">{l.href.startsWith('#') ? '↓' : '↗'}</i></a>)}
+      {left.map((l, i) => <a href={l.href} style={`--turn: ${[0, 5, 4][i]}`}><span>{l.label}</span><i aria-hidden="true"><b>{l.href.startsWith('#') ? '↓' : '↗'}</b></i></a>)}
     </nav>
     <!-- url is set by the preloader (from a blob it already downloaded), so the scene is fetched once -->
     <spline-viewer
@@ -31,19 +35,26 @@ const right = [
     <!-- still of the settled robot: stands in when the 3D scene is off, slow or can't load -->
     <Image class="poster" src={poster} alt="" widths={[480, 800, 1200, poster.width]} sizes="(max-width: 860px) 130vw, 62vw" loading="eager" />
     <nav class="tree tree-r hero-ui" aria-label="My work">
-      {right.map((l) => <a href={l.href}><span>{l.label}</span><i aria-hidden="true">{l.href.startsWith('#') ? '↓' : '↗'}</i></a>)}
+      {right.map((l, i) => <a href={l.href} style={`--turn: ${i + 1}`}><span>{l.label}</span><i aria-hidden="true"><b>{l.href.startsWith('#') ? '↓' : '↗'}</b></i></a>)}
     </nav>
   </div>
 
-  <div class="hello">
-    <p class="greet hero-ui">Hello, I'm</p>
-    <h1 id="hero-name" class="name hero-ui">{site.name}</h1>
+  <!-- The words are real text: the canvas draws the same ones as a loop on top (scripts/lettering.ts).
+       Without the script or with reduced motion they simply stay. -->
+  <div class="hello" data-hello>
+    <p class="greet hero-ui" data-greet>Welcome to {site.studio}. Hello, I'm</p>
+    <h1 id="hero-name" class="name hero-ui" data-title>{site.name}</h1>
+    <canvas class="lettering" aria-hidden="true" data-lettering data-studio={site.studio} data-name={site.name} data-logo={JSON.stringify(logoPaths)}></canvas>
   </div>
   <div class="intro hero-ui">
     <p class="role">
       <span>Software engineer</span><i aria-hidden="true">/</i><span>Project manager</span>
     </p>
-    <p class="lede">From a delivery network in New Jersey to brand launches and campaigns.</p>
+    <p class="offer">
+      <span class="visually-hidden">I design, develop and deliver {offers.slice(0, -1).join(', ')} and {offers.at(-1)}.</span>
+      <span class="live" aria-hidden="true">I design, develop and deliver <span class="slot" data-offers={JSON.stringify(offers)}><b>{offers[0]}</b></span></span>
+      <span class="still" aria-hidden="true">I design, develop and deliver {offers.slice(0, -1).join(', ')} and {offers.at(-1)}.</span>
+    </p>
   </div>
 
   <div class="marquee hero-ui" aria-hidden="true">
@@ -103,8 +114,27 @@ const right = [
     transition: color .25s, background-color .25s, border-color .25s, box-shadow .25s, transform .25s var(--ease);
   }
   .tree a i {
-    font-style: normal; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
-    background: var(--fg); color: var(--bg); font-size: 13px; transition: background-color .25s, color .25s, transform .3s var(--ease);
+    position: relative; overflow: hidden; font-style: normal; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--fg); color: var(--bg); font-size: 13px; transition: background-color .25s, color .25s;
+  }
+  .tree a i b { position: relative; font-weight: inherit; }
+  /* They call for a click: one after the other, round the robot, each lights up, sends out a ring
+     and its arrow sets off. Between turns a faint glow stays on. */
+  .tree a { --cycle: 5.4s; --at: calc(var(--turn) * .42s + .6s); position: relative; border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .tree a::before, .tree a::after { content: ''; position: absolute; border-radius: inherit; pointer-events: none; }
+  .tree a::before { inset: -1px; opacity: .3; box-shadow: 0 0 0 1px var(--violet), 0 0 26px 3px rgba(176, 38, 255, .6); animation: call var(--cycle) var(--at) infinite; }
+  .tree a::after { inset: -1px; opacity: 0; border: 1.5px solid var(--violet); animation: ring var(--cycle) var(--at) infinite; }
+  .tree a i::before { content: ''; position: absolute; inset: 0; background: var(--accent); opacity: 0; animation: disc var(--cycle) var(--at) infinite; }
+  .tree a i b { --dx: 130%; --dy: -130%; animation: set-off var(--cycle) var(--at) infinite; }
+  .tree a[href^='#'] i b { --dx: 0%; --dy: 130%; }
+  @keyframes call { 0%, 34%, 100% { opacity: .3; } 6%, 14% { opacity: 1; } }
+  @keyframes ring { 0%, 3% { opacity: 0; transform: none; } 5% { opacity: .9; } 24%, 100% { opacity: 0; transform: scale(1.18, 1.6); } }
+  @keyframes disc { 0%, 32%, 100% { opacity: 0; } 5%, 20% { opacity: 1; } }
+  @keyframes set-off {
+    0%, 5% { transform: none; animation-timing-function: cubic-bezier(.6, 0, .8, .4); }
+    9% { transform: translate(var(--dx), var(--dy)); animation-timing-function: step-end; }
+    9.1% { transform: translate(calc(-1 * var(--dx)), calc(-1 * var(--dy))); animation-timing-function: var(--ease); }
+    16%, 100% { transform: none; }
   }
   .tree a:nth-child(2) { --k: .93; }
   .tree-l { align-items: flex-end; }
@@ -115,32 +145,49 @@ const right = [
     color: #fff; background: var(--accent); border-color: var(--accent); outline: none;
     box-shadow: 0 0 0 4px rgba(176, 38, 255, .18), 0 12px 30px -10px rgba(176, 38, 255, .7);
   }
-  .tree a:hover i, .tree a:focus-visible i { background: #fff; color: var(--accent); transform: rotate(-45deg); }
-  .tree a[href^='#']:hover i, .tree a[href^='#']:focus-visible i { transform: translateY(2px); }
+  .tree a:hover i, .tree a:focus-visible i { background: #fff; color: var(--accent); }
+  .tree a:is(:hover, :focus-visible)::before { animation: none; opacity: 1; }
+  .tree a:is(:hover, :focus-visible)::after, .tree a:is(:hover, :focus-visible) i::before { animation: none; }
+  .tree a:is(:hover, :focus-visible) i b { animation: hop .5s var(--ease); }
+  @keyframes hop { 40% { transform: translate(var(--dx), var(--dy)); } 40.1% { transform: translate(calc(-1 * var(--dx)), calc(-1 * var(--dy))); } }
   .tree-l a:hover, .tree-l a:focus-visible { transform: translateX(-4px); }
   .tree-r a:hover, .tree-r a:focus-visible { transform: translateX(4px); }
 
-  /* the scene's camera crops the robot's legs: the name overlaps them and a soft black shadow hides the edge */
+  /* Everything of the robot below this line dissolves into the page: one soft edge from side to side,
+     there from the first frame, so the robot never shows under the lettering while it zooms out. */
   .hello { position: relative; margin-top: calc(var(--stage) * -.33); padding: 30px 0 8px; }
   .hello::before {
-    content: ''; position: absolute; left: 50%; top: 0; bottom: -300px; width: min(1500px, 100vw); transform: translateX(-50%);
-    background: var(--bg); border-radius: 50%; filter: blur(30px); z-index: 2; pointer-events: none;
-    transition: opacity 1s var(--ease), transform 1s var(--ease);
+    content: ''; position: absolute; left: 50%; top: -18px; height: calc(var(--stage) * .33 + 220px); width: calc(100vw + 240px); transform: translateX(-50%);
+    background: var(--bg); filter: blur(22px); z-index: 2; pointer-events: none;
   }
-  .greet { margin: 0 0 10px; font: 600 18px/1 var(--font-mono); color: var(--accent-text); }
-  .name { font: 800 clamp(30px, 6.2vw, 96px)/1 var(--font-name); letter-spacing: .02em; color: var(--fg); }
-  .greet, .name { position: relative; z-index: 4; transition: opacity 1s var(--ease), transform 1s var(--ease), visibility 0s; }
-  .greet { transition-delay: .1s; }
-  .name { transition-delay: .2s; }
-  /* intro: the whole robot shows first; then the shadow and the name slide up from below together */
-  :global(html.intro-pending) .hello::before { opacity: 0; transform: translate(-50%, 90px); }
-  :global(html.intro-pending) .greet, :global(html.intro-pending) .name { transform: translateY(70px); }
+  .greet { margin: 0 0 12px; font: 600 18px/1 var(--font-mono); color: var(--accent-text); white-space: nowrap; }
+  .name { font: 700 clamp(40px, 7.3vw, 128px)/.86 var(--font-name); letter-spacing: 0; color: var(--fg); }
+  .greet, .name { position: relative; z-index: 4; }
+  .lettering { position: absolute; z-index: 4; left: 50%; top: 0; width: 100vw; height: 100%; transform: translateX(-50%); pointer-events: none; }
+  /* the canvas takes over from the text (which stays for screen readers) */
+  .hello[data-live] :is(.greet, .name) { opacity: 0; }
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) { .hello :is(.greet, .name) { opacity: 0; } }
+  /* intro: the robot comes up first; the line under the lettering follows once it has settled */
   :global(html.intro-pending) .intro { transform: translateY(40px); }
 
   .intro { position: relative; z-index: 4; margin-top: 18px; transition: opacity 1s var(--ease) .35s, transform 1s var(--ease) .35s, visibility 0s; }
   .role { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: .5em; margin: 0; font: 500 clamp(18px, 1.8vw, 26px)/1.2 var(--font-display); }
   .role i { font-style: normal; color: var(--accent-text); }
-  .intro .lede { margin: 14px auto 0; font-size: 16px; }
+  .offer { margin: 14px auto 0; font-size: 17px; line-height: 1.7; color: var(--muted); }
+  /* what gets delivered: a block closes over the word and opens on the next one */
+  .slot { position: relative; display: inline-block; vertical-align: bottom; overflow: hidden; white-space: nowrap; transition: width .5s var(--ease-in-out); }
+  .slot b { display: inline-block; padding: 0 .12em; font-weight: 500; color: var(--accent-text); }
+  .slot::after { content: ''; position: absolute; inset: .18em 0; background: var(--violet); transform: scaleX(0); transform-origin: 0 50%; }
+  .slot[data-cut='in']::after { transform: scaleX(1); transition: transform .32s var(--ease-in-out); }
+  .slot[data-cut='out']::after { transform: scaleX(0); transform-origin: 100% 50%; transition: transform .42s var(--ease-in-out); }
+  .still { display: none; }
+  @media (scripting: none) { .live { display: none; } .still { display: inline; } }
+  @media (prefers-reduced-motion: reduce) {
+    .live { display: none; }
+    .still { display: inline; }
+    .tree a::before { animation: none; opacity: .6; }
+    .tree a::after, .tree a i::before, .tree a i b { animation: none !important; }
+  }
 
   /* scroll-linked (not looping) marquee */
   .marquee { position: relative; z-index: 4; margin: clamp(48px, 9vh, 96px) calc(-1 * var(--gutter)) 0; overflow: hidden; }
@@ -154,19 +201,27 @@ const right = [
 
   @media (max-width: 860px) {
     .hero { --stage: calc(100vh - 170px - var(--header-h)); --stage: calc(100svh - 170px - var(--header-h)); padding-top: var(--header-h); }
-    /* no room beside the robot: the menu sits above it */
-    .stage { margin-top: 170px; }
-    .tree { top: -170px; width: calc(50% - 8px); --fan: 34px; --row: 38px; --gap: 12px; --out: 0px; }
+    /* no room beside the robot: the menu sits above it, partly over the empty top of its canvas */
+    .stage { margin-top: 116px; }
+    .tree { top: -116px; width: calc(50% - 8px); --fan: 34px; --row: 38px; --gap: 12px; --out: 0px; }
     .tree-l { transform: perspective(700px) rotateY(-12deg); }
     .tree-r { transform: perspective(700px) rotateY(12deg); }
     .tree a { font-size: 13px; gap: 8px; padding: 0 10px 0 14px; }
     .tree a i { width: 20px; height: 20px; font-size: 11px; }
+    .name { font-size: 10vw; }
+  }
+  @media (max-width: 599px) {
+    /* the name takes two lines, so its dots stay big enough to read as dots */
+    .greet { font-size: min(16px, 4.4vw); }
+    .name { font-size: clamp(48px, 16.6vw, 92px); line-height: .92; }
+    .live .slot { display: block; width: fit-content !important; margin: 0 auto; transition: none; }
   }
 </style>
 
 <script>
   import { gsap, reduceMotion } from '../scripts/motion/core';
   import { initField } from '../scripts/field';
+  import { initLettering } from '../scripts/lettering';
 
   const field = document.querySelector<HTMLCanvasElement>('[data-field]');
   const bars = document.querySelector<HTMLCanvasElement>('[data-bars]');
@@ -190,6 +245,44 @@ const right = [
   });
   // the viewer is a large download: only fetched when the 3D scene will actually run
   if (document.documentElement.dataset.robot !== 'off') import('@splinetool/viewer');
+
+  // RK Studio → the name → the monogram, on a loop. It starts when the preloader says so, or at once.
+  const root = document.documentElement;
+  const hello = document.querySelector<HTMLElement>('[data-hello]');
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-lettering]');
+  const slot = document.querySelector<HTMLElement>('[data-offers]');
+  if (hello && canvas && slot && !reduceMotion) {
+    hello.setAttribute('data-live', '');
+    const offers = JSON.parse(slot.dataset.offers!) as string[];
+    const said = slot.querySelector('b')!;
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const offer = async (text: string) => {
+      slot.style.width = `${slot.offsetWidth}px`;
+      slot.dataset.cut = 'in';
+      await wait(330);
+      said.textContent = text;
+      slot.style.width = `${said.offsetWidth}px`;
+      slot.dataset.cut = 'out';
+      await wait(520);
+      delete slot.dataset.cut;
+    };
+    // both fonts have to be there before the words are turned into dots
+    Promise.all([document.fonts.load("700 100px 'RK Dots'", 'RK'), document.fonts.load("400 18px 'JetBrains Mono'", 'Hello')])
+      .catch(() => {})
+      .then(() => {
+        const lettering = initLettering(hello, canvas, {
+          studio: canvas.dataset.studio!, name: canvas.dataset.name!, logo: JSON.parse(canvas.dataset.logo!),
+          onScene: (n) => { void offer(offers[(n + 1) % offers.length]); },
+        });
+        if (!lettering) { hello.removeAttribute('data-live'); return; }
+        const begin = () => lettering.start();
+        if (root.classList.contains('intro-pending')) {
+          addEventListener('hero:letters', begin, { once: true });
+          // whatever ends the intro also starts the loop
+          new MutationObserver((_m, o) => { if (!root.classList.contains('intro-pending')) { o.disconnect(); begin(); } }).observe(root, { attributes: true, attributeFilter: ['class'] });
+        } else begin();
+      });
+  }
 
   // Marquee drifts with scroll position rather than looping on its own.
   const row = document.querySelector<HTMLElement>('[data-marquee]');
