@@ -17,7 +17,7 @@ const countries = new Intl.ListFormat('en', { style: 'long', type: 'conjunction'
         {offices.map((o) => (
           <li class:list={{ hq: o.hq }} data-country={o.country} data-lon={middle(o.cities.map((c) => c.lon))} tabindex="0">
             <i class="pin" aria-hidden="true"></i>
-            <div><span class="city">{o.country}</span><span class="desc">{o.desc}</span><span class="cities">{o.cities.map((c) => c.name).join(' · ')}</span></div>
+            <div><span class="city">{o.country}</span><span class="desc">{o.desc}</span><span class="cities">{o.cities.map((c) => c.name).join('\u00a0· ')}</span></div>
           </li>
         ))}
       </ul>
