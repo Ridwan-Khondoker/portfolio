@@ -45,8 +45,8 @@ const right = [
     <p class="greet hero-ui">Welcome to {site.studio}. Hello, I'm</p>
     <h1 id="hero-name" class="name hero-ui">{site.name}</h1>
     <div class="loop" aria-hidden="true" data-loop data-words={JSON.stringify([site.studio, site.name])} data-logo={JSON.stringify(logoPaths)}>
-      <p class="greet"><span data-greeting>Welcome to</span></p>
-      <p class="greet"><span data-greeting>Hello, I'm</span></p>
+      <p class="greet"><span data-greeting><b>Welcome to</b></span></p>
+      <p class="greet"><span data-greeting><b>Hello, I'm</b></span></p>
       <canvas></canvas>
     </div>
   </div>
@@ -171,10 +171,12 @@ const right = [
   .loop { position: absolute; z-index: 4; left: 50%; top: 0; width: 100vw; height: 100%; transform: translateX(-50%); pointer-events: none; }
   .loop canvas { position: absolute; left: 0; top: -60px; width: 100%; height: calc(100% + 120px); }
   .loop .greet { position: absolute; left: 0; right: 0; top: 30px; }
-  /* the small line changes behind a block; --in and --out are where the block starts and ends */
-  .loop .greet span { position: relative; display: inline-block; padding: 0 .3em; color: transparent; }
-  .loop .greet span[data-on] { color: inherit; }
-  .loop .greet span::after { content: ''; position: absolute; inset: 0; background: var(--violet); clip-path: inset(0 calc(100% - var(--out, 0%)) 0 var(--in, 0%)); }
+  /* the small line is typed: --typed is how much of it is there (its letters are all equally wide),
+     and the text cursor stands right after the last one */
+  .loop .greet span { position: relative; display: inline-block; }
+  .loop .greet b { display: block; font-weight: inherit; clip-path: inset(-.2em calc(100% - var(--typed, 0%)) -.2em 0); }
+  .loop .greet span::after { content: ''; position: absolute; top: -.06em; bottom: -.06em; left: calc(var(--typed, 0%) + .06em); width: .15em; background: var(--violet); visibility: hidden; }
+  .loop .greet span[data-caret]::after { visibility: visible; }
   /* the loop takes over from the text (which stays for screen readers) */
   .hello[data-live] > :is(.greet, .name) { opacity: 0; }
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) { .hello > :is(.greet, .name) { opacity: 0; } }
@@ -184,7 +186,7 @@ const right = [
 
   .intro { position: relative; z-index: 4; margin-top: 22px; transition: opacity 1s var(--ease) .35s, transform 1s var(--ease) .35s, visibility 0s; }
   /* the dot grid runs behind the text; a page-coloured edge keeps a dot from touching a letter */
-  .role, .offer { text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 4px var(--bg), 0 0 5px var(--bg); }
+  .greet, .role, .offer { text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 4px var(--bg), 0 0 5px var(--bg); }
   .role { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: .5em; margin: 0; font: 500 clamp(18px, 1.8vw, 26px)/1.2 var(--font-display); }
   .role i { font-style: normal; color: var(--accent-text); }
   .offer { margin: 14px auto 0; font-size: 17px; line-height: 1.7; color: var(--muted); }

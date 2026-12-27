@@ -1,7 +1,7 @@
 // The lettering under the hero robot, on a loop: RK Studio, the name, then the monogram, all in the
 // same spot. One set of dots makes all three: they hold still, whirl around together, and settle as
-// the next one. The small line above changes behind a block. Everything follows one clock, which
-// stops while the hero is out of view.
+// the next one. The small line above is typed out behind a text cursor and
+// backspaced away. Everything follows one clock, which stops while the hero is out of view.
 
 const INK = [11, 7, 18], VIOLET = [176, 38, 255];
 const SHADES = Array.from({ length: 8 }, (_, i) => `rgb(${INK.map((c, k) => Math.round(c + (VIOLET[k] - c) * (i / 7))).join()})`);
@@ -16,7 +16,9 @@ const SWIRL = 3.1;            // from one word to the next: two swirls (s)
 const SPIN = 1.5 * Math.PI;    // how far the galaxy between two words turns
 const ARMS = 3;
 const BEAT = 2.1;             // how often the line at the bottom changes (s)
-const BLOCK = 0.8;            // the block passing over the small line (s)
+const TYPE = SWIRL - 0.7;     // when the small line starts typing, as its word comes together (s)
+const ERASE = 0.034;          // backspacing one of its letters (s)
+const CARET = 0.53;           // the text cursor: this long on, this long off (s)
 const HOLD = [2.2, 2.8, 2.4];   // RK Studio, the name, the monogram
 const LOGO = { x: -1, w: 1000, h: 641 };   // the monogram's viewBox
 
@@ -87,7 +89,11 @@ export function initLettering(host: HTMLElement, opts: LetteringOptions) {
   const canvas = host.querySelector('canvas')!;
   const ctx = canvas.getContext('2d');
   const name = host.parentElement!.querySelector<HTMLElement>('h1')!;
-  const greetings = [...host.querySelectorAll<HTMLElement>('[data-greeting]')];
+  // the small lines, with the moment each letter is typed: a little uneven, like someone at a keyboard
+  const greetings = [...host.querySelectorAll<HTMLElement>('[data-greeting]')].map((el) => {
+    let at = 0;
+    return { el, was: '', keys: [...el.textContent!.trim()].map((letter, k) => (at += 0.07 + 0.06 * ((k * 0.618034) % 1) + (letter === ' ' ? 0.06 : 0))) };
+  });
   if (!ctx) return null;
 
   const total = HOLD.reduce((a, b) => a + b + SWIRL, 0);
@@ -177,12 +183,22 @@ export function initLettering(host: HTMLElement, opts: LetteringOptions) {
     // a word that stands still is drawn once
     if (p < 1 || drawn !== scene) { draw(scene ? scenes[(n + HOLD.length - 1) % HOLD.length] : null, scenes[n], p); drawn = p < 1 ? -1 : scene; }
     greetings.forEach((g, i) => {
-      // the block closes from the left, the words change under it, and it leaves to the right
-      const enter = i === n, leave = !!scene && i === (n + HOLD.length - 1) % HOLD.length;
-      const u = enter ? (t - SWIRL + 0.45) / BLOCK : leave ? t / BLOCK : -1;
-      g.toggleAttribute('data-on', enter ? u >= 0.5 : leave && u < 0.5);
-      g.style.setProperty('--out', `${100 * smooth(clamp(u * 2))}%`);
-      g.style.setProperty('--in', `${100 * smooth(clamp(u * 2 - 1))}%`);
+      const all = g.keys.length;
+      let typed = 0, caret = false;
+      if (i === n) {
+        // the cursor shows up, the letters follow, and then it blinks at the end of the line
+        const s = t - TYPE, idle = s - g.keys[all - 1] - 0.4;
+        typed = g.keys.filter((at) => at <= s).length;
+        caret = s > -CARET && (idle < 0 || idle % (CARET * 2) >= CARET);
+      } else if (scene && i === (n + HOLD.length - 1) % HOLD.length) {
+        typed = Math.max(0, all - Math.ceil(t / ERASE));
+        caret = t < all * ERASE + CARET;
+      }
+      const now = `${typed}${caret}`;
+      if (now === g.was) return;
+      g.was = now;
+      g.el.style.setProperty('--typed', `${(100 * typed) / all}%`);
+      g.el.toggleAttribute('data-caret', caret);
     });
     const beat = Math.floor(clock / BEAT);
     if (beat > told) { told = beat; if (beat) opts.onBeat?.(beat); }
