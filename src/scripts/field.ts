@@ -59,12 +59,12 @@ export function initField(canvas: HTMLCanvasElement, barsCanvas: HTMLCanvasEleme
     const onRobot = px + reach > W * l && px - reach < W * r;
     return onRobot || y > 0.6 || cy < navBand;
   };
-  const freeCell = (): [number, number] => {
+  const freeCell = (): [number, number] | null => {
     for (let i = 0; i < 60; i++) {
       const cx = Math.floor(rand(1, cols - 1)), cy = Math.floor(rand(1, rows - 1));
       if (!busy(cx, cy)) return [cx, cy];
     }
-    return [1, 1];
+    return null; // no room beside the robot (phones): no bars
   };
 
   function layout() {
@@ -83,14 +83,11 @@ export function initField(canvas: HTMLCanvasElement, barsCanvas: HTMLCanvasEleme
     for (let y = 0; y <= rows; y++) for (let x = 0; x <= cols; x++) dots.push({ x: x * cell, y: y * cell, ox: 0, oy: 0, heat: 0, seed: Math.random() * 2 - 1 });
 
     const count = bctx ? Math.round((cols * rows) / (W < 700 ? 110 : 85)) : 0;
-    bars = Array.from({ length: count }, () => {
-      const [cx, cy] = freeCell();
-      return {
-        cx, cy, tx: cx, ty: cy, vertical: Math.random() < 0.35, violet: Math.random() < 0.45,
-        len: pick([0.25, 0.4, 0.6, 0.9, 1.3]), thick: pick([2, 3, 4, 6]),
-        phase: 'idle' as const, t: 0, wait: rand(0.5, 5),
-      };
-    });
+    bars = Array.from({ length: count }, freeCell).filter((c) => c !== null).map(([cx, cy]) => ({
+      cx, cy, tx: cx, ty: cy, vertical: Math.random() < 0.35, violet: Math.random() < 0.45,
+      len: pick([0.25, 0.4, 0.6, 0.9, 1.3]), thick: pick([2, 3, 4, 6]),
+      phase: 'idle' as const, t: 0, wait: rand(0.5, 5),
+    }));
   }
 
   function stepBars(dt: number) {
