@@ -70,7 +70,7 @@ import { technologies } from '../data/tech';
 
   const field = document.querySelector<HTMLCanvasElement>('[data-field]');
   // light dots on black; they warm to violet and scatter near the pointer
-  if (field) initField(field, null, { dot: [205, 196, 220] });
+  if (field) initField(field, { dot: [205, 196, 220] });
   const stage = document.querySelector<HTMLElement>('[data-sphere]');
   if (stage) initSphere(stage);
 </script>

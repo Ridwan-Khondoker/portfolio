@@ -4,8 +4,8 @@
 // typed out behind a text cursor and backspaced away. Everything follows one clock, which stops while
 // the hero is out of view.
 
-const INK = [11, 7, 18], VIOLET = [176, 38, 255];
-const SHADES = Array.from({ length: 8 }, (_, i) => `rgb(${INK.map((c, k) => Math.round(c + (VIOLET[k] - c) * (i / 7))).join()})`);
+import { SHADES, chance, clamp, smooth, wave } from './flow';
+
 const CELL = 0.1;             // the dot font (Doto) is drawn on a grid of a tenth of its size
 const CAPS = 7;               // its capitals are this many dots tall
 const DOT = 0.41;             // half a dot, in grid cells: the font's own (weight 800)
@@ -37,16 +37,9 @@ export type LetteringOptions = {
   onBeat?: (count: number) => void;
 };
 
-const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const smooth = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
-// read off a table: the moves ask for tens of thousands of these a frame
-const SINE = Float32Array.from({ length: 4096 }, (_, i) => Math.sin((i / 4096) * 2 * Math.PI));
-const wave = (turns: number) => SINE[(turns * 4096) & 4095];
 /** A slowly changing push between -1 and 1, alike for neighbours: it is what makes the dots flow together. */
 const current = (x: number, y: number, t: number) => 0.5 * wave(1.1 * x + 0.35 * y - 0.6 * t) + 0.3 * wave(2.6 * x - 0.7 * y + 0.9 * t + 0.3) + 0.2 * wave(4.9 * x + 1.1 * y - 1.3 * t + 0.7);
-/** The same scattered numbers every time, from 0 to 1. */
-const chance = (i: number, k: number) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
 const middle = (spots: Spot[]) => {
   const xs = spots.map((s) => s.x), ys = spots.map((s) => s.y);
   return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
