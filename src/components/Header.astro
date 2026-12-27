@@ -34,6 +34,8 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     </button>
   </div>
 </header>
+<!-- what the page scrolls behind, so nothing shows through between the logo and the buttons -->
+<div class="header-back" data-header-back aria-hidden="true"></div>
 
 <nav id="site-menu" class="menu" aria-label="Site">
   {menuPhoto && (
@@ -68,6 +70,14 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     pointer-events: none;
   }
   .site-header > * { pointer-events: auto; }
+  /* The page's own colour, changing in step with it, so only what passes behind it is cut off.
+     Sits above the page (up to 7), below the library's toolbar on narrow screens (10), the chapter
+     rail and the menu. */
+  .header-back {
+    position: fixed; inset: 0 0 auto 0; z-index: 8; height: var(--header-h); background: var(--bg);
+    transition: background-color .7s var(--ease), opacity .3s;
+  }
+  .header-back[data-clear] { opacity: 0; pointer-events: none; }
   .mark { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
   .mark :global(svg) { display: block; height: 24px; width: auto; }
   .actions { display: flex; align-items: center; gap: 14px; }
@@ -129,3 +139,29 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     .menu { grid-template-columns: 1fr; align-content: space-between; }
   }
 </style>
+
+<script>
+  import { ScrollTrigger } from '../scripts/motion/core';
+
+  // Full-bleed sections (data-bleed: the hero, BUILD/PROJECTS, the photo) run right up behind the
+  // header. The band clears while one of them fills the top of the screen or is held there by its
+  // pin, and comes back once it scrolls on and its content starts passing under the logo.
+  const back = document.querySelector<HTMLElement>('[data-header-back]');
+  const bleeds = Array.from(document.querySelectorAll<HTMLElement>('[data-bleed]'));
+  if (back && bleeds.length) {
+    let queued = false;
+    const update = () => {
+      queued = false;
+      const band = back.offsetHeight;
+      back.toggleAttribute('data-clear', bleeds.some((el) => {
+        const { top, bottom } = el.getBoundingClientRect();
+        return bottom > 0 && ((top > -8 && top <= band) || getComputedStyle(el).position === 'fixed');
+      }));
+    };
+    const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+    addEventListener('scroll', schedule, { passive: true });
+    addEventListener('resize', schedule);
+    ScrollTrigger.addEventListener('refresh', schedule);
+    update();
+  }
+</script>

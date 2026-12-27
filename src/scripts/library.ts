@@ -110,6 +110,7 @@ export function initLibrary() {
   /* ---------- the toolbar, once it is held at the top ---------- */
   const narrow = matchMedia('(max-width: 1000px)');
   let watcher: IntersectionObserver | undefined;
+  let leaver: IntersectionObserver | undefined;
   const watch = () => {
     const line = parseFloat(getComputedStyle(tools).top) || 0;
     watcher?.disconnect();
@@ -117,6 +118,13 @@ export function initLibrary() {
       rootMargin: `${-line}px 0px 0px 0px`,
     });
     watcher.observe(top);
+    // past the end of the library the toolbar is carried off the top: no longer whole below the line
+    leaver?.disconnect();
+    leaver = new IntersectionObserver((seen) => {
+      const e = seen[seen.length - 1];
+      tools.toggleAttribute('data-leaving', e.intersectionRatio < 1 && e.boundingClientRect.top < line);
+    }, { rootMargin: `${-line}px 100px 100% 100px`, threshold: 1 });
+    leaver.observe(tools);
   };
   narrow.addEventListener('change', watch);
   watch();

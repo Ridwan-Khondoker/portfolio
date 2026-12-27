@@ -39,7 +39,7 @@ const sides = [
   },
 ] as const;
 ---
-<section id="build" class:list={['split', { pair }]} data-section-theme="split" data-split-roles aria-label="What I do">
+<section id="build" class:list={['split', { pair }]} data-section-theme="split" data-bleed data-split-roles aria-label="What I do">
   {sides.map((s) => (
     <article class:list={['side', s.key]} data-side={s.key} data-side-theme={s.key === 'build' ? 'dark' : 'light'} aria-labelledby={`${s.key}-title`}>
       {/* this side's half of the face; each half greys out with its side */}

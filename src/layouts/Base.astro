@@ -114,6 +114,7 @@ const card = new URL('/og.jpg', Astro.site);
 <style is:global>
   /* intro: only the hero robot is visible until the preloader hands over */
   html.intro-pending .site-header,
+  html.intro-pending .header-back,
   html.intro-pending main > :not(.hero, .preloader),
   html.intro-pending .site-footer,
   html.intro-pending .hero-ui {

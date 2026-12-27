@@ -116,13 +116,11 @@ const pinned = projects.filter((p) => p.caseStudy).length;
   .mono { margin: 0; font: 400 13px/1.45 var(--font-mono); color: var(--muted); }
   .n { font: 400 13px/1 var(--font-mono); color: var(--muted); }
 
-  /* The toolbar stays on screen under the header. While it does, it blacks out the band behind the
-     header too, so cards don't slide past the logo. */
+  /* The toolbar stays on screen under the header, and slides behind the header's band (8) as it leaves. */
   .tools {
-    position: sticky; top: var(--stick); z-index: 10; margin-inline: calc((100% - 100vw) / 2); padding: 13px var(--gutter);
+    position: sticky; top: var(--stick); z-index: 7; margin-inline: calc((100% - 100vw) / 2); padding: 13px var(--gutter);
     background: var(--bg); border-bottom: 1px solid var(--edge);
   }
-  .tools[data-stuck]::before { content: ''; position: absolute; inset: auto 0 100%; height: var(--header-h); background: var(--bg); }
   .row { max-width: var(--content); margin-inline: auto; display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); gap: 13px 20px; align-items: center; }
   .search {
     display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; border: 1px solid var(--control); background: var(--surface);
@@ -195,8 +193,9 @@ const pinned = projects.filter((p) => p.caseStudy).length;
   @media (max-width: 1000px) {
     .library { --stick: 0px; }
     .row { grid-template-columns: minmax(0, 1fr); }
-    .tools[data-stuck] .search { margin-inline: 56px 272px; }
-    .tools[data-stuck]::before { content: none; }
+    /* held at the very top, it shares the header's row: above the band, between the logo and the buttons */
+    .tools[data-stuck]:not([data-leaving]) { z-index: 10; }
+    .tools[data-stuck] .search { margin-inline: 56px 272px; transition: border-color .3s; }
     .chips { margin-right: calc(var(--gutter) * -1); padding-right: var(--gutter); }
     .items { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     [data-view='list'] .results { grid-template-columns: minmax(0, 1fr); }
