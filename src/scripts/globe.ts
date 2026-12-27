@@ -4,7 +4,7 @@ import { landDots } from '../data/land';
 
 type Vec = [number, number, number];
 type Point = { x: number; y: number; z: number };
-type City = { country: string; lat: number; lon: number; hub: boolean; hq: boolean; place?: string }; // only headquarters' place is named
+type City = { country: string; lat: number; lon: number; hub: boolean; hq: boolean; place?: string }; // headquarters' country has its places named
 
 const RAD = Math.PI / 180;
 const SIZE = 0.38; // the globe's radius, as a share of the canvas: leaves room for the paths and names
@@ -72,6 +72,7 @@ export function initGlobe() {
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    settle();
   };
 
   /* ---------- motion (same model as the /technologies sphere) ----------
@@ -80,7 +81,8 @@ export function initGlobe() {
   const TILT = 0.3; // seen from a little above: every office is north of the equator
   const SPIN = reduce ? 0 : 8; // degrees per second
   // it opens on headquarters' country, then turns on across the Pacific to the other offices
-  let rot = home.length ? -(Math.min(...home.map((c) => c.lon)) + Math.max(...home.map((c) => c.lon))) / 2 : 0;
+  const FACING = home.length ? -(Math.min(...home.map((c) => c.lon)) + Math.max(...home.map((c) => c.lon))) / 2 : 0;
+  let rot = FACING;
   let tilt = TILT, yaw = SPIN;
   let hovering = false, dragging = false;
   let focus: { country: string; lon: number } | null = null;
@@ -109,6 +111,7 @@ export function initGlobe() {
 
   /* ---------- drawing ---------- */
   let sr = 0, cr = 1, st = 0, ct = 1; // this frame's turn and tilt
+  const aim = (turn: number, lean: number) => { sr = Math.sin(turn * RAD); cr = Math.cos(turn * RAD); st = Math.sin(lean); ct = Math.cos(lean); };
   const project = ([x, y, z]: Vec): Point => {
     const x1 = x * cr + z * sr, z1 = z * cr - x * sr;
     return { x: W / 2 + x1 * R, y: H / 2 - (y * ct - z1 * st) * R, z: y * st + z1 * ct };
@@ -135,9 +138,58 @@ export function initGlobe() {
     g.shadowBlur = 0;
   };
 
+  /* ---------- names ---------- */
+  type Box = { l: number; r: number; t: number; b: number };
+  const NAME = '500 13px "Chakra Petch", system-ui, sans-serif';
+  let PLACE = ''; // a step smaller on a small globe (set below, with the size)
+  const wide = (text: string, font: string) => { g.font = font; return g.measureText(text).width; };
+  const touch = (a: Box, b: Box, gap: number) => a.l < b.r + gap && a.r > b.l - gap && a.t < b.b && a.b > b.t;
+
+  // A country's name beside its marker. Headquarters has a second line, naming the place.
+  const nameOf = (c: (typeof cities)[number]) => {
+    const p = project(c.at);
+    const place = c.hq && c.place ? `${c.place} HQ` : '';
+    const extra = place ? 16 : 0;
+    const w = Math.max(place ? wide(place, PLACE) : 0, wide(c.country, NAME));
+    // it starts beyond the country's own cities, and stands taller above than below
+    const reach = Math.max(15, ...cities.filter((o) => o.country === c.country).map((o) => (project(o.at).x - p.x) * c.side + 13));
+    const x = clamp(c.side > 0 ? p.x + reach : p.x - reach - w, 4, W - 4 - w);
+    const y = p.y + (c.rise < 0 ? -32 - extra : 20);
+    return { p, place, extra, x, y, box: { l: x, r: x + w, t: y - 8, b: y + 8 + extra } };
+  };
+
+  // The other places in headquarters' country carry their names beside their markers: each in the first
+  // spot, starting on the side away from headquarters, that is clear of every marker and name while the
+  // globe faces them. It keeps that spot as the globe turns. With no clear spot (a small screen) the
+  // name is left to the list.
+  const spots = new Map<(typeof cities)[number], { x: number; y: number; w: number }>();
+  const settle = () => {
+    spots.clear();
+    if (!hq || !W) return;
+    PLACE = `500 ${R < 150 ? 11 : 12}px "Chakra Petch", system-ui, sans-serif`;
+    aim(FACING, TILT);
+    const from = project(hq.at);
+    const full: Box[] = home.map((c) => { const p = project(c.at); return { l: p.x - 5, r: p.x + 5, t: p.y - 5, b: p.y + 5 }; });
+    full.push(nameOf(hq).box);
+    for (const c of home) {
+      if (c === hq || !c.place) continue;
+      const p = project(c.at), w = wide(c.place, PLACE);
+      const left = { x: -10 - w, y: 0 }, right = { x: 10, y: 0 }, above = { x: -w / 2, y: -15 }, below = { x: -w / 2, y: 15 };
+      const across = p.x < from.x ? [left, right] : [right, left], down = p.y > from.y ? [below, above] : [above, below];
+      const order = Math.abs(p.x - from.x) > Math.abs(p.y - from.y) ? [across[0], ...down, across[1]] : [down[0], ...across, down[1]];
+      for (const s of order) {
+        const box = { l: p.x + s.x, r: p.x + s.x + w, t: p.y + s.y - 7, b: p.y + s.y + 7 };
+        if (box.l < 4 || box.r > W - 4 || full.some((f) => touch(box, f, 2))) continue;
+        spots.set(c, { ...s, w });
+        full.push(box);
+        break;
+      }
+    }
+  };
+
   const draw = () => {
     advance();
-    sr = Math.sin(rot * RAD); cr = Math.cos(rot * RAD); st = Math.sin(tilt); ct = Math.cos(tilt);
+    aim(rot, tilt);
     // the section above or below can turn the page light while part of the globe is still in view
     const light = root.dataset.theme === 'light';
     const violet = light ? '138,0,230' : '176,38,255';
@@ -224,51 +276,44 @@ export function initGlobe() {
       dot(p, c.hq ? 4.4 : c.hub ? 3.4 : 2.8, colour, 14);
     });
 
-    // Names, the one pointed at first; one that would still run into another gives way. Headquarters
-    // has a second line, naming the place.
-    const NAME = '500 13px "Chakra Petch", system-ui, sans-serif', PLACE = '500 12px "Chakra Petch", system-ui, sans-serif';
+    // Names, the one pointed at first; one that would still run into another gives way
     g.textBaseline = 'middle';
     g.lineJoin = 'round';
-    const taken: { l: number; r: number; t: number; b: number }[] = [];
-    for (const c of [...hubs].sort((a, b) => Number(focusIs(b)) - Number(focusIs(a)))) {
-      const p = project(c.at);
-      const place = c.place ? `${c.place} HQ` : '';
-      g.font = PLACE;
-      const w2 = place ? g.measureText(place).width : 0;
-      g.font = NAME;
-      const w = Math.max(w2, g.measureText(c.country).width);
-      // it starts beyond the country's own cities, and stands taller above than below
-      const reach = Math.max(15, ...cities.filter((o) => o.country === c.country).map((o) => (project(o.at).x - p.x) * c.side + 13));
-      const x = clamp(c.side > 0 ? p.x + reach : p.x - reach - w, 4, W - 4 - w);
-      const extra = place ? 16 : 0;
-      const y = p.y + (c.rise < 0 ? -32 - extra : 20);
-      const clash = taken.some((t) => x < t.r + 8 && x + w > t.l - 8 && y - 8 < t.b && y + 8 + extra > t.t);
-      // names fade out as their country turns towards the edge
-      const goal = clash ? 0 : clamp((p.z - 0.1) / 0.2, 0, 1) * (focus && !focusIs(c) ? 0.45 : 1);
-      if (goal > 0) taken.push({ l: x, r: x + w, t: y - 8, b: y + 8 + extra });
+    const taken: Box[] = [];
+    // the page's colour behind the letters keeps the land from running through them
+    const write = (text: string, x: number, y: number, fill: string, shown: number) => {
+      g.strokeStyle = `rgba(${paper},${(shown * 0.9).toFixed(3)})`;
+      g.lineWidth = 5;
+      g.strokeText(text, x, y);
+      g.fillStyle = `rgba(${fill},${(shown * 0.95).toFixed(3)})`;
+      g.fillText(text, x, y);
+    };
+    // fades a name in or out; it goes as its country turns towards the edge, and dims while another is pointed at
+    const show = (c: (typeof cities)[number], z: number, box: Box, gap: number) => {
+      const goal = taken.some((t) => touch(box, t, gap)) ? 0 : clamp((z - 0.1) / 0.2, 0, 1) * (focus && !focusIs(c) ? 0.45 : 1);
+      if (goal > 0) taken.push(box);
       c.shown += (goal - c.shown) * (reduce ? 1 : Math.min(1, dt * 9));
-      if (c.shown < 0.02 || p.z <= 0) continue;
+      return c.shown >= 0.02 && z > 0;
+    };
+    for (const c of [...hubs].sort((a, b) => Number(focusIs(b)) - Number(focusIs(a)))) {
+      const { p, place, extra, x, y, box } = nameOf(c);
+      if (!show(c, p.z, box, 8)) continue;
       // a short lead from the marker to the near end of its name
-      const colour = c.hq ? gold : violet;
       g.beginPath();
       g.moveTo(p.x + c.side * 4, p.y + c.rise * 5);
-      g.lineTo(clamp(p.x + c.side * 11, x - 4, x + w + 4), c.rise < 0 ? y + extra + 3 : y - 3);
-      g.strokeStyle = `rgba(${colour},${(c.shown * 0.8).toFixed(3)})`;
+      g.lineTo(clamp(p.x + c.side * 11, x - 4, box.r + 4), c.rise < 0 ? y + extra + 3 : y - 3);
+      g.strokeStyle = `rgba(${c.hq ? gold : violet},${(c.shown * 0.8).toFixed(3)})`;
       g.lineWidth = 1;
       g.stroke();
-      // the page's colour behind the letters keeps the land from running through them
-      const write = (text: string, at: number, fill: string) => {
-        g.strokeStyle = `rgba(${paper},${(c.shown * 0.9).toFixed(3)})`;
-        g.lineWidth = 5;
-        g.strokeText(text, x, at);
-        g.fillStyle = `rgba(${fill},${(c.shown * 0.95).toFixed(3)})`;
-        g.fillText(text, x, at);
-      };
-      write(c.country, y, ink);
-      if (place) {
-        g.font = PLACE;
-        write(place, y + extra, gold);
-      }
+      g.font = NAME;
+      write(c.country, x, y, ink, c.shown);
+      g.font = PLACE;
+      if (place) write(place, x, y + extra, gold, c.shown);
+    }
+    g.font = PLACE;
+    for (const [c, s] of spots) {
+      const p = project(c.at), x = p.x + s.x, y = p.y + s.y;
+      if (show(c, p.z, { l: x, r: x + s.w, t: y - 7, b: y + 7 }, 2)) write(c.place!, x, y, ink, c.shown * 0.9);
     }
 
     if (visible) requestAnimationFrame(draw);
@@ -286,6 +331,7 @@ export function initGlobe() {
     }
   }).observe(canvas);
   size();
+  document.fonts?.ready.then(settle); // names measure differently once their font is in
   new ResizeObserver(size).observe(stage);
 
   /* ---------- pointer: lean, drag to spin, flick for momentum, click for a kick ---------- */
