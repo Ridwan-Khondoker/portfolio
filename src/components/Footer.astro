@@ -1,19 +1,14 @@
 ---
+import Logo from './Logo.astro';
 import { site } from '../data/site';
 import { kinds } from '../data/kinds';
-import { nextStop } from '../data/journey';
-const next = nextStop(Astro.url.pathname);
 const year = new Date().getFullYear();
 ---
-<footer class="site-footer" data-section-theme="dark">
+<!-- no theme of its own: it keeps the colours of the section above, so the page doesn't flip in its last few pixels -->
+<footer class="site-footer">
   <div class="wrap">
-    <!-- where to go from here: a different page at the end of each one (src/data/journey.ts) -->
-    <a class="next" href={next.href}>
-      <span class="label">Next stop</span>
-      <span class="title">{next.title}<span class="arrow" aria-hidden="true">→</span></span>
-      <span class="note">{next.note}</span>
-    </a>
     <div class="cols">
+      <a class="mark" href="/" aria-label="Ridwan Khondoker, home"><Logo /></a>
       <div>
         <p class="label">Pages</p>
         <a href="/">Home</a><a href="/work">Work</a><a href="/technologies">Technologies</a><a href="/about">About</a><a href="/contact">Contact</a>
@@ -36,38 +31,17 @@ const year = new Date().getFullYear();
 </footer>
 
 <style>
-  .site-footer { padding: clamp(96px, 16vh, 180px) var(--gutter) 32px; border-top: 1px solid var(--line); }
-  .next {
-    position: relative; display: grid; grid-template: 'label note' 'title title' / 1fr auto; align-items: baseline; gap: 22px 40px;
-    margin-bottom: clamp(48px, 8vh, 88px); padding-bottom: clamp(28px, 4vh, 44px);
-    border-bottom: 1px solid var(--line); text-decoration: none;
-  }
-  .next .label { grid-area: label; }
-  .next .note { grid-area: note; color: var(--muted); }
-  .next .title {
-    grid-area: title; white-space: nowrap; transition: color .35s var(--ease);
-    font: 700 clamp(26px, 7.6vw, 124px)/.9 var(--font-display); text-transform: uppercase; letter-spacing: -.045em;
-  }
-  .next .arrow { display: inline-block; margin-left: .22em; font-weight: 600; letter-spacing: 0; color: var(--accent-text); transition: transform .45s var(--ease); }
-  /* the rule under it fills from the left while it is pointed at */
-  .next::after {
-    content: ''; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--accent);
-    transform: scaleX(0); transform-origin: left; transition: transform .6s var(--ease-in-out);
-  }
-  .next:hover .title, .next:focus-visible .title { color: var(--accent-text); }
-  .next:hover .arrow, .next:focus-visible .arrow { transform: translateX(.16em); }
-  .next:hover::after, .next:focus-visible::after { transform: scaleX(1); }
-  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+  .site-footer { padding: clamp(56px, 9vh, 96px) var(--gutter) 32px; border-top: 1px solid var(--line); }
+  .cols { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 32px; }
+  .mark :global(svg) { display: block; height: 64px; width: auto; }
   .cols div { display: grid; gap: 8px; align-content: start; }
   .cols a { text-decoration: none; width: fit-content; color: var(--fg); border-bottom: 1px solid transparent; }
-  .cols a:hover, .cols a:focus-visible { border-color: currentColor; }
+  .cols div a:hover, .cols div a:focus-visible { border-color: currentColor; }
   .base {
     display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 64px; padding-top: 20px;
     border-top: 1px solid var(--line); font: 400 13px/1.4 var(--font-mono); color: var(--muted);
   }
-  @media (max-width: 720px) {
-    .cols { grid-template-columns: 1fr; }
-    .next { grid-template: 'label' 'title' 'note' / 1fr; gap: 14px; }
-    .next .title { font-size: 9.2vw; }
-  }
+  @media (max-width: 900px) { .cols { grid-template-columns: repeat(3, 1fr); } .cols .mark { grid-column: 1 / -1; } }
+  /* phones: the header's mark sits right above it, so one is enough */
+  @media (max-width: 720px) { .cols { grid-template-columns: 1fr; } .cols .mark { display: none; } }
 </style>
