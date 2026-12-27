@@ -1,10 +1,10 @@
 // The team globe: real land as dots, a marker per city, and flight paths from headquarters to every
-// office. Drawn on a 2D canvas, and only while it is on screen.
+// other location, at home and abroad. Drawn on a 2D canvas, and only while it is on screen.
 import { landDots } from '../data/land';
 
 type Vec = [number, number, number];
 type Point = { x: number; y: number; z: number };
-type City = { country: string; lat: number; lon: number; hub: boolean; hq: boolean };
+type City = { country: string; lat: number; lon: number; hub: boolean; hq: boolean; place?: string }; // only headquarters' place is named
 
 const RAD = Math.PI / 180;
 const SIZE = 0.38; // the globe's radius, as a share of the canvas: leaves room for the paths and names
@@ -46,6 +46,7 @@ export function initGlobe() {
     .map((c) => ({ ...c, at: unit(c.lat, c.lon), side: 1, rise: -1, shown: 0 }));
   const hq = cities.find((c) => c.hq);
   const hubs = cities.filter((c) => c.hub);
+  const home = cities.filter((c) => c.country === hq?.country); // headquarters and its own country's locations
   // Neighbouring countries' names fan out from the middle of their group (to its left or right,
   // above or below), so they keep clear of each other however the globe is turned.
   for (const c of hubs) {
@@ -78,9 +79,8 @@ export function initGlobe() {
      momentum, and an eased turn to the country pointed at in the list. */
   const TILT = 0.3; // seen from a little above: every office is north of the equator
   const SPIN = reduce ? 0 : 8; // degrees per second
-  // it opens facing the offices, not an empty ocean
-  const away = hubs.filter((c) => !c.hq);
-  let rot = away.length ? -away.reduce((s, c) => s + c.lon, 0) / away.length : 0;
+  // it opens on headquarters' country, then turns on across the Pacific to the other offices
+  let rot = home.length ? -(Math.min(...home.map((c) => c.lon)) + Math.max(...home.map((c) => c.lon))) / 2 : 0;
   let tilt = TILT, yaw = SPIN;
   let hovering = false, dragging = false;
   let focus: { country: string; lon: number } | null = null;
@@ -179,9 +179,9 @@ export function initGlobe() {
     // (staggered). Plain still lines for reduced motion.
     routes.forEach(({ to, path }, i) => {
       const points = path.map(project);
-      const quiet = focus && !focusIs(to) && focus.country !== hq!.country;
+      const quiet = focus && !focusIs(to);
       g.lineWidth = 1;
-      g.strokeStyle = `rgba(${gold},${quiet ? 0.14 : to.hub ? 0.5 : 0.3})`;
+      g.strokeStyle = `rgba(${gold},${quiet ? 0.14 : to.hub || home.includes(to) ? 0.5 : 0.3})`;
       if (reduce) return trace(points, seen);
       g.setLineDash([3, 5]);
       g.lineDashOffset = -clock * 18;
@@ -211,50 +211,64 @@ export function initGlobe() {
       const p = project(c.at);
       if (p.z <= 0.02) return;
       const colour = c.hq ? gold : violet;
-      if (!c.hub) return dot(p, 2, colour, 8);
+      const main = c.hub || home.includes(c);
+      if (!main) return dot(p, 2, colour, 8);
       if (!reduce) {
         const pulse = (clock * 1.1 + i * 0.3) % 1;
         g.beginPath();
-        g.arc(p.x, p.y, 3 + pulse * 11, 0, 7);
+        g.arc(p.x, p.y, 3 + pulse * (c.hq ? 15 : c.hub ? 11 : 7), 0, 7);
         g.strokeStyle = `rgba(${colour},${(0.5 * (1 - pulse)).toFixed(3)})`;
         g.lineWidth = 1;
         g.stroke();
       }
-      dot(p, 3.4, colour, 14);
+      dot(p, c.hq ? 4.4 : c.hub ? 3.4 : 2.8, colour, 14);
     });
 
-    // names, the one pointed at first; one that would still run into another gives way
-    g.font = '500 13px "Chakra Petch", system-ui, sans-serif';
+    // Names, the one pointed at first; one that would still run into another gives way. Headquarters
+    // has a second line, naming the place.
+    const NAME = '500 13px "Chakra Petch", system-ui, sans-serif', PLACE = '500 12px "Chakra Petch", system-ui, sans-serif';
     g.textBaseline = 'middle';
     g.lineJoin = 'round';
-    const taken: { l: number; r: number; y: number }[] = [];
+    const taken: { l: number; r: number; t: number; b: number }[] = [];
     for (const c of [...hubs].sort((a, b) => Number(focusIs(b)) - Number(focusIs(a)))) {
       const p = project(c.at);
-      const w = g.measureText(c.country).width;
+      const place = c.place ? `${c.place} HQ` : '';
+      g.font = PLACE;
+      const w2 = place ? g.measureText(place).width : 0;
+      g.font = NAME;
+      const w = Math.max(w2, g.measureText(c.country).width);
       // it starts beyond the country's own cities, and stands taller above than below
       const reach = Math.max(15, ...cities.filter((o) => o.country === c.country).map((o) => (project(o.at).x - p.x) * c.side + 13));
       const x = clamp(c.side > 0 ? p.x + reach : p.x - reach - w, 4, W - 4 - w);
-      const y = p.y + (c.rise < 0 ? -32 : 20);
-      const clash = taken.some((t) => x < t.r + 8 && x + w > t.l - 8 && Math.abs(y - t.y) < 16);
+      const extra = place ? 16 : 0;
+      const y = p.y + (c.rise < 0 ? -32 - extra : 20);
+      const clash = taken.some((t) => x < t.r + 8 && x + w > t.l - 8 && y - 8 < t.b && y + 8 + extra > t.t);
       // names fade out as their country turns towards the edge
       const goal = clash ? 0 : clamp((p.z - 0.1) / 0.2, 0, 1) * (focus && !focusIs(c) ? 0.45 : 1);
-      if (goal > 0) taken.push({ l: x, r: x + w, y });
+      if (goal > 0) taken.push({ l: x, r: x + w, t: y - 8, b: y + 8 + extra });
       c.shown += (goal - c.shown) * (reduce ? 1 : Math.min(1, dt * 9));
       if (c.shown < 0.02 || p.z <= 0) continue;
       // a short lead from the marker to the near end of its name
       const colour = c.hq ? gold : violet;
       g.beginPath();
       g.moveTo(p.x + c.side * 4, p.y + c.rise * 5);
-      g.lineTo(clamp(p.x + c.side * 11, x - 4, x + w + 4), y - c.rise * 3);
+      g.lineTo(clamp(p.x + c.side * 11, x - 4, x + w + 4), c.rise < 0 ? y + extra + 3 : y - 3);
       g.strokeStyle = `rgba(${colour},${(c.shown * 0.8).toFixed(3)})`;
       g.lineWidth = 1;
       g.stroke();
       // the page's colour behind the letters keeps the land from running through them
-      g.strokeStyle = `rgba(${paper},${(c.shown * 0.9).toFixed(3)})`;
-      g.lineWidth = 5;
-      g.strokeText(c.country, x, y);
-      g.fillStyle = `rgba(${ink},${(c.shown * 0.95).toFixed(3)})`;
-      g.fillText(c.country, x, y);
+      const write = (text: string, at: number, fill: string) => {
+        g.strokeStyle = `rgba(${paper},${(c.shown * 0.9).toFixed(3)})`;
+        g.lineWidth = 5;
+        g.strokeText(text, x, at);
+        g.fillStyle = `rgba(${fill},${(c.shown * 0.95).toFixed(3)})`;
+        g.fillText(text, x, at);
+      };
+      write(c.country, y, ink);
+      if (place) {
+        g.font = PLACE;
+        write(place, y + extra, gold);
+      }
     }
 
     if (visible) requestAnimationFrame(draw);
