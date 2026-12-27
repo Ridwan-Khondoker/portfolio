@@ -44,15 +44,10 @@ const right = [
   <div class="hello" data-hello>
     <p class="greet hero-ui">Welcome to {site.studio}. Hello, I'm</p>
     <h1 id="hero-name" class="name hero-ui">{site.name}</h1>
-    <div class="loop" aria-hidden="true" data-loop data-logo={JSON.stringify(logoPaths)}>
-      {([['Welcome to', site.studio], ["Hello, I'm", site.name]] as const).map(([greeting, word]) => (
-        <div class="word" data-word>
-          <p class="greet"><span>{greeting}</span></p>
-          <p class="name">{word.split(' ').map((part) => <Fragment><span>{part}</span>{' '}</Fragment>)}</p>
-        </div>
-      ))}
+    <div class="loop" aria-hidden="true" data-loop data-words={JSON.stringify([site.studio, site.name])} data-logo={JSON.stringify(logoPaths)}>
+      <p class="greet" data-greeting>Welcome to</p>
+      <p class="greet" data-greeting>Hello, I'm</p>
       <canvas></canvas>
-      {[0, 1, 2].map(() => <i data-block></i>)}
     </div>
   </div>
   <div class="intro hero-ui">
@@ -169,14 +164,18 @@ const right = [
     content: ''; position: absolute; left: 50%; top: -18px; height: calc(var(--stage) * .33 + 220px); width: calc(100vw + 240px); transform: translateX(-50%);
     background: var(--bg); filter: blur(22px); z-index: 2; pointer-events: none;
   }
+  /* the moving dot grid stays out of the lettering */
+  .hello::after {
+    content: ''; position: absolute; left: 50%; top: 24px; height: calc(100% + 80px); width: min(100vw, 74vw + 60px); transform: translateX(-50%);
+    background: var(--bg); filter: blur(18px); z-index: 3; pointer-events: none;
+  }
   .greet { margin: 0 0 14px; font: 600 18px/1.2 var(--font-mono); color: var(--accent-text); white-space: nowrap; }
-  .name { margin: 0; font: var(--name-font); font-stretch: var(--name-stretch); font-size: clamp(40px, 5.9vw, 112px); line-height: 1; letter-spacing: -.03em; color: var(--fg); }
+  .name { margin: 0; font: 400 clamp(44px, 7vw, 128px)/.8 var(--font-name); word-spacing: -.19em; color: var(--fg); }
   .greet, .name { position: relative; z-index: 4; }
+  /* the canvas reaches past the lettering on all sides, so the swirl is never cut off */
   .loop { position: absolute; z-index: 4; left: 50%; top: 0; width: 100vw; height: 100%; transform: translateX(-50%); pointer-events: none; }
-  .loop canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .word { position: absolute; left: 0; right: 0; top: 30px; }
-  .word span { display: inline-block; visibility: hidden; }
-  .loop i { position: absolute; z-index: 5; left: 0; top: 0; width: 1px; height: 1px; background: var(--violet); transform-origin: 0 0; visibility: hidden; }
+  .loop canvas { position: absolute; left: 0; top: -60px; width: 100%; height: calc(100% + 120px); }
+  .loop .greet { position: absolute; left: 0; right: 0; top: 30px; opacity: 0; }
   /* the loop takes over from the text (which stays for screen readers) */
   .hello[data-live] > :is(.greet, .name) { opacity: 0; }
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) { .hello > :is(.greet, .name) { opacity: 0; } }
@@ -222,13 +221,13 @@ const right = [
     .tree-r { transform: perspective(700px) rotateY(12deg); }
     .tree a { font-size: 13px; gap: 8px; padding: 0 10px 0 14px; }
     .tree a i { width: 20px; height: 20px; font-size: 11px; }
-    .name { font-size: 8vw; }
+    .name { font-size: 9.6vw; }
   }
   @media (max-width: 599px) {
     /* the name takes two lines, so it stays big */
     .greet { font-size: min(16px, 4.4vw); }
-    .name { font-size: 14vw; }
-    .word .name span { display: block; width: fit-content; margin: 0 auto; }
+    .name { width: min-content; margin: 0 auto; font-size: 18vw; line-height: .93; }
+    .intro { margin-top: 10px; }
     .live .slot { display: block; width: fit-content !important; margin: 0 auto; transition: none; }
   }
 </style>
@@ -281,9 +280,10 @@ const right = [
       await wait(520);
       delete slot.dataset.cut;
     };
-    // the blocks are measured from the words, so the fonts have to be there first
-    Promise.all([document.fonts.load("800 1em 'Mona Sans Variable'", 'RK'), document.fonts.ready]).catch(() => {}).then(() => {
+    // the dots are read off the font, so it has to be there first
+    document.fonts.load("400 100px 'Geist Pixel Circle'").then(() => {
       const lettering = initLettering(loop, {
+        words: JSON.parse(loop.dataset.words!),
         logo: JSON.parse(loop.dataset.logo!),
         onScene: (n) => { void offer(offers[(n + 1) % offers.length]); },
       });
@@ -294,7 +294,7 @@ const right = [
         // whatever ends the intro also starts the loop
         new MutationObserver((_m, o) => { if (!root.classList.contains('intro-pending')) { o.disconnect(); begin(); } }).observe(root, { attributes: true, attributeFilter: ['class'] });
       } else begin();
-    });
+    }).catch(() => hello.removeAttribute('data-live'));
   }
 
   // Marquee drifts with scroll position rather than looping on its own.
