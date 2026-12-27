@@ -62,8 +62,3 @@ export async function getLibrary(): Promise<LibraryProject[]> {
 }
 
 export const host = (url?: string) => (url ? new URL(url).hostname.replace(/^www\./, '') : undefined);
-
-/** Everything in the log: dev projects, their sub-apps, projects in development and every client. */
-export async function projectCount() {
-  return (await getCollection('dev')).length + (await getCollection('building')).length + (await getCollection('clients')).length;
-}

@@ -59,7 +59,7 @@ npm run og           # re-render the link-preview card (public/og.jpg) after bra
 ## Content rules
 - Always write the company name as "Happy To Deliver" (capital T in To).
 - Only state facts Ridwan has given. Don't invent results, dates or client details. Unknown URLs show "Link coming soon".
-- Stats: 7 years in project management & marketing, 3 years in development, 2 companies. The projects count is derived from the content files. The About intro and About page give one figure instead, "7 years of experience across software and project management": Ridwan finds the split confusing there, so don't split it in running text.
+- Stats (`stats` in `src/data/site.ts`): 7 years in project management & marketing, 5 years in development, 50+ projects (Ridwan's own figure; the library holds fewer). The fourth is a slot for one big number, `stats.big`, which must come from Ridwan; until then it shows 24/7. The digits roll like a counter each time the row comes into view (`Stats.astro`). The About intro and About page give one figure instead, "7 years of experience across software and project management": Ridwan finds the split confusing there, so don't split it in running text.
 - Titles: CTO of Happy To Deliver; lead developer and project manager at Tribe Marketing. In the profile facts the two titles sit on separate lines, written with "at" ("CTO at Happy To Deliver"), never a comma. The Happy To Deliver case study's role is just "CTO". "Software engineer" and "project manager" stay as his own two roles (hero, link preview). Don't lead a heading with the CTO title: it reads as if he only works for Happy To Deliver.
 
 ## How to work

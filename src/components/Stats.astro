@@ -1,13 +1,16 @@
 ---
 import { stats } from '../data/site';
-import { projectCount } from '../lib/data';
+import { countryCount, inWords } from '../data/team';
 
 const items = [
-  { n: stats.pmYears, suffix: '', label: 'Years in project management & marketing' },
-  { n: stats.devYears, suffix: '', label: 'Years in software development' },
-  { n: await projectCount(), suffix: '', label: 'Projects, integrations & client builds in the log' },
-  { n: stats.companies, suffix: '', label: 'Companies I lead delivery for' },
+  { value: String(stats.pmYears), label: 'Years in project management & marketing' },
+  { value: String(stats.devYears), label: 'Years in software development' },
+  { value: stats.projects, label: 'Projects, integrations & client builds' },
+  stats.big.value ? stats.big : { value: '24/7', label: `Teams on call across ${inWords(countryCount)} countries` },
 ];
+// longer numbers get a wider column, and past five characters the whole row steps down in size
+const columns = items.map((s) => `minmax(0, ${(1 + 0.18 * (s.value.length - 1)).toFixed(2)}fr)`).join(' ');
+const fit = Math.min(1, 5.4 / Math.max(...items.map((s) => s.value.length))).toFixed(2);
 
 interface Props { theme?: 'dark' | 'light' }
 const { theme = 'dark' } = Astro.props;
@@ -15,11 +18,11 @@ const { theme = 'dark' } = Astro.props;
 <section id="numbers" class="section stats" data-section-theme={theme} aria-label="In numbers">
   <div class="wrap">
     <p class="label">Telemetry</p>
-    <dl class="grid">
+    <dl class="grid" style={`--columns: ${columns}; --fit: ${fit}`}>
       {items.map((s) => (
         <div class="stat">
           <dt>{s.label}</dt>
-          <dd><span data-count={s.n}>{s.n}</span>{s.suffix}</dd>
+          <dd data-roll>{s.value}</dd>
         </div>
       ))}
     </dl>
@@ -28,31 +31,67 @@ const { theme = 'dark' } = Astro.props;
 
 <style>
   .stats .label { margin-bottom: 32px; }
-  .grid { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; border-top: 1px solid var(--line); }
+  .grid { display: grid; grid-template-columns: var(--columns); margin: 0; border-top: 1px solid var(--line); }
   .stat { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 12px; padding: 28px 24px 0 0; border-right: 1px solid var(--line); }
   .stat + .stat { padding-left: 24px; }
-  .stat:last-child { border-right: 0; }
-  dd { margin: 0; font: 700 clamp(64px, 8vw, 128px)/.9 var(--font-display); letter-spacing: -.05em; }
+  .stat:last-child { border-right: 0; padding-right: 0; }
+  dd { margin: 0; font: 700 calc(clamp(64px, 7.4vw, 120px) * var(--fit))/.9 var(--font-display); letter-spacing: -.015em; white-space: nowrap; }
   dt { color: var(--muted); font-size: 15px; max-width: 22ch; }
   @media (max-width: 860px) {
     .grid { grid-template-columns: 1fr 1fr; row-gap: 32px; }
     .stat, .stat + .stat { border-right: 0; padding-left: 0; }
+    dd { font-size: calc(clamp(48px, 14vw, 96px) * var(--fit)); }
+  }
+
+  /* The counter: each digit is a reel of numbers behind a window one digit tall (built below).
+     The final digit, unseen, holds the reel's width. */
+  dd :global(.reel) { position: relative; display: inline-block; height: .9em; vertical-align: top; clip-path: inset(0 -.12em); user-select: none; }
+  dd :global(.reel.slash) { margin: 0 .05em 0 .02em; }
+  dd :global(.reel > i) { font-style: normal; visibility: hidden; }
+  dd :global(.strip) { position: absolute; top: 0; left: 50%; transform: translate(-50%, 0); }
+  dd :global(.strip > b) { display: block; height: .9em; font-weight: inherit; text-align: center; }
+  dd:global(.rolled) :global(.strip) {
+    transform: translate(-50%, calc(var(--to) * -.9em));
+    transition: transform var(--time) cubic-bezier(.22, .8, .2, 1) var(--wait);
   }
 </style>
 
 <script>
-  import { gsap, ScrollTrigger, reduceMotion } from '../scripts/motion/core';
+  // The numbers roll up from zero like a counter each time they come into view, the last digits
+  // spinning longest. With reduced motion they are plain text.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const seen = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.intersectionRatio > 0.9) e.target.classList.add('rolled');
+        else if (!e.isIntersecting) e.target.classList.remove('rolled'); // back to zero, out of sight
+      }
+    }, { threshold: [0, 0.95] });
 
-  // Numbers tick up once, the first time the row comes into view.
-  if (!reduceMotion) {
-    document.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
-      const target = Number(el.dataset.count);
-      const obj = { v: 0 };
-      el.textContent = '0';
-      ScrollTrigger.create({
-        trigger: el.closest('dl'), start: 'top 85%', once: true,
-        onEnter: () => gsap.to(obj, { v: target, duration: 1.4, ease: 'power3.out', onUpdate: () => { el.textContent = String(Math.round(obj.v)); } }),
+    document.querySelectorAll<HTMLElement>('[data-roll]').forEach((dd, n) => {
+      const value = dd.textContent!.trim();
+      const spoken = document.createElement('span');
+      spoken.className = 'visually-hidden';
+      spoken.textContent = value;
+      let digit = 0;
+      const reels = [...value].map((char) => {
+        const reel = document.createElement('span'), strip = document.createElement('span'), hold = document.createElement('i');
+        const isDigit = /\d/.test(char), step = Math.min(digit, 3); // long numbers stop spinning together
+        // a digit counts up through one or more full turns; a sign (+ / K) slides in once
+        const cells = isDigit ? Array.from({ length: (1 + step) * 10 + Number(char) + 1 }, (_, i) => String(i % 10)) : ['', char];
+        reel.className = char === '/' ? 'reel slash' : 'reel';
+        reel.setAttribute('aria-hidden', 'true');
+        hold.textContent = char;
+        strip.className = 'strip';
+        strip.append(...cells.map((c) => Object.assign(document.createElement('b'), { textContent: c })));
+        strip.style.setProperty('--to', String(cells.length - 1));
+        strip.style.setProperty('--time', isDigit ? `${1.7 + step * 0.3}s` : '.9s');
+        strip.style.setProperty('--wait', `${n * 0.12 + (isDigit ? 0 : 0.5 + step * 0.3)}s`);
+        if (isDigit) digit++;
+        reel.append(hold, strip);
+        return reel;
       });
+      dd.replaceChildren(spoken, ...reels);
+      seen.observe(dd);
     });
   }
 </script>

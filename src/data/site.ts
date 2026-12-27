@@ -27,8 +27,12 @@ export const profile = {
   ] as [string, string | string[]][],
 };
 
+// The "In numbers" row on the home page.
 export const stats = {
   pmYears: 7,
-  devYears: 3,
-  companies: 2,
+  devYears: 5,
+  projects: '50+',
+  // The headline figure, as it should read ('10K+', '250,000'), with a short label. It has to come
+  // from Ridwan; while it is empty the row shows that the teams are on call 24/7.
+  big: { value: '', label: '' },
 };
