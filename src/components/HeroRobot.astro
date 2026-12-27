@@ -164,11 +164,6 @@ const right = [
     content: ''; position: absolute; left: 50%; top: -18px; height: calc(var(--stage) * .33 + 220px); width: calc(100vw + 240px); transform: translateX(-50%);
     background: var(--bg); filter: blur(22px); z-index: 2; pointer-events: none;
   }
-  /* the moving dot grid stays out of the lettering */
-  .hello::after {
-    content: ''; position: absolute; left: 50%; top: 24px; height: calc(100% + 80px); width: min(100vw, 74vw + 60px); transform: translateX(-50%);
-    background: var(--bg); filter: blur(18px); z-index: 3; pointer-events: none;
-  }
   .greet { margin: 0 0 14px; font: 600 18px/1.2 var(--font-mono); color: var(--accent-text); white-space: nowrap; }
   .name { margin: 0; font: 800 clamp(30px, 6.2vw, 96px)/1 var(--font-name); word-spacing: -.2em; color: var(--fg); }
   .greet, .name { position: relative; z-index: 4; }
@@ -188,6 +183,8 @@ const right = [
   :global(html.intro-pending) .intro { transform: translateY(40px); }
 
   .intro { position: relative; z-index: 4; margin-top: 22px; transition: opacity 1s var(--ease) .35s, transform 1s var(--ease) .35s, visibility 0s; }
+  /* the dot grid runs behind the text; a page-coloured edge keeps a dot from touching a letter */
+  .role, .offer { text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 4px var(--bg), 0 0 5px var(--bg); }
   .role { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: .5em; margin: 0; font: 500 clamp(18px, 1.8vw, 26px)/1.2 var(--font-display); }
   .role i { font-style: normal; color: var(--accent-text); }
   .offer { margin: 14px auto 0; font-size: 17px; line-height: 1.7; color: var(--muted); }

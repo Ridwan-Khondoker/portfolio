@@ -30,6 +30,9 @@ const { theme = 'dark' } = Astro.props;
 </section>
 
 <style>
+  /* the reels below are far taller than the section; their own clip-path hides them but still lets them
+     lengthen the page, which left a long blank stretch under the footer */
+  .stats { overflow: hidden; overflow: clip; }
   .stats .label { margin-bottom: 32px; }
   .grid { display: grid; grid-template-columns: var(--columns); margin: 0; border-top: 1px solid var(--line); }
   .stat { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 12px; padding: 28px 24px 0 0; border-right: 1px solid var(--line); }
