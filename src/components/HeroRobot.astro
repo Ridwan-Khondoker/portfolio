@@ -39,12 +39,21 @@ const right = [
     </nav>
   </div>
 
-  <!-- The words are real text: the canvas draws the same ones as a loop on top (scripts/lettering.ts).
-       Without the script or with reduced motion they simply stay. -->
+  <!-- The first two lines are what search engines, screen readers and reduced motion get. For everyone
+       else the loop runs in their place (scripts/lettering.ts). -->
   <div class="hello" data-hello>
-    <p class="greet hero-ui" data-greet>Welcome to {site.studio}. Hello, I'm</p>
-    <h1 id="hero-name" class="name hero-ui" data-title>{site.name}</h1>
-    <canvas class="lettering" aria-hidden="true" data-lettering data-studio={site.studio} data-name={site.name} data-logo={JSON.stringify(logoPaths)}></canvas>
+    <p class="greet hero-ui">Welcome to {site.studio}. Hello, I'm</p>
+    <h1 id="hero-name" class="name hero-ui">{site.name}</h1>
+    <div class="loop" aria-hidden="true" data-loop data-logo={JSON.stringify(logoPaths)}>
+      {([['Welcome to', site.studio], ["Hello, I'm", site.name]] as const).map(([greeting, word]) => (
+        <div class="word" data-word>
+          <p class="greet"><span>{greeting}</span></p>
+          <p class="name">{word.split(' ').map((part) => <Fragment><span>{part}</span>{' '}</Fragment>)}</p>
+        </div>
+      ))}
+      <canvas></canvas>
+      {[0, 1, 2].map(() => <i data-block></i>)}
+    </div>
   </div>
   <div class="intro hero-ui">
     <p class="role">
@@ -160,13 +169,18 @@ const right = [
     content: ''; position: absolute; left: 50%; top: -18px; height: calc(var(--stage) * .33 + 220px); width: calc(100vw + 240px); transform: translateX(-50%);
     background: var(--bg); filter: blur(22px); z-index: 2; pointer-events: none;
   }
-  .greet { margin: 0 0 12px; font: 600 18px/1 var(--font-mono); color: var(--accent-text); white-space: nowrap; }
-  .name { font: 700 clamp(40px, 7.3vw, 128px)/.86 var(--font-name); letter-spacing: 0; color: var(--fg); }
+  .greet { margin: 0 0 14px; font: 600 18px/1.2 var(--font-mono); color: var(--accent-text); white-space: nowrap; }
+  .name { margin: 0; font: var(--name-font); font-stretch: var(--name-stretch); font-size: clamp(40px, 5.9vw, 112px); line-height: 1; letter-spacing: -.03em; color: var(--fg); }
   .greet, .name { position: relative; z-index: 4; }
-  .lettering { position: absolute; z-index: 4; left: 50%; top: 0; width: 100vw; height: 100%; transform: translateX(-50%); pointer-events: none; }
-  /* the canvas takes over from the text (which stays for screen readers) */
-  .hello[data-live] :is(.greet, .name) { opacity: 0; }
-  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) { .hello :is(.greet, .name) { opacity: 0; } }
+  .loop { position: absolute; z-index: 4; left: 50%; top: 0; width: 100vw; height: 100%; transform: translateX(-50%); pointer-events: none; }
+  .loop canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .word { position: absolute; left: 0; right: 0; top: 30px; }
+  .word span { display: inline-block; visibility: hidden; }
+  .loop i { position: absolute; z-index: 5; left: 0; top: 0; width: 1px; height: 1px; background: var(--violet); transform-origin: 0 0; visibility: hidden; }
+  /* the loop takes over from the text (which stays for screen readers) */
+  .hello[data-live] > :is(.greet, .name) { opacity: 0; }
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) { .hello > :is(.greet, .name) { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .loop { display: none; } }
   /* intro: the robot comes up first; the line under the lettering follows once it has settled */
   :global(html.intro-pending) .intro { transform: translateY(40px); }
 
@@ -208,12 +222,13 @@ const right = [
     .tree-r { transform: perspective(700px) rotateY(12deg); }
     .tree a { font-size: 13px; gap: 8px; padding: 0 10px 0 14px; }
     .tree a i { width: 20px; height: 20px; font-size: 11px; }
-    .name { font-size: 10vw; }
+    .name { font-size: 8vw; }
   }
   @media (max-width: 599px) {
-    /* the name takes two lines, so its dots stay big enough to read as dots */
+    /* the name takes two lines, so it stays big */
     .greet { font-size: min(16px, 4.4vw); }
-    .name { font-size: clamp(48px, 16.6vw, 92px); line-height: .92; }
+    .name { font-size: 14vw; }
+    .word .name span { display: block; width: fit-content; margin: 0 auto; }
     .live .slot { display: block; width: fit-content !important; margin: 0 auto; transition: none; }
   }
 </style>
@@ -249,9 +264,9 @@ const right = [
   // RK Studio → the name → the monogram, on a loop. It starts when the preloader says so, or at once.
   const root = document.documentElement;
   const hello = document.querySelector<HTMLElement>('[data-hello]');
-  const canvas = document.querySelector<HTMLCanvasElement>('[data-lettering]');
+  const loop = document.querySelector<HTMLElement>('[data-loop]');
   const slot = document.querySelector<HTMLElement>('[data-offers]');
-  if (hello && canvas && slot && !reduceMotion) {
+  if (hello && loop && slot && !reduceMotion) {
     hello.setAttribute('data-live', '');
     const offers = JSON.parse(slot.dataset.offers!) as string[];
     const said = slot.querySelector('b')!;
@@ -266,22 +281,20 @@ const right = [
       await wait(520);
       delete slot.dataset.cut;
     };
-    // both fonts have to be there before the words are turned into dots
-    Promise.all([document.fonts.load("700 100px 'RK Dots'", 'RK'), document.fonts.load("400 18px 'JetBrains Mono'", 'Hello')])
-      .catch(() => {})
-      .then(() => {
-        const lettering = initLettering(hello, canvas, {
-          studio: canvas.dataset.studio!, name: canvas.dataset.name!, logo: JSON.parse(canvas.dataset.logo!),
-          onScene: (n) => { void offer(offers[(n + 1) % offers.length]); },
-        });
-        if (!lettering) { hello.removeAttribute('data-live'); return; }
-        const begin = () => lettering.start();
-        if (root.classList.contains('intro-pending')) {
-          addEventListener('hero:letters', begin, { once: true });
-          // whatever ends the intro also starts the loop
-          new MutationObserver((_m, o) => { if (!root.classList.contains('intro-pending')) { o.disconnect(); begin(); } }).observe(root, { attributes: true, attributeFilter: ['class'] });
-        } else begin();
+    // the blocks are measured from the words, so the fonts have to be there first
+    Promise.all([document.fonts.load("800 1em 'Mona Sans Variable'", 'RK'), document.fonts.ready]).catch(() => {}).then(() => {
+      const lettering = initLettering(loop, {
+        logo: JSON.parse(loop.dataset.logo!),
+        onScene: (n) => { void offer(offers[(n + 1) % offers.length]); },
       });
+      if (!lettering) { hello.removeAttribute('data-live'); return; }
+      const begin = () => lettering.start();
+      if (root.classList.contains('intro-pending')) {
+        addEventListener('hero:letters', begin, { once: true });
+        // whatever ends the intro also starts the loop
+        new MutationObserver((_m, o) => { if (!root.classList.contains('intro-pending')) { o.disconnect(); begin(); } }).observe(root, { attributes: true, attributeFilter: ['class'] });
+      } else begin();
+    });
   }
 
   // Marquee drifts with scroll position rather than looping on its own.
