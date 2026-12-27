@@ -4,7 +4,14 @@
 @import '@fontsource/inter/400.css';
 @import '@fontsource/inter/500.css';
 @import '@fontsource/jetbrains-mono/400.css';
-@import '@fontsource/doto/800.css';
+
+/* the dot lettering: Chakra Petch redrawn in dots by scripts/dot-font.py */
+@font-face {
+  font-family: 'RK Dots';
+  src: url('../assets/fonts/rk-dots.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
 
 /* ---------- tokens ---------- */
 :root {
@@ -16,7 +23,7 @@
   --font-display: 'Chakra Petch', 'Bahnschrift', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --font-name: 'Doto', var(--font-display);
+  --font-name: 'RK Dots', var(--font-display);
 
   --content: 1200px;
   --gutter: clamp(20px, 5vw, 88px);

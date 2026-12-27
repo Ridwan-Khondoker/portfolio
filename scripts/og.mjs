@@ -16,12 +16,12 @@ const bust = (side) => {
   if (!file) throw new Error(`src/assets/portrait/face-${side}.* is missing`);
   return data(`src/assets/portrait/${file}`, `image/${path.extname(file).slice(1).replace('jpg', 'jpeg')}`);
 };
-// The monogram's paths, read from the component so the card always matches the header logo.
-const logo = [...readFileSync(path.join(root, 'src/components/Logo.astro'), 'utf8').matchAll(/<path d="([^"]+)"/g)]
+// The monogram's paths, read from the site's own data so the card always matches the header logo.
+const logo = [...readFileSync(path.join(root, 'src/data/logo.ts'), 'utf8').matchAll(/'(M[^']+)'/g)]
   .map((m) => `<path d="${m[1]}"/>`).join('');
 
 const html = `<!doctype html><meta charset="utf-8"><style>
-  @font-face { font-family: Doto; font-weight: 800; src: url(${font('doto', 'doto-latin-800-normal.woff2')}); }
+  @font-face { font-family: Dots; font-weight: 700; src: url(${data('src/assets/fonts/rk-dots.woff2', 'font/woff2')}); }
   @font-face { font-family: Chakra; font-weight: 600; src: url(${font('chakra-petch', 'chakra-petch-latin-600-normal.woff2')}); }
   @font-face { font-family: Mono; font-weight: 400; src: url(${font('jetbrains-mono', 'jetbrains-mono-latin-400-normal.woff2')}); }
   * { margin: 0; box-sizing: border-box; }
@@ -34,7 +34,7 @@ const html = `<!doctype html><meta charset="utf-8"><style>
   .copy { position: absolute; inset: 56px auto 52px 64px; display: flex; flex-direction: column; justify-content: space-between; }
   svg { align-self: flex-start; width: 62px; height: 40px; color: #b026ff; }
   .hello { font: 400 22px/1 Mono; color: #d98cff; margin-bottom: 18px; }
-  h1 { font: 800 84px/.95 Doto; letter-spacing: .02em; }
+  h1 { font: 700 100px/.96 Dots; }
   .roles { margin-top: 26px; font: 600 30px/1.2 Chakra; }
   .roles i { font-style: normal; color: #b026ff; padding: 0 .2em; }
   .site { font: 400 20px/1 Mono; color: #a99fbb; }
