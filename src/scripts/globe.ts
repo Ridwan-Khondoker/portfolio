@@ -4,7 +4,7 @@ import { landDots } from '../data/land';
 
 type Vec = [number, number, number];
 type Point = { x: number; y: number; z: number };
-type City = { country: string; lat: number; lon: number; hub: boolean; hq: boolean; place?: string }; // headquarters' country has its places named
+type City = { country: string; lat: number; lon: number; hub: boolean; hq: boolean; place?: string; beside?: boolean }; // headquarters' country has its places named
 
 const RAD = Math.PI / 180;
 const SIZE = 0.38; // the globe's radius, as a share of the canvas: leaves room for the paths and names
@@ -42,7 +42,7 @@ export function initGlobe() {
   const all: City[] = JSON.parse(canvas.dataset.offices || '[]');
   // a second place right beside a hub (New York next to New Jersey) would only smudge its marker
   const cities = all
-    .filter((c) => c.hub || !all.some((h) => h.hub && Math.hypot(h.lat - c.lat, h.lon - c.lon) < 1))
+    .filter((c) => c.hub || c.beside || !all.some((h) => h.hub && Math.hypot(h.lat - c.lat, h.lon - c.lon) < 1))
     .map((c) => ({ ...c, at: unit(c.lat, c.lon), side: 1, rise: -1, shown: 0 }));
   const hq = cities.find((c) => c.hq);
   const hubs = cities.filter((c) => c.hub);
@@ -69,6 +69,13 @@ export function initGlobe() {
     W = stage.clientWidth;
     H = stage.clientHeight;
     R = Math.min(W, H) * SIZE;
+    // a place right beside headquarters is set to its east, far enough to be seen at any size
+    for (const c of cities) {
+      if (!hq || !c.beside || !R) continue;
+      c.at = unit(hq.lat, hq.lon + Math.max(12, R / 16) / R / Math.cos(hq.lat * RAD) / RAD);
+      const route = routes.find((r) => r.to === c);
+      if (route) route.path = flight(hq.at, c.at);
+    }
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -289,8 +296,8 @@ export function initGlobe() {
       g.fillText(text, x, y);
     };
     // fades a name in or out; it goes as its country turns towards the edge, and dims while another is pointed at
-    const show = (c: (typeof cities)[number], z: number, box: Box, gap: number) => {
-      const goal = taken.some((t) => touch(box, t, gap)) ? 0 : clamp((z - 0.1) / 0.2, 0, 1) * (focus && !focusIs(c) ? 0.45 : 1);
+    const show = (c: (typeof cities)[number], z: number, box: Box, gap: number, room = 1) => {
+      const goal = taken.some((t) => touch(box, t, gap)) ? 0 : clamp((z - 0.1) / 0.2, 0, 1) * room * (focus && !focusIs(c) ? 0.45 : 1);
       if (goal > 0) taken.push(box);
       c.shown += (goal - c.shown) * (reduce ? 1 : Math.min(1, dt * 9));
       return c.shown >= 0.02 && z > 0;
@@ -313,7 +320,8 @@ export function initGlobe() {
     g.font = PLACE;
     for (const [c, s] of spots) {
       const p = project(c.at), x = p.x + s.x, y = p.y + s.y;
-      if (show(c, p.z, { l: x, r: x + s.w, t: y - 7, b: y + 7 }, 2)) write(c.place!, x, y, ink, c.shown * 0.9);
+      const room = clamp((Math.min(x, W - x - s.w) - 1) / 3, 0, 1); // gone before it reaches the edge
+      if (room && show(c, p.z, { l: x, r: x + s.w, t: y - 7, b: y + 7 }, 2, room)) write(c.place!, x, y, ink, c.shown * 0.9);
     }
 
     if (visible) requestAnimationFrame(draw);

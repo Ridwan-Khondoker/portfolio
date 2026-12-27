@@ -2,7 +2,7 @@
 import { offices, countryCount, inWords } from '../data/team';
 
 // what the canvas needs: one marker per city (scripts/globe.ts)
-const markers = offices.flatMap((o) => o.cities.map((c) => ({ country: o.country, lat: c.lat, lon: c.lon, hub: !!c.hub, hq: !!(o.hq && c.hub), place: o.hq ? c.name : undefined })));
+const markers = offices.flatMap((o) => o.cities.map((c) => ({ country: o.country, lat: c.lat, lon: c.lon, hub: !!c.hub, hq: !!(o.hq && c.hub), place: o.hq ? c.name : undefined, beside: c.beside })));
 // where the globe turns to for a country: the middle of its cities
 const middle = (lons: number[]) => (Math.min(...lons) + Math.max(...lons)) / 2;
 const countries = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(offices.map((o) => o.country));

@@ -1,6 +1,8 @@
 // The teams behind the work: one entry per country, with its cities for the globe.
 // Every count of countries on the site is read from here, so adding a team is one edit.
-export type City = { name: string; lat: number; lon: number; hub?: boolean };
+// `beside`: so close to headquarters that its marker would be hidden, so the globe sets it just to the
+// east, where it can be seen.
+export type City = { name: string; lat: number; lon: number; hub?: boolean; beside?: boolean };
 export type Office = { country: string; hq?: boolean; desc: string; cities: City[] };
 
 export const offices: Office[] = [
@@ -10,10 +12,10 @@ export const offices: Office[] = [
     cities: [
       { name: 'New Jersey', lat: 40.74, lon: -74.17, hub: true },
       { name: 'New York', lat: 40.71, lon: -74.01 },
-      // five stand-ins, shown at Ridwan's request until he sends the real locations: replace them all
+      { name: 'New Rochelle', lat: 40.91, lon: -73.78, beside: true },
+      // four stand-ins, shown at Ridwan's request until he sends the real locations: replace them all
       { name: 'Washington', lat: 47.4, lon: -120.7 },
       { name: 'California', lat: 37.4, lon: -121.6 },
-      { name: 'Illinois', lat: 39.9, lon: -89.2 },
       { name: 'Texas', lat: 30.6, lon: -97.9 },
       { name: 'Florida', lat: 27.9, lon: -81.6 },
     ],
