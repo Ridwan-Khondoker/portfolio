@@ -83,6 +83,8 @@ const no = (i: number) => String(i + 1).padStart(2, '0');
         const r = el.getBoundingClientRect();
         if (r.top <= mid && r.bottom > mid) hit = i;
       }
+      // past the last chapter (the footer) it stays on that one, also when arriving there in one jump
+      if (hit < 0 && parts.length && parts[parts.length - 1].el.getBoundingClientRect().bottom <= mid) hit = parts[parts.length - 1].i;
       if (hit >= 0) show(hit);
     };
     const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
