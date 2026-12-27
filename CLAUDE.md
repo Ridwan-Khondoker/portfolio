@@ -44,6 +44,7 @@ npm run og           # re-render the link-preview card (public/og.jpg) after bra
 - `src/components/Logo.astro`: the RK monogram as an inline SVG (takes `currentColor`). `public/favicon.svg` is the violet mark on a black tile; `favicon-32.png` and `apple-touch-icon.png` are rendered from it.
 - `public/assets/nexbot.splinecode`: the robot scene. The preloader downloads it once and hands the viewer a blob URL.
 - `src/assets/robot/poster.webp`: a still of the settled robot, captured from the live scene at a 1440×900 viewport (full stage height, sides cropped, transparent). It stands in when the 3D scene is off (reduced motion, data-saver, no WebGL), late or failing; `html[data-robot]` holds that state. Re-capture it if the scene changes.
+- `public/serve.json`: caching rules for `serve`. Browsers check for a newer copy of every page before showing it, so an update reaches everyone at once; the files in `_astro/` have versioned names and are kept.
 - `public/og.jpg`: the link-preview card, rendered by `scripts/og.mjs`. `Base.astro` adds the share tags; `src/pages/sitemap.xml.ts` and `public/robots.txt` cover search engines.
 - Contact form (`src/pages/contact.astro`): sends through the FormSubmit relay to `site.email`. A new address must be activated once by submitting the live form and clicking FormSubmit's email. `site.bookingUrl` turns on the "Book a call" links.
 
