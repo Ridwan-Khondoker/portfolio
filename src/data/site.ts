@@ -5,7 +5,6 @@ export const site = {
   studio: 'RK Studio',
   role: 'Software engineer & project manager',
   email: 'founder@ridwankhondoker.dev',
-  base: 'Dhaka, Bangladesh',
   companies: ['Tribe Marketing', 'Happy To Deliver'],
   // Add links here and the footer/menu pick them up.
   socials: [] as { label: string; href: string }[],
@@ -20,7 +19,7 @@ export const profile = {
     ['Roles', 'Software engineer · Project manager'],
     // one line per company (a list renders stacked)
     ['Companies', ['CTO at Happy To Deliver', 'Project manager at Tribe Marketing']],
-    ['Based in', 'Dhaka, Bangladesh'],
+    ['Focus', 'Websites · Online stores · Dashboards\u00a0&\u00a0apps'],
     ['Team', `${countryCount} countries, on call 24/7`],
     ['Core stack', 'TypeScript · React · Next.js · Node.js · Python · Laravel'],
     ['AI & automation', 'AI agents · RAG · LLM APIs · MCP · Workflow automation'],
