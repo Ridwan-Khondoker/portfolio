@@ -1,7 +1,7 @@
 ---
 import { offices, countryCount, inWords } from '../data/team';
 
-// what the canvas needs: one marker per city (scripts/globe.js)
+// what the canvas needs: one marker per city (scripts/globe.ts)
 const markers = offices.flatMap((o) => o.cities.map((c) => ({ country: o.country, lat: c.lat, lon: c.lon, hub: !!c.hub, hq: !!(o.hq && c.hub) })));
 const countries = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(offices.map((o) => o.country));
 ---
@@ -13,7 +13,7 @@ const countries = new Intl.ListFormat('en', { style: 'long', type: 'conjunction'
       <div class="globe-stage"><canvas id="globe" role="img" aria-label={`Rotating globe marking teams in ${countries}`} data-offices={JSON.stringify(markers)}></canvas></div>
       <ul class="offices">
         {offices.map((o) => (
-          <li class:list={{ hq: o.hq }} data-lon={(o.cities.find((c) => c.hub) ?? o.cities[0]).lon} tabindex="0">
+          <li class:list={{ hq: o.hq }} data-country={o.country} data-lon={(o.cities.find((c) => c.hub) ?? o.cities[0]).lon} tabindex="0">
             <i class="pin" aria-hidden="true"></i>
             <div><span class="city">{o.country}</span><span class="desc">{o.desc}</span><span class="cities">{o.cities.map((c) => c.name).join(' · ')}</span></div>
           </li>
@@ -43,6 +43,6 @@ const countries = new Intl.ListFormat('en', { style: 'long', type: 'conjunction'
 </style>
 
 <script>
-  import { initGlobe } from '../scripts/globe.js';
+  import { initGlobe } from '../scripts/globe';
   initGlobe();
 </script>
