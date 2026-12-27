@@ -12,9 +12,12 @@ const GAP = 4;                // cells between two words
 const LEADING = 10;           // cells from one line to the next
 const FINE = 2;               // the monogram is drawn this much finer than the words
 const SPLIT = 3;              // each dot breaks into at least this many while it whirls
-const SWIRL = 2;              // from one word to the next (s)
+const SWIRL = 3.1;            // from one word to the next: two swirls (s)
+const SPIN = 1.5 * Math.PI;    // how far the galaxy between two words turns
+const ARMS = 3;
+const BEAT = 2.1;             // how often the line at the bottom changes (s)
 const BLOCK = 0.8;            // the block passing over the small line (s)
-const HOLD = [2.3, 3, 2.6];   // RK Studio, the name, the monogram
+const HOLD = [2.2, 2.8, 2.4];   // RK Studio, the name, the monogram
 const LOGO = { x: -1, w: 1000, h: 641 };   // the monogram's viewBox
 
 type Spot = { x: number; y: number; r: number };          // where a dot rests and its size, in grid cells
@@ -25,13 +28,14 @@ export type LetteringOptions = {
   words: string[];
   /** Path data of the monogram. */
   logo: string[];
-  /** Called once per word or logo, while it stands still. */
-  onScene?: (count: number) => void;
+  /** Called at a steady beat while the loop runs, for the line at the bottom. */
+  onBeat?: (count: number) => void;
 };
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
+const nearest = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 const middle = (spots: Spot[]) => {
   const xs = spots.map((s) => s.x), ys = spots.map((s) => s.y);
   return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
@@ -89,6 +93,7 @@ export function initLettering(host: HTMLElement, opts: LetteringOptions) {
   const total = HOLD.reduce((a, b) => a + b + SWIRL, 0);
   let W = 0, H = 0, dpr = 1, count = 0;
   let scenes: Dot[][] = [];
+  let galaxy: { turn: number; far: number }[] = [];   // where each dot goes between two words
   const hub = { x: 0, y: 0, w: 1, h: 1 };     // the ellipse the dots whirl on
 
   function layout() {
@@ -108,6 +113,12 @@ export function initLettering(host: HTMLElement, opts: LetteringOptions) {
     hub.x = W / 2; hub.y = title.top - box.top + title.height / 2;
     hub.w = (pitch * wide) / 2; hub.h = clamp(hub.w * 0.21, 70, 94);
     count = Math.max(...shapes.map((s) => s.length), words[1].length * SPLIT);
+    // the word is cut in as many parts as there are arms, and each part runs into its own arm
+    galaxy = Array.from({ length: count }, (_, i) => {
+      const part = (i * ARMS) / count, arm = Math.floor(part), along = part - arm, stray = (i * 0.618034) % 1 - 0.5, side = (i * 0.754878) % 1 - 0.5;
+      const far = 0.1 + 0.9 * along ** 0.7;
+      return { turn: (arm * Math.PI * 2) / ARMS - far * 3.6 + stray * 0.5 * (1.1 - 0.6 * far), far: far + side * 0.12 };
+    });
     scenes = shapes.map((shape) => {
       // read from left to right, so a dot's next place is on the same side; where a shape needs fewer
       // dots, some share a place
@@ -133,19 +144,19 @@ export function initLettering(host: HTMLElement, opts: LetteringOptions) {
       const b = to[i];
       let x = b.x, y = b.y, r = b.r, shade = 0, round = 0;
       if (p < 1) {
-        const a = from?.[i] ?? { ...b, turn: i * 2.399963, far: 0.94 * Math.sqrt((i + 0.5) / count), r: 0 };
-        // the middle leads and the rim follows, which winds the word up into a spiral; the parts of
-        // one dot leave a moment apart and drift from each other on the way
-        const stray = (i * 0.618034) % 1;
-        const t = clamp(p * 1.4 - 0.28 * Math.min(1, (a.far + b.far) / 2) - 0.12 * stray), e = smooth(t), out = Math.sin(Math.PI * t);
-        let gap = b.turn - a.turn;
-        gap = Math.atan2(Math.sin(gap), Math.cos(gap));
-        const angle = a.turn + (gap + Math.PI * 2) * e, far = mix(a.far, b.far, e) * (1 - 0.28 * out) + 0.16 * (stray - 0.4) * out;
+        const g = galaxy[i], a = from?.[i] ?? { ...b, turn: g.turn - Math.PI * 2, far: g.far * 1.08, r: 0 };
+        // first swirl: the word winds up, the middle ahead of the rim, and runs into the arms of the
+        // galaxy; second swirl: the galaxy spins, then unwinds into the next word
+        const stray = (i * 0.618034) % 1, lag = 0.1 * Math.min(1, (a.far + b.far) / 2) + 0.05 * stray;
+        const e = smooth(clamp((p - lag) / 0.44)), f = smooth(clamp((p - 0.42 - lag) / 0.43)), out = e * (1 - f);
+        const met = g.turn + SPIN, gap = nearest(g.turn - a.turn), rest = nearest(b.turn - met);
+        const angle = a.turn + (gap + Math.PI * 2) * e + SPIN * smooth(clamp((p - 0.12) / 0.76)) + (rest + Math.PI * 2) * f;
+        const far = mix(mix(a.far, g.far, e), b.far, f);
         const near = Math.sin(angle) * out;               // towards you, or behind
-        x = hub.x + Math.cos(angle) * far * hub.w;
-        y = hub.y + Math.sin(angle) * far * hub.h - 10 * out;   // lifted a little, clear of the line below
-        r = mix(a.r, b.r, from ? e : clamp(t * 3)) * (1 - 0.42 * out + 0.3 * near);
-        shade = Math.round(7 * clamp(out * 1.25 * (0.75 + 0.35 * near)));
+        x = hub.x + Math.cos(angle) * far * hub.w * (1 - 0.18 * out);
+        y = hub.y + Math.sin(angle) * far * hub.h * (1 - 0.2 * clamp(out * 4)) - 10 * out;   // flatter and lifted a little, clear of the line below
+        r = (from ? mix(mix(a.r, b.r, 0.5 * e), b.r, f) : b.r * clamp(e * 2)) * (1 - 0.4 * out + 0.32 * near);
+        shade = Math.round(7 * clamp(out * 1.1 * (0.78 + 0.34 * near)));
         round = clamp(out * 3);                           // square at rest, round on the move
       }
       if (r < 0.1) continue;
@@ -157,7 +168,7 @@ export function initLettering(host: HTMLElement, opts: LetteringOptions) {
     paths.forEach((path, i) => { if (path) { ctx!.fillStyle = SHADES[i]; ctx!.fill(path); } });
   }
 
-  let clock = 0, last = 0, raf = 0, visible = false, running = false, told = -1, drawn = -1;
+  let clock = SWIRL * 0.1, last = 0, raf = 0, visible = false, running = false, told = -1, drawn = -1;
   function show() {
     const round = Math.floor(clock / total);
     let t = clock % total, n = 0;
@@ -173,7 +184,8 @@ export function initLettering(host: HTMLElement, opts: LetteringOptions) {
       g.style.setProperty('--out', `${100 * smooth(clamp(u * 2))}%`);
       g.style.setProperty('--in', `${100 * smooth(clamp(u * 2 - 1))}%`);
     });
-    if (p === 1 && t > SWIRL + 0.6 && scene > told) { told = scene; opts.onScene?.(scene); }
+    const beat = Math.floor(clock / BEAT);
+    if (beat > told) { told = beat; if (beat) opts.onBeat?.(beat); }
   }
   function tick(now: number) {
     raf = requestAnimationFrame(tick);

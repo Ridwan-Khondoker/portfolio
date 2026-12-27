@@ -103,7 +103,7 @@ const right = [
   .tree {
     --row: 46px; --gap: calc(var(--stage) * .21 - var(--row)); --fan: clamp(70px, 7vw, 112px);
     --out: min(170px, max(0px, (100vw - 2 * var(--gutter) - var(--content)) / 2 - 60px));
-    position: absolute; top: 22%; z-index: 5; width: var(--branch);
+    position: absolute; top: 18.5%; z-index: 5; width: var(--branch);
     display: flex; flex-direction: column; gap: var(--gap);
   }
   .tree-l { left: calc(-1 * var(--out)); transform: perspective(800px) rotateY(-22deg); transform-origin: 100% 50%; }
@@ -192,8 +192,8 @@ const right = [
   .role i { font-style: normal; color: var(--accent-text); }
   .offer { margin: 14px auto 0; font-size: 17px; line-height: 1.7; color: var(--muted); }
   /* what gets delivered: the word rolls up and the next one follows */
-  .slot { position: relative; display: inline-block; vertical-align: bottom; overflow: hidden; white-space: nowrap; transition: width .5s var(--ease-in-out); }
-  .slot b { display: inline-block; padding: 0 .12em; font-weight: 500; color: var(--accent-text); transition: transform .42s var(--ease-in-out); }
+  .slot { position: relative; display: inline-block; vertical-align: bottom; overflow: hidden; white-space: nowrap; transition: width .24s var(--ease-in-out); }
+  .slot b { display: inline-block; padding: 0 .12em; font-weight: 500; color: var(--accent-text); transition: transform .17s var(--ease-in-out); }
   .slot[data-roll='out'] b { transform: translateY(-105%); }
   .slot[data-roll='in'] b { transform: translateY(105%); transition: none; }
   .still { display: none; }
@@ -219,7 +219,7 @@ const right = [
     .hero { --stage: calc(100vh - 170px - var(--header-h)); --stage: calc(100svh - 170px - var(--header-h)); padding-top: var(--header-h); }
     /* no room beside the robot: the menu sits above it, partly over the empty top of its canvas */
     .stage { margin-top: 116px; }
-    .tree { top: -116px; width: calc(50% - 8px); --fan: 34px; --row: 38px; --gap: 12px; --out: 0px; }
+    .tree { top: -120px; width: calc(50% - 8px); --fan: 34px; --row: 38px; --gap: 12px; --out: 0px; }
     .tree-l { transform: perspective(700px) rotateY(-12deg); }
     .tree-r { transform: perspective(700px) rotateY(12deg); }
     .tree a { font-size: 13px; gap: 8px; padding: 0 10px 0 14px; }
@@ -276,7 +276,7 @@ const right = [
     const offer = async (text: string) => {
       slot.style.width = `${slot.offsetWidth}px`;
       slot.dataset.roll = 'out';
-      await wait(420);
+      await wait(170);
       said.textContent = text;
       slot.dataset.roll = 'in';
       slot.style.width = `${said.offsetWidth}px`;   // reading the width also puts the new word in place below
@@ -287,7 +287,7 @@ const right = [
       const lettering = initLettering(loop, {
         words: JSON.parse(loop.dataset.words!),
         logo: JSON.parse(loop.dataset.logo!),
-        onScene: (n) => { void offer(offers[(n + 1) % offers.length]); },
+        onBeat: (n) => { void offer(offers[n % offers.length]); },
       });
       if (!lettering) { hello.removeAttribute('data-live'); return; }
       const begin = () => lettering.start();
