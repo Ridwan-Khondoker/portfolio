@@ -13,6 +13,8 @@
   p { flex: 1 1 200px; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #b9aecb; }
   button { min-height: 32px; padding: 0 12px; border: 1px solid #453a5a; background: none; color: inherit; font: inherit; cursor: pointer; }
   button:hover { border-color: #b026ff; }
+  #options { display: flex; gap: 8px; margin-right: 16px; }
+  #options:empty { display: none; }
   button[aria-pressed='true'] { background: #b026ff; border-color: #b026ff; color: #fff; }
   button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   main { position: relative; min-height: 0; overflow: hidden; }
@@ -22,14 +24,35 @@
 <body>
 <header>
   <p title="{{what}} ({{version}})">{{what}}</p>
+  <div id="options" role="group" aria-label="Versions to try"></div>
   <button type="button" data-size="desktop">Desktop</button>
   <button type="button" data-size="phone">Phone</button>
   <button type="button" data-size="fit">Fit panel</button>
   <button type="button" id="intro">Replay intro</button>
 </header>
+<script>
+  // versions to try: each page of the site asks for the chosen one as it loads
+  const options = "{{options}}";
+  let chosen = 0;
+  try { chosen = Math.max(0, options.findIndex((o) => o.name === localStorage.getItem('option'))); } catch {}
+  function optionCss() { return options[chosen]?.css ?? ''; }
+</script>
 <main><iframe title="The website" src="site/index.html" allow="fullscreen"></iframe></main>
 <script>
 {
+  const bar = document.getElementById('options');
+  const mark = () => [...bar.children].forEach((b, i) => b.setAttribute('aria-pressed', i === chosen));
+  options.forEach((o, i) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: o.name });
+    b.addEventListener('click', () => {
+      chosen = i; mark();
+      try { localStorage.setItem('option', o.name); } catch {}
+      const style = document.querySelector('iframe').contentDocument?.getElementById('panel-option');
+      if (style) style.textContent = o.css;
+    });
+    bar.append(b);
+  });
+  mark();
   const main = document.querySelector('main'), frame = document.querySelector('iframe'), buttons = [...document.querySelectorAll('[data-size]')];
   let size = 'desktop';
   try { size = localStorage.getItem('size') || size; } catch {}
