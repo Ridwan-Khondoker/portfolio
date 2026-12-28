@@ -98,7 +98,8 @@ const right = [
   :global(html[data-robot]) .stage :global(img.poster) { opacity: 1; }
   :global(html[data-robot='off']) spline-viewer { display: none; }
 
-  /* The six buttons follow the line of the robot's shoulders. Their places are measured in stage heights
+  /* The six buttons stand three to a side, well apart, the middle one a little further out: a gentle curve
+     around the robot. Their places are measured in stage heights
      (--x out from the middle, --y down from the top), because the robot is too: they keep the same
      distance from it on every screen, and stay above its hands, which it lifts now and then. */
   .tree { --row: 46px; position: absolute; z-index: 5; }
@@ -107,14 +108,14 @@ const right = [
     .tree a { --out: min(calc(var(--stage) * var(--x)), 50vw - 200px); position: absolute; top: calc(var(--stage) * var(--y) - var(--row) / 2); }
     .tree-l a { right: var(--out); transform: perspective(560px) rotateY(-24deg) rotate(calc(-1 * var(--tilt))); transform-origin: 100% 50%; }
     .tree-r a { left: var(--out); transform: perspective(560px) rotateY(24deg) rotate(var(--tilt)); transform-origin: 0 50%; }
-    .tree a:nth-child(1) { --x: .225; --y: .2; --tilt: 5deg; }
-    .tree a:nth-child(2) { --x: .335; --y: .312; --tilt: 1deg; }
+    .tree a:nth-child(1) { --x: .445; --y: .112; --tilt: 5deg; }
+    .tree a:nth-child(2) { --x: .5; --y: .267; --tilt: 1deg; }
     .tree a:nth-child(3) { --x: .445; --y: .422; --tilt: -4deg; }
   }
   /* narrower than the robot's arms are wide: all six sit above the shoulders */
   @media (min-width: 861px) and (max-aspect-ratio: 7 / 5) {
-    .tree a:nth-child(1) { --x: .21; --y: .155; }
-    .tree a:nth-child(2) { --x: .28; --y: .245; }
+    .tree a:nth-child(1) { --x: .35; --y: .115; }
+    .tree a:nth-child(2) { --x: .395; --y: .225; }
     .tree a:nth-child(3) { --x: .35; --y: .335; }
   }
   .tree a {
