@@ -10,7 +10,8 @@
     "check": "astro check",
     "start": "serve dist -l ${PORT:-3000}",
     "capture": "node scripts/capture.mjs",
-    "og": "node scripts/og.mjs"
+    "og": "node scripts/og.mjs",
+    "panel": "node scripts/panel.mjs"
   },
   "dependencies": {
     "@fontsource/chakra-petch": "^5.3.0",

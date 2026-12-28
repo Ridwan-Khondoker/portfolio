@@ -20,6 +20,7 @@ npm start            # serve dist/ (what Railway runs)
 npm run capture      # screenshot client sites into src/assets/shots (needs their domains reachable)
 npm run capture -- --long   # the long page captures the previews show the top of (clients that already have a shot, and every project in development); add a file name to capture just that one
 npm run og           # re-render the link-preview card (public/og.jpg) after branding or bust photos change
+npm run panel -- "what changed"   # after a build: pack the site into .panel/ to open in Claude's side panel
 ```
 
 ## Where things live
@@ -73,3 +74,4 @@ npm run og           # re-render the link-preview card (public/og.jpg) after bra
 - Run `npm run check` and `npm run build`, and look at the pages in a browser (desktop and ~390px wide) before saying a change is done.
 - Small, reviewable commits, one concern each.
 - `main` is the live site. Work on a branch and push to `main` only when Ridwan approves.
+- Ridwan checks every change before it goes live, without pushing to `main` to see it: build, run `npm run panel`, and publish `.panel/` as the private artifact "Portfolio preview" (the same one each time, so its link stays). They don't want a hosted preview site. The contact form can't send from there, and links to other sites may not open.
