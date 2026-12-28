@@ -74,8 +74,9 @@
   async function download(src: string, onProgress: (f: number) => void) {
     const res = await fetch(src);
     const total = Number(res.headers.get('content-length')) || 0;
-    const reader = res.body?.getReader();
-    if (!reader || !total) {
+    // a reader locks the response, so it is only taken when there is a size to measure against
+    const reader = total ? res.body?.getReader() : undefined;
+    if (!reader) {
       const blob = await res.blob();
       onProgress(1);
       return URL.createObjectURL(blob);
@@ -120,7 +121,7 @@
     const failed = new Promise<void>((r) => addEventListener('unhandledrejection', () => { if (!ready) r(); }, { once: true }));
     const still = () => { if (!ready) root.dataset.robot = 'poster'; };
     let real = 0;
-    const scene = download(src, (f) => { real = f; }).catch(() => src);
+    const scene = download(src, (f) => { real = f; }).catch(() => { real = 1; return src; }); // the viewer then fetches it itself
 
     // A repeat visit in the same session never waits: the page is already visible (Base.astro
     // skips intro-pending) and the robot just fades in once its scene is ready.

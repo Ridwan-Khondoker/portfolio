@@ -201,7 +201,8 @@ const right = [
   }
 
   /* scroll-linked (not looping) marquee, on a band that is always black */
-  .marquee { position: relative; padding: clamp(14px, 1.9vw, 30px) 0 clamp(10px, 1.6vw, 26px); overflow: hidden; }
+  /* one pixel under the black section below, so rounding never leaves a light line between them */
+  .marquee { position: relative; margin-bottom: -1px; padding: clamp(14px, 1.9vw, 30px) 0 clamp(10px, 1.6vw, 26px); overflow: hidden; }
   .marquee-row {
     display: flex; gap: .35em; align-items: center; white-space: nowrap; width: max-content; will-change: transform;
     font: 700 clamp(64px, 11vw, 190px)/.9 var(--font-display); text-transform: uppercase; letter-spacing: -.04em;
