@@ -296,7 +296,7 @@ const right = [
     bot.animate(
       [{ translate: `0 ${Math.round(top)}px`, scale: grow }, { translate: '0 0', scale: 1 }],
       { delay: 800, duration: 2700, easing: 'cubic-bezier(.55, 0, .3, 1)', fill: 'both' },
-    ).startTime = document.timeline.currentTime;
+    ).startTime = performance.now();   // not the timeline's current time: that is the last frame's, from before the scene loaded
   }
 
   // RK Studio → the name → the monogram, on a loop. It starts when the intro ends, or at once.
