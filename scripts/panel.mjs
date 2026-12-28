@@ -46,8 +46,8 @@ for (const f of scripts) {
   writeFileSync(join(site, 'js', plain(f)), code);
 }
 
-// ---- the robot: its scene, and the helper files the viewer otherwise fetches from Spline's servers
-cpSync(join(dist, 'assets/nexbot.splinecode'), join(site, 'robot/scene.bin'));
+// ---- the robot: its scene (named .wasm because the panel serves few kinds of binary file), and the helper files the viewer otherwise fetches from Spline's servers
+cpSync(join(dist, 'assets/nexbot.splinecode'), join(site, 'robot/scene.wasm'));
 if (!existsSync(join(cache, 'package/build/process.wasm'))) {
   mkdirSync(cache, { recursive: true });
   const [{ filename }] = JSON.parse(execFileSync('npm', ['pack', `@splinetool/runtime@${RUNTIME}`, '--json'], { cwd: cache, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
@@ -75,7 +75,7 @@ for (const page of pages) {
       return bare.replace(/^<(img|source)/, (m) => `${m} ${m === '<source' ? 'srcset' : 'src'}="${inline(best)}"`);
     })
     .replace(/<script type="module" src="\/_astro\/([^"]+)"/g, (_m, f) => `<script type="module" src="${up}js/${plain(f)}"`)
-    .replace(/data-src="\/assets\/nexbot\.splinecode"/g, `data-src="${up}robot/scene.bin"`)
+    .replace(/data-src="\/assets\/nexbot\.splinecode"/g, `data-src="${up}robot/scene.wasm"`)
     .replace(/ (href|data-case-study)="(\/[^"]*)"/g, (_m, attr, address) => ` ${attr}="${link(address)}"`)
     // fonts and pictures named by styles; .woff is only there for browsers without .woff2
     .replace(/,\s*url\(\/_astro\/[^)]+\.woff\)\s*format\(["']?woff["']?\)/g, '')
