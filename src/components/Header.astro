@@ -75,6 +75,9 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
      rail and the menu. */
   .header-back {
     position: fixed; inset: 0 0 auto 0; z-index: 8; height: var(--header-h); background: var(--bg);
+    /* Not quite solid on purpose: where something solid covers the top of a WebGL canvas, Chrome cuts
+       the same height off its bottom, and the robot loses its legs. */
+    opacity: .999;
     transition: background-color .7s var(--ease), opacity .3s;
   }
   .header-back[data-clear] { opacity: 0; pointer-events: none; }
