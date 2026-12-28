@@ -67,7 +67,7 @@ const card = new URL('/og.jpg', Astro.site);
         try { booted = sessionStorage.getItem('booted') === '1'; } catch (e) { /* blocked: full intro */ }
         if (!off && !booted) {
           root.classList.add('intro-pending'); // the preloader removes it
-          setTimeout(function () { root.classList.remove('intro-pending'); }, 14000);
+          setTimeout(function () { root.classList.remove('intro-pending', 'intro-open'); }, 16000);
         }
       </script>
     )}
@@ -124,4 +124,8 @@ const card = new URL('/og.jpg', Astro.site);
   .site-header, main > :not(.preloader), .site-footer, .hero-ui {
     transition: opacity .9s var(--ease) .15s, visibility 0s;
   }
+  /* they come in while the robot zooms out; the header drops into place */
+  html.intro-open .site-header { animation: drop-in .9s var(--ease) 1s backwards; }
+  html.intro-open main > :not(.hero, .preloader) { transition-delay: 1.3s, 0s; }
+  @keyframes drop-in { from { opacity: 0; translate: 0 -24px; } }
 </style>

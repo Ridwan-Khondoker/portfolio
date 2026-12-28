@@ -10,7 +10,6 @@
       <li data-step="scene"><span>Systems</span><b>…</b></li>
     </ol>
   </div>
-  <i class="scan" data-scan></i>
 </div>
 
 <style>
@@ -19,7 +18,7 @@
     position: fixed; inset: 0; z-index: 150; background: #f4f1f8; color: #0b0712;
     display: grid; place-items: center; padding: var(--gutter);
   }
-  :global(html:not(.intro-pending)) .preloader { display: none; }
+  :global(html:not(.intro-pending, .intro-open)) .preloader { display: none; }
   .boot { width: min(560px, 100%); }
   .big { margin: 0 0 22px; font: 800 clamp(40px, 6vw, 78px)/1 var(--font-name); letter-spacing: .02em; }
   .big .who { color: #8a00e6; }
@@ -30,7 +29,6 @@
   .log li[data-active], .log li[data-done] { opacity: 1; transform: none; }
   .log li[data-done] b { color: #7200bf; }
   .log b { font-weight: 400; }
-  .scan { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--violet); box-shadow: 0 0 14px 1px rgba(176, 38, 255, .6); opacity: 0; }
 </style>
 
 <script>
@@ -38,7 +36,7 @@
 
   // The boot log runs as a readable sequence: each line stays on screen for a minimum time,
   // the model percentage counts up smoothly (never faster than the real download), and the
-  // screen only wipes away once the robot scene has actually started.
+  // screen only leaves once the robot scene has actually started.
   const root = document.documentElement;
   const el = document.querySelector<HTMLElement>('[data-preloader]')!;
   const bot = document.querySelector<HTMLElement>('.hero spline-viewer');
@@ -53,21 +51,20 @@
   };
   const progress = (p: number) => { bar.style.width = `${Math.round(p * 100)}%`; };
 
-  // Once the wipe starts, the robot zooms out on its own. When it has settled it comes down to its
-  // place (HeroRobot), and the lettering and the rest of the page appear.
-  const revealUI = () => root.classList.remove('intro-pending');
+  // The boot text goes first, so the page is plain white when the robot comes up, close. The scene starts
+  // its zoom-out about a second after it has loaded, and `intro-open` brings the robot's canvas and the
+  // rest of the page into place along with it (HeroRobot, Base).
   let exited = false;
-  // `still`: the robot isn't coming, so there is no zoom-out to wait for before the UI appears
-  function exit(fast = false, still = false) {
+  function exit() {
     if (exited) return;
     exited = true;
-    const scan = el.querySelector<HTMLElement>('[data-scan]')!;
-    const d = fast ? .5 : 1.1;
     gsap.timeline({ onComplete: () => { el.remove(); } })
-      .set(scan, { opacity: 1 })
-      .to(scan, { top: '100%', duration: d, ease: 'power2.inOut' }, 0)
-      .to(el, { clipPath: 'inset(100% 0 0 0)', duration: d, ease: 'power2.inOut' }, 0);
-    setTimeout(revealUI, still ? 250 : 1900);
+      .to(el.querySelector('.boot'), { opacity: 0, y: -14, duration: .3, ease: 'power2.in' })
+      .call(() => {
+        root.classList.replace('intro-pending', 'intro-open');
+        setTimeout(() => root.classList.remove('intro-open'), 3600);
+      })
+      .to(el, { opacity: 0, duration: .5, ease: 'power1.inOut' });
   }
 
   // Downloads the scene, reporting real progress; returns a blob URL so the viewer doesn't fetch it again.
@@ -129,11 +126,11 @@
     try { seen = sessionStorage.getItem('booted') === '1'; } catch { /* storage blocked: show the full boot */ }
     if (seen) {
       el.remove();
+      Promise.race([failed, wait(4000)]).then(still);   // counted from here, so a slow download never leaves the place empty
       bot.setAttribute('url', await scene);
-      Promise.race([failed, wait(4000)]).then(still);
       return;
     }
-    setTimeout(() => { still(); exit(true, !ready); }, 12000); // slow network: never trap the visitor here
+    setTimeout(() => { still(); exit(); }, 12000); // slow network: never trap the visitor here
 
     step('fonts', 'active');
     await Promise.all([document.fonts.ready, wait(900)]);
@@ -146,7 +143,6 @@
 
     bot.setAttribute('url', await scene);
     step('scene', 'active');
-    const beat = wait(900); // the line stays readable even when the scene starts at once
     // started, failed, or handed over but silent for 6s
     const started = await Promise.race([loaded.then(() => true), failed.then(() => false), wait(6000).then(() => false)]);
     try { sessionStorage.setItem('booted', '1'); } catch { /* ignore */ }
@@ -154,13 +150,12 @@
       still();
       step('scene', 'done', 'standby');
       progress(1);
-      exit(true, true);
+      exit();
       return;
     }
-    await beat;
     step('scene', 'done', 'online');
     progress(1);
-    await wait(700); // let "online" land before the wipe
+    await wait(500); // "online" lands, and the text is gone before the scene starts to zoom
     exit();
   }
   boot();
