@@ -1,7 +1,8 @@
 // Packs the built site so it can be opened in Claude's side panel, to look at a change before it goes live.
 // usage: npm run build && npm run panel ["what changed" [option.css ...]]   → .panel/
 // Each option is a stylesheet laid over the site, with a button at the top of the panel to switch to it: for
-// trying a few versions before one is built in. The file's name is the button's text.
+// trying a few versions before one is built in. The file's name is the button's text. One that starts with
+// "/* reload" also opens the home page again, for changes to how it appears.
 // The panel serves plain files from an address of its own and blocks requests to other sites, so links and
 // files become relative, styles and images go into the pages, and the robot's helper files come along.
 import { execFileSync } from 'node:child_process';

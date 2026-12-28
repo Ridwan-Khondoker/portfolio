@@ -49,6 +49,7 @@
       try { localStorage.setItem('option', o.name); } catch {}
       const style = document.querySelector('iframe').contentDocument?.getElementById('panel-option');
       if (style) style.textContent = o.css;
+      if (o.css.startsWith('/* reload')) document.querySelector('iframe').src = 'site/index.html';   // it shows as the page opens
     });
     bar.append(b);
   });

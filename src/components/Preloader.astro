@@ -121,12 +121,11 @@
     const scene = download(src, (f) => { real = f; }).catch(() => { real = 1; return src; }); // the viewer then fetches it itself
 
     // A repeat visit in the same session never waits: the page is already visible (Base.astro
-    // skips intro-pending) and the robot just fades in once its scene is ready.
+    // skips intro-pending) with the robot's still in place, and the live one takes over from it.
     let seen = false;
     try { seen = sessionStorage.getItem('booted') === '1'; } catch { /* storage blocked: show the full boot */ }
     if (seen) {
       el.remove();
-      Promise.race([failed, wait(4000)]).then(still);   // counted from here, so a slow download never leaves the place empty
       bot.setAttribute('url', await scene);
       return;
     }

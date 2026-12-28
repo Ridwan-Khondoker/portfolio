@@ -86,14 +86,18 @@ const right = [
   /* the robot's canvas spans the full viewport width (the stage stays content-width for the nav),
      so shoulders and arms leave at the screen edge instead of being cut on a line */
   spline-viewer { position: absolute; z-index: 1; top: 0; left: 50%; width: 100vw; height: 100%; transform: translateX(-50%); display: block; }
-  /* fades in once its scene has started (on a repeat visit the page is already showing) */
+  /* shown once its scene has started */
   spline-viewer { opacity: 0; transition: opacity .8s var(--ease); transform-origin: 0 0; }
-  spline-viewer[data-ready] { opacity: 1; }
+  /* behind its still it is drawn all the same, too faint to see: a robot at 0 piles up unfinished frames, and the
+     page freezes on them when it is finally shown */
+  :global(html[data-robot='poster']) spline-viewer { opacity: .004; }
+  .hero spline-viewer[data-ready] { opacity: 1; }
   /* The still shares the live canvas's framing (full stage height, centred). html[data-robot] is
-     "off" when the 3D scene never runs and "poster" while it is late or has failed. */
+     "off" when the 3D scene never runs and "poster" until it has landed on a repeat visit, and while it
+     is late or has failed. */
   .stage :global(img.poster) {
     position: absolute; z-index: 1; top: 0; left: 50%; height: 100%; width: auto; max-width: none;
-    transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity .6s var(--ease);
+    transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity .4s linear;
   }
   :global(html[data-robot]) .stage :global(img.poster) { opacity: 1; }
   :global(html[data-robot='off']) spline-viewer { display: none; }
@@ -111,12 +115,15 @@ const right = [
     .tree a:nth-child(1) { --x: .445; --y: .112; --tilt: 5deg; }
     .tree a:nth-child(2) { --x: .5; --y: .267; --tilt: 1deg; }
     .tree a:nth-child(3) { --x: .445; --y: .422; --tilt: -4deg; }
+    /* the full list, shown when nothing moves, keeps to the space between the top two buttons */
+    .offer .still { max-width: min(calc(var(--stage) * .89), 100vw - 400px); margin-inline: auto; padding-inline: 24px; text-wrap: balance; }
   }
   /* narrower than the robot's arms are wide: all six sit above the shoulders */
   @media (min-width: 861px) and (max-aspect-ratio: 7 / 5) {
     .tree a:nth-child(1) { --x: .35; --y: .115; }
     .tree a:nth-child(2) { --x: .395; --y: .225; }
     .tree a:nth-child(3) { --x: .35; --y: .335; }
+    .offer .still { max-width: min(calc(var(--stage) * .7), 100vw - 400px); }
   }
   .tree a {
     display: inline-flex; align-items: center; gap: 12px; width: fit-content; height: var(--row); padding: 0 18px 0 20px;
@@ -191,10 +198,10 @@ const right = [
   .slot[data-roll='out'] b { transform: translateY(-105%); }
   .slot[data-roll='in'] b { transform: translateY(105%); transition: none; }
   .still { display: none; }
-  @media (scripting: none) { .live { display: none; } .still { display: inline; } }
+  @media (scripting: none) { .live { display: none; } .still { display: block; } }
   @media (prefers-reduced-motion: reduce) {
     .live { display: none; }
-    .still { display: inline; }
+    .still { display: block; }
     .tree a::before { animation: none; opacity: .6; }
     .tree a::after, .tree a i::before, .tree a i b { animation: none !important; }
   }
@@ -274,14 +281,26 @@ const right = [
     hideBadge();
     const root = document.documentElement;
     if (root.classList.contains('intro-pending')) open(bot);
-    // The scene opens close up and has zoomed out after 3.3 seconds. Until then the robot is in front of
-    // everything; and if the still already stands there, the live one waits until it is in the same place.
-    const show = () => {
+    // The scene opens close up and has zoomed out after 3.3 seconds. Until then the robot is in front of everything.
+    const settled = () => bot.setAttribute('data-settled', '');
+    if (root.dataset.robot !== 'poster') {
       bot.setAttribute('data-ready', '');
-      if (root.dataset.robot === 'poster') delete root.dataset.robot;
+      setTimeout(settled, 3400);
+      return;
+    }
+    // If the still already stands there (a repeat visit, a slow start), the live one waits until its camera has
+    // pulled all the way back, however slowly this machine draws. The still was taken at that very moment, arms
+    // down, so the two are the same and the still fades off it.
+    const from = performance.now();
+    const wait = () => {
+      const z = (bot as unknown as { _spline?: { _camera?: { position?: { z?: number } } } })._spline?._camera?.position?.z;
+      if (z === undefined ? performance.now() - from < 3600 : z < 999) return void requestAnimationFrame(wait);
+      bot.style.transition = 'none';   // solid at once, underneath
+      bot.setAttribute('data-ready', '');
+      delete root.dataset.robot;
+      settled();
     };
-    if (root.dataset.robot === 'poster') setTimeout(show, 3400); else show();
-    setTimeout(() => bot.setAttribute('data-settled', ''), 3400);
+    wait();
   });
   // the viewer is a large download: only fetched when the 3D scene will actually run
   if (document.documentElement.dataset.robot !== 'off') import('@splinetool/viewer');
