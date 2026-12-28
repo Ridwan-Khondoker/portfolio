@@ -146,9 +146,13 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   // Full-bleed sections (data-bleed: the hero, BUILD/PROJECTS, the photo) run right up behind the
   // header. The band clears while one of them fills the top of the screen or is held there by its
   // pin, and comes back once it scrolls on and its content starts passing under the logo.
+  // Over a section that keeps its own colours (data-pin) the header takes those on, so it stays readable
+  // where the page itself has already changed.
   const back = document.querySelector<HTMLElement>('[data-header-back]');
+  const header = document.querySelector<HTMLElement>('.site-header');
+  const pins = Array.from(document.querySelectorAll<HTMLElement>('main > [data-pin]'));
   const bleeds = Array.from(document.querySelectorAll<HTMLElement>('[data-bleed]'));
-  if (back && bleeds.length) {
+  if (back && header && bleeds.length) {
     let queued = false;
     const update = () => {
       queued = false;
@@ -157,6 +161,8 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
         const { top, bottom } = el.getBoundingClientRect();
         return bottom > 0 && ((top > -8 && top <= band) || getComputedStyle(el).position === 'fixed');
       }));
+      const under = pins.find((el) => { const { top, bottom } = el.getBoundingClientRect(); return top <= band / 2 && bottom > band / 2; });
+      for (const el of [header, back]) { if (under) el.dataset.pin = under.dataset.pin; else delete el.dataset.pin; }
     };
     const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
     addEventListener('scroll', schedule, { passive: true });

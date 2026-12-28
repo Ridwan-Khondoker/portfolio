@@ -18,27 +18,9 @@ const right = [
   { href: '#featured', label: 'Featured work' },
 ];
 ---
-<section id="hello" class="hero" data-section-theme="light" data-bleed aria-labelledby="hero-name">
+<section id="hello" class="hero" data-section-theme="light" data-pin="light" data-bleed aria-labelledby="hero-name">
   <canvas class="field behind hero-ui" aria-hidden="true" data-current></canvas>
   <canvas class="field hero-ui" aria-hidden="true" data-field></canvas>
-  <div class="stage">
-    <nav class="tree tree-l hero-ui" aria-label="About me">
-      {left.map((l, i) => <a href={l.href} style={`--turn: ${[0, 5, 4][i]}`}><span>{l.label}</span><i aria-hidden="true"><b>{l.href.startsWith('#') ? '↓' : '↗'}</b></i></a>)}
-    </nav>
-    <!-- url is set by the preloader (from a blob it already downloaded), so the scene is fetched once -->
-    <spline-viewer
-      data-src="/assets/nexbot.splinecode"
-      background="transparent"
-      loading="eager"
-      events-target="global"
-      aria-label="3D robot greeting visitors"></spline-viewer>
-    <!-- still of the settled robot: stands in when the 3D scene is off, slow or can't load -->
-    <Image class="poster" src={poster} alt="" widths={[480, 800, 1200, poster.width]} sizes="(max-width: 860px) 130vw, 62vw" loading="eager" />
-    <nav class="tree tree-r hero-ui" aria-label="My work">
-      {right.map((l, i) => <a href={l.href} style={`--turn: ${i + 1}`}><span>{l.label}</span><i aria-hidden="true"><b>{l.href.startsWith('#') ? '↓' : '↗'}</b></i></a>)}
-    </nav>
-  </div>
-
   <!-- The first two lines are what search engines, screen readers and reduced motion get. For everyone
        else the loop runs in their place (scripts/lettering.ts). -->
   <div class="hello" data-hello>
@@ -61,34 +43,54 @@ const right = [
     </p>
   </div>
 
-  <div class="marquee hero-ui" aria-hidden="true">
-    <div class="marquee-row" data-marquee>
-      <span>Design</span><b>✦</b><span>Develop</span><b>✦</b><span>Deliver</span><b>✦</b>
-      <span>Design</span><b>✦</b><span>Develop</span><b>✦</b><span>Deliver</span><b>✦</b>
-      <span>Design</span><b>✦</b><span>Develop</span><b>✦</b><span>Deliver</span><b>✦</b>
-    </div>
+  <div class="stage">
+    <nav class="tree tree-l hero-ui" aria-label="About me">
+      {left.map((l, i) => <a href={l.href} style={`--turn: ${[0, 5, 4][i]}`}><span>{l.label}</span><i aria-hidden="true"><b>{l.href.startsWith('#') ? '↓' : '↗'}</b></i></a>)}
+    </nav>
+    <!-- url is set by the preloader (from a blob it already downloaded), so the scene is fetched once -->
+    <spline-viewer
+      data-src="/assets/nexbot.splinecode"
+      background="transparent"
+      loading="eager"
+      events-target="global"
+      aria-label="3D robot greeting visitors"></spline-viewer>
+    <!-- still of the settled robot: stands in when the 3D scene is off, slow or can't load -->
+    <Image class="poster" src={poster} alt="" widths={[480, 800, 1200, poster.width]} sizes="(max-width: 860px) 130vw, 62vw" loading="eager" />
+    <noscript><style is:inline>.hero .poster { opacity: 1 !important; }</style></noscript>
+    <nav class="tree tree-r hero-ui" aria-label="My work">
+      {right.map((l, i) => <a href={l.href} style={`--turn: ${i + 1}`}><span>{l.label}</span><i aria-hidden="true"><b>{l.href.startsWith('#') ? '↓' : '↗'}</b></i></a>)}
+    </nav>
   </div>
 </section>
+<!-- the black band the robot stands in; it runs on into the black section below -->
+<div class="marquee" data-section-theme="dark" data-pin="dark" aria-hidden="true">
+  <div class="marquee-row" data-marquee>
+    <span>Design</span><b>✦</b><span>Develop</span><b>✦</b><span>Deliver</span><b>✦</b>
+    <span>Design</span><b>✦</b><span>Develop</span><b>✦</b><span>Deliver</span><b>✦</b>
+    <span>Design</span><b>✦</b><span>Develop</span><b>✦</b><span>Deliver</span><b>✦</b>
+  </div>
+</div>
 
 <style>
   .hero {
-    /* the scene is framed by height and crops the robot at the knees; running the canvas to the
-       bottom of the viewport puts that crop off-screen instead of on a line above white */
+    /* The scene is framed by height and crops the robot at the knees. The hero ends a little above
+       that, on the black band, so the robot's black legs run straight into it. */
     --stage: 100vh; --stage: 100svh;
     --branch: clamp(200px, 21vw, 320px);
-    position: relative; isolation: isolate; min-height: 100vh; padding: 0 var(--gutter) 40px; text-align: center; overflow: clip;
+    display: flow-root; position: relative; isolation: isolate; padding: calc(var(--header-h) + 8px) var(--gutter) 0; text-align: center; overflow: clip;
   }
   /* the dot grid, and the current of dots that drifts by behind the robot (scripts/field.ts) */
-  /* layers, bottom to top: current (0) · robot (1) · page-coloured shadow over its cropped legs (2) ·
-     dots (3) · text (4) · orbit nav (5) */
+  /* layers, bottom to top: current (0) · robot (1) · dots (3) · text (4) · orbit nav (5) */
   .field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 3; }
   .field.behind { z-index: 0; }
-  .stage { position: relative; width: 100%; max-width: var(--content); height: var(--stage); margin: 0 auto; }
+  .stage { position: relative; width: 100%; max-width: var(--content); height: var(--stage); margin: calc(var(--stage) * -.1) auto calc(var(--stage) * -.13); }
   /* the robot's canvas spans the full viewport width (the stage stays content-width for the nav),
      so shoulders and arms leave at the screen edge instead of being cut on a line */
   spline-viewer { position: absolute; z-index: 1; top: 0; left: 50%; width: 100vw; height: 100%; transform: translateX(-50%); display: block; }
   /* fades in once its scene has started (on a repeat visit the page is already showing) */
-  spline-viewer { opacity: 0; transition: opacity .8s var(--ease); }
+  spline-viewer { opacity: 0; transition: opacity .8s var(--ease), translate 1.2s var(--ease-in-out); }
+  /* intro: the robot zooms out in full view (--rise, set below), then comes down to its place */
+  :global(html.intro-pending) spline-viewer { translate: 0 var(--rise, 0px); }
   spline-viewer[data-ready] { opacity: 1; }
   /* The still shares the live canvas's framing (full stage height, centred). html[data-robot] is
      "off" when the 3D scene never runs and "poster" while it is late or has failed. */
@@ -157,13 +159,7 @@ const right = [
   .tree-l a:hover, .tree-l a:focus-visible { transform: translateX(-4px); }
   .tree-r a:hover, .tree-r a:focus-visible { transform: translateX(4px); }
 
-  /* Everything of the robot below this line dissolves into the page: one soft edge from side to side,
-     there from the first frame, so the robot never shows under the lettering while it zooms out. */
-  .hello { position: relative; margin-top: calc(var(--stage) * -.33); padding: 30px 0 8px; }
-  .hello::before {
-    content: ''; position: absolute; left: 50%; top: -18px; height: calc(var(--stage) * .33 + 220px); width: calc(100vw + 240px); transform: translateX(-50%);
-    background: var(--bg); filter: blur(22px); z-index: 2; pointer-events: none;
-  }
+  .hello { position: relative; padding: 30px 0 8px; }
   .greet { margin: 0 0 14px; font: 600 18px/1.2 var(--font-mono); color: var(--accent-text); white-space: nowrap; }
   .name { margin: 0; font: 800 clamp(30px, 6.2vw, 96px)/1 var(--font-name); word-spacing: -.2em; color: var(--fg); }
   .greet, .name { position: relative; z-index: 4; }
@@ -181,10 +177,10 @@ const right = [
   .hello[data-live] > :is(.greet, .name) { opacity: 0; }
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) { .hello > :is(.greet, .name) { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .loop { display: none; } }
-  /* intro: the robot comes up first; the line under the lettering follows once it has settled */
-  :global(html.intro-pending) .intro { transform: translateY(40px); }
+  /* intro: the robot comes up first; the text follows once it has settled */
+  :global(html.intro-pending) .intro { transform: translateY(24px); }
 
-  .intro { position: relative; z-index: 4; margin-top: 22px; transition: opacity 1s var(--ease) .35s, transform 1s var(--ease) .35s, visibility 0s; }
+  .intro { position: relative; z-index: 4; margin-top: 22px; transition: opacity .8s var(--ease) .95s, transform .8s var(--ease) .95s, visibility 0s; }   /* once the robot has passed it */
   /* the dot grid runs behind the text; a page-coloured edge keeps a dot from touching a letter */
   .greet, .role, .offer { text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 4px var(--bg), 0 0 5px var(--bg); }
   .role { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: .5em; margin: 0; font: 500 clamp(18px, 1.8vw, 26px)/1.2 var(--font-display); }
@@ -204,8 +200,8 @@ const right = [
     .tree a::after, .tree a i::before, .tree a i b { animation: none !important; }
   }
 
-  /* scroll-linked (not looping) marquee */
-  .marquee { position: relative; z-index: 4; margin: clamp(48px, 9vh, 96px) calc(-1 * var(--gutter)) 0; overflow: hidden; }
+  /* scroll-linked (not looping) marquee, on a band that is always black */
+  .marquee { position: relative; padding: clamp(14px, 1.9vw, 30px) 0 clamp(10px, 1.6vw, 26px); overflow: hidden; }
   .marquee-row {
     display: flex; gap: .35em; align-items: center; white-space: nowrap; width: max-content; will-change: transform;
     font: 700 clamp(64px, 11vw, 190px)/.9 var(--font-display); text-transform: uppercase; letter-spacing: -.04em;
@@ -215,10 +211,11 @@ const right = [
   .marquee-row b { font-size: .35em; color: var(--gold); }
 
   @media (max-width: 860px) {
-    .hero { --stage: calc(100vh - 170px - var(--header-h)); --stage: calc(100svh - 170px - var(--header-h)); padding-top: var(--header-h); }
+    .hero { --stage: calc(100vh - 170px - var(--header-h)); --stage: calc(100svh - 170px - var(--header-h)); }
     /* no room beside the robot: the menu sits above it, partly over the empty top of its canvas */
-    .stage { margin-top: 116px; }
-    .tree { top: -120px; width: calc(50% - 8px); --fan: 34px; --row: 38px; --gap: 12px; --out: 0px; }
+    .stage { margin-top: 136px; }
+    /* the robot comes down past them: they wait for it */
+    .tree { top: -120px; transition: opacity .8s var(--ease) .95s, visibility 0s; width: calc(50% - 8px); --fan: 34px; --row: 38px; --gap: 12px; --out: 0px; }
     .tree-l { transform: perspective(700px) rotateY(-12deg); }
     .tree-r { transform: perspective(700px) rotateY(12deg); }
     .tree a { font-size: 13px; gap: 8px; padding: 0 10px 0 14px; }
@@ -241,8 +238,8 @@ const right = [
 
   const field = document.querySelector<HTMLCanvasElement>('[data-field]');
   const behind = document.querySelector<HTMLCanvasElement>('[data-current]');
-  const text = document.querySelector<HTMLElement>('[data-hello]');
-  if (field && behind && text) initField(field, { current: { canvas: behind, until: text } });
+  const stage = document.querySelector<HTMLElement>('.hero .stage');
+  if (field && behind && stage) initField(field, { current: { canvas: behind, beside: stage } });
 
   // Spline free-plan badge lives in the viewer's shadow root; hidden until the account is upgraded.
   const bot = document.querySelector<HTMLElement>('.hero spline-viewer');
@@ -263,8 +260,16 @@ const right = [
   // the viewer is a large download: only fetched when the 3D scene will actually run
   if (document.documentElement.dataset.robot !== 'off') import('@splinetool/viewer');
 
-  // RK Studio → the name → the monogram, on a loop. It starts when the preloader says so, or at once.
+  // The robot's opening zoom fills more than its place under the text, so it plays at the bottom edge of the
+  // screen, where its cropped legs don't show: this is how far up that is.
   const root = document.documentElement;
+  if (stage && root.classList.contains('intro-pending')) {
+    const rise = () => stage.style.setProperty('--rise', `${Math.round(innerHeight - stage.offsetHeight - stage.getBoundingClientRect().top - scrollY)}px`);
+    rise();
+    document.fonts.ready.then(rise);
+  }
+
+  // RK Studio → the name → the monogram, on a loop. It starts when the intro ends, or at once.
   const hello = document.querySelector<HTMLElement>('[data-hello]');
   const loop = document.querySelector<HTMLElement>('[data-loop]');
   const slot = document.querySelector<HTMLElement>('[data-offers]');
@@ -290,12 +295,10 @@ const right = [
         onBeat: (n) => { void offer(offers[n % offers.length]); },
       });
       if (!lettering) { hello.removeAttribute('data-live'); return; }
-      const begin = () => lettering.start();
+      // whatever ends the intro also starts the loop
       if (root.classList.contains('intro-pending')) {
-        addEventListener('hero:letters', begin, { once: true });
-        // whatever ends the intro also starts the loop
-        new MutationObserver((_m, o) => { if (!root.classList.contains('intro-pending')) { o.disconnect(); begin(); } }).observe(root, { attributes: true, attributeFilter: ['class'] });
-      } else begin();
+        new MutationObserver((_m, o) => { if (!root.classList.contains('intro-pending')) { o.disconnect(); lettering.start(); } }).observe(root, { attributes: true, attributeFilter: ['class'] });
+      } else lettering.start();
     }).catch(() => hello.removeAttribute('data-live'));
   }
 
@@ -304,7 +307,7 @@ const right = [
   if (row && !reduceMotion) {
     gsap.fromTo(row, { xPercent: 0 }, {
       xPercent: -33.333, ease: 'none',
-      scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.6 },
+      scrollTrigger: { trigger: '.marquee', start: 'top bottom', end: 'bottom top', scrub: 0.6 },
     });
   }
 </script>

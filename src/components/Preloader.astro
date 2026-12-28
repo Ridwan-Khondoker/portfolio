@@ -53,8 +53,8 @@
   };
   const progress = (p: number) => { bar.style.width = `${Math.round(p * 100)}%`; };
 
-  // Once the wipe starts, the robot zooms out on its own. The lettering under it starts as the wipe
-  // ends, so that part of the screen isn't left empty; the rest follows after the robot settles.
+  // Once the wipe starts, the robot zooms out on its own. When it has settled it comes down to its
+  // place (HeroRobot), and the lettering and the rest of the page appear.
   const revealUI = () => root.classList.remove('intro-pending');
   let exited = false;
   // `still`: the robot isn't coming, so there is no zoom-out to wait for before the UI appears
@@ -67,7 +67,6 @@
       .set(scan, { opacity: 1 })
       .to(scan, { top: '100%', duration: d, ease: 'power2.inOut' }, 0)
       .to(el, { clipPath: 'inset(100% 0 0 0)', duration: d, ease: 'power2.inOut' }, 0);
-    setTimeout(() => dispatchEvent(new Event('hero:letters')), still ? 250 : 1000);
     setTimeout(revealUI, still ? 250 : 1900);
   }
 

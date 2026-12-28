@@ -1,4 +1,4 @@
-// The lettering under the hero robot, on a loop: RK Studio, the name, then the monogram, all in the
+// The lettering above the hero robot, on a loop: RK Studio, the name, then the monogram, all in the
 // same spot. One set of dots makes all three, and two moves take turns between them: a wide ribbon
 // that swirls across the page, and a rolling sea the next word rises out of. The small line above is
 // typed out behind a text cursor and backspaced away. Everything follows one clock, which stops while

@@ -26,6 +26,9 @@ const no = (i: number) => String(i + 1).padStart(2, '0');
     display: grid; gap: 18px; justify-items: start; color: var(--fg);
     transition: color .7s var(--ease), opacity .9s var(--ease) .15s, visibility 0s;
   }
+  /* the page is white above the Design / Develop / Deliver band and black below it: the marker steps
+     aside while that edge and the large letters pass behind it */
+  .rail[data-away]:not(:focus-within) { opacity: 0; pointer-events: none; transition: opacity .25s; }
   ol { list-style: none; margin: 0; padding: 0; display: grid; }
   a { position: relative; display: flex; align-items: center; height: 14px; width: 26px; text-decoration: none; color: inherit; }
   a i { display: block; width: 10px; height: 2px; background: var(--muted); transition: width .35s var(--ease), background-color .35s; }
@@ -63,6 +66,7 @@ const no = (i: number) => String(i + 1).padStart(2, '0');
       .flatMap((c, i) => [document.getElementById(c.id), ...c.also.map((s) => document.querySelector<HTMLElement>(s))].map((el) => ({ el, i })))
       .filter((p): p is { el: HTMLElement; i: number } => !!p.el);
 
+    const band = document.querySelector<HTMLElement>('.marquee');
     let current = 0;
     const show = (i: number) => {
       if (i === current) return;
@@ -86,6 +90,8 @@ const no = (i: number) => String(i + 1).padStart(2, '0');
       // past the last chapter (the footer) it stays on that one, also when arriving there in one jump
       if (hit < 0 && parts.length && parts[parts.length - 1].el.getBoundingClientRect().bottom <= mid) hit = parts[parts.length - 1].i;
       if (hit >= 0) show(hit);
+      const b = band?.getBoundingClientRect(), own = rail.getBoundingClientRect();
+      rail.toggleAttribute('data-away', !!b && b.top < own.bottom && b.bottom > own.top);
     };
     const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
 

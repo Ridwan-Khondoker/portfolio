@@ -28,7 +28,8 @@
 /* The page flips between two themes as sections pass the middle of the viewport.
    Sections declare data-section-theme; motion/theme.ts writes html[data-theme]. */
 :root,
-html[data-theme='dark'] {
+html[data-theme='dark'],
+[data-pin='dark'] {
   --bg: #000;
   --fg: #f3ecfc;
   --muted: #a99fbb;
@@ -68,13 +69,14 @@ html[data-theme='split'] {
   --accent-text: var(--violet-hi);
   --gold-text: var(--gold);
 }
-html[data-theme='split'] .site-header .actions {
+html[data-theme='split'] .site-header:not([data-pin]) .actions {
   --fg: #0b0712;
   --bg: #f4f1f8;
   --accent: #8a00e6;
   color: #0b0712;
 }
-html[data-theme='light'] {
+html[data-theme='light'],
+[data-pin='light'] {
   --bg: #f4f1f8;
   --fg: #0b0712;
   --muted: #5e5470;
@@ -100,6 +102,9 @@ body {
   overflow-x: clip;
   transition: background-color .7s var(--ease), color .7s var(--ease);
 }
+/* A section that keeps its own colours instead of changing with the page. The header takes them on
+   while it is over one (Header.astro). */
+main > [data-pin] { background: var(--bg); color: var(--fg); }
 h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; margin: 0; line-height: 1.05; letter-spacing: -.02em; }
 p { margin: 0 0 1.1em; }
 a { color: inherit; }

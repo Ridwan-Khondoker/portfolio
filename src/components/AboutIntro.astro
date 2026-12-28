@@ -7,7 +7,7 @@ import { site, profile, stats } from '../data/site';
 const found = Object.values(import.meta.glob<{ default: ImageMetadata }>('/src/assets/portrait/portrait.{jpg,jpeg,png,webp,avif}', { eager: true }))[0];
 const portrait = found?.default;
 ---
-<section id="about-me" class="section about-intro" data-section-theme="dark" aria-labelledby="about-intro-title">
+<section id="about-me" class="section about-intro" data-section-theme="dark" data-pin="dark" aria-labelledby="about-intro-title">
   <div class="wrap grid">
     <figure class="portrait">
       {portrait ? (

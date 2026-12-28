@@ -15,8 +15,8 @@ type Drop = Dot & { strand: number; off: number; speed: number; size: number }; 
 type Options = {
   /** Resting colour of the grid (RGB); defaults to ink for light pages. */
   dot?: readonly [number, number, number];
-  /** The current: the canvas it draws on, and the element it must have faded out before. */
-  current?: { canvas: HTMLCanvasElement; until: HTMLElement };
+  /** The current: the canvas it draws on, and the element it runs past (the robot). */
+  current?: { canvas: HTMLCanvasElement; beside: HTMLElement };
 };
 
 export function initField(canvas: HTMLCanvasElement, { dot: rest = [11, 7, 18], current }: Options = {}) {
@@ -27,7 +27,7 @@ export function initField(canvas: HTMLCanvasElement, { dot: rest = [11, 7, 18], 
 
   let W = 0, H = 0, cell = 40;
   let dots: Dot[] = [], drops: Drop[] = [];
-  let end = 0, unit = 1440, tall = 830;    // where the current ends; the width and height its bends are measured by
+  let top = 0, tall = 830, unit = 1440;    // where the current runs, and the height and width its bends are measured by
   let clock = 0;
   const pointer = { x: -9999, y: -9999, active: false };
 
@@ -45,8 +45,8 @@ export function initField(canvas: HTMLCanvasElement, { dot: rest = [11, 7, 18], 
     for (let y = 0; y <= Math.ceil(H / cell); y++) for (let x = 0; x <= Math.ceil(W / cell); x++) dots.push({ x: x * cell, y: y * cell, ox: 0, oy: 0, heat: 0, seed: Math.random() * 2 - 1 });
 
     if (!current) return;
-    end = current.until.getBoundingClientRect().top - r.top;
-    unit = clamp(W, 760, 1600); tall = end / 0.67;
+    top = current.beside.getBoundingClientRect().top - r.top; tall = current.beside.offsetHeight;
+    unit = clamp(W, 760, 1600);
     drops = Array.from({ length: Math.round((W * tall) / 370) }, (_, i) => {
       const loose = chance(i, 4) < LOOSE ? 1.9 : 1;
       return {
@@ -99,10 +99,10 @@ export function initField(canvas: HTMLCanvasElement, { dot: rest = [11, 7, 18], 
       // where the strand runs here, how wide it is, and how strongly it flows
       const middle = 0.36 + 0.13 * wave(0.55 * u - 0.045 * t) + 0.05 * wave(1.3 * u + 0.06 * t + 0.2) + (n - 1) * (0.075 + 0.075 * wave(0.7 * u - 0.05 * t + 0.35)) + 0.022 * wave(2.6 * u - 0.09 * t + n * 0.37);
       const wide = 0.03 + 0.016 * wave(1.1 * u - 0.08 * t + n * 0.31), run = 0.68 + 0.32 * wave(1.4 * u - 0.17 * t + n * 0.29);
-      const y = tall * (middle + wide * d.off + 0.007 * wave(2.1 * u + 0.12 * t + d.seed));
-      // it stays clear of the header and is gone before the lettering starts
-      const k = smooth(clamp(Math.exp(-d.off * d.off) * run)) * smooth(clamp((end - y) / 120)) * smooth(clamp((y - 24) / 80));
-      if (y < 24 || y > end || (k < 0.02 && !d.heat)) continue;
+      const y = top + tall * (middle + wide * d.off + 0.007 * wave(2.1 * u + 0.12 * t + d.seed));
+      // it stays clear of the text above, and is gone before the hero ends
+      const k = smooth(clamp(Math.exp(-d.off * d.off) * run)) * smooth(clamp((H - y) / 120)) * smooth(clamp((y - top - tall * 0.08) / 80));
+      if (y > H || (k < 0.02 && !d.heat)) continue;
       scatter(d, x, y);
       const r = (0.45 + 1.4 * k + 0.6 * d.heat) * d.size;
       const path = (paths[Math.round(7 * clamp(k + d.heat))] ??= new Path2D()), px = x + d.ox, py = y + d.oy;
