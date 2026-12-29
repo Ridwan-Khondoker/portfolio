@@ -49,7 +49,8 @@
       try { localStorage.setItem('option', o.name); } catch {}
       const style = document.querySelector('iframe').contentDocument?.getElementById('panel-option');
       if (style) style.textContent = o.css;
-      if (o.css.startsWith('/* reload')) document.querySelector('iframe').src = 'site/index.html';   // it shows as the page opens
+      // some only show as the home page opens, or in the intro
+      if (o.css.startsWith('/* intro')) replay(); else if (o.css.startsWith('/* reload')) frame.src = 'site/index.html';
     });
     bar.append(b);
   });
@@ -67,10 +68,11 @@
     for (const b of buttons) b.setAttribute('aria-pressed', b.dataset.size === size);
   };
   for (const b of buttons) b.addEventListener('click', () => { size = b.dataset.size; try { localStorage.setItem('size', size); } catch {} fit(); });
-  document.getElementById('intro').addEventListener('click', () => {
+  function replay() {
     try { sessionStorage.removeItem('booted'); } catch {}
     frame.src = 'site/index.html';
-  });
+  }
+  document.getElementById('intro').addEventListener('click', replay);
   const sized = new ResizeObserver(fit);
   sized.observe(main);
   fit();
