@@ -363,10 +363,24 @@ const right = [
 
   // Marquee drifts with scroll position rather than looping on its own.
   const row = document.querySelector<HTMLElement>('[data-marquee]');
-  if (row && !reduceMotion) {
-    gsap.fromTo(row, { xPercent: 0 }, {
+  if (row) {
+    // the word crossing the middle of the screen lights up
+    const words = [...row.querySelectorAll<HTMLElement>('span')];
+    let middles: number[] = [], lit: HTMLElement | undefined, tween: gsap.core.Tween | undefined;
+    const measure = () => { middles = words.map((w) => w.offsetLeft + w.offsetWidth / 2); };
+    const light = () => {
+      const middle = innerWidth / 2 + row.offsetWidth * .33333 * (tween?.progress() ?? 0);
+      const word = words[middles.reduce((best, m, i) => Math.abs(m - middle) < Math.abs(middles[best] - middle) ? i : best, 0)];
+      if (word === lit) return;
+      lit?.removeAttribute('data-lit');
+      (lit = word).setAttribute('data-lit', '');
+    };
+    if (!reduceMotion) tween = gsap.fromTo(row, { xPercent: 0 }, {
       xPercent: -33.333, ease: 'none',
+      onUpdate: light,
       scrollTrigger: { trigger: '.marquee', start: 'top bottom', end: 'bottom top', scrub: 0.6 },
     });
+    // the words change width when their font arrives, and with the window
+    new ResizeObserver(() => { measure(); light(); }).observe(row);
   }
 </script>
